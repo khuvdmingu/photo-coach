@@ -140,6 +140,7 @@ class VoiceParser(private val looks: List<Look>) {
             eatAny("전신", "다리길", "키크게", "온몸") -> Scene.FULLBODY
             eatAny("음식", "먹방", "요리", "카페") -> Scene.FOOD
             eatAny("여행", "관광") -> Scene.TRAVEL
+            eatAny("오브제", "물건", "제품", "소품", "정물") -> Scene.OBJECT
             eatAny("풍경", "하늘", "바다", "노을") -> Scene.LANDSCAPE
             eatAny("인물", "사람", "얼굴") -> Scene.PEOPLE
             else -> null

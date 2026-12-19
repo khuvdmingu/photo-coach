@@ -51,6 +51,8 @@ fun ColumnScope.LooksContent(
     onApplySetup: (Look) -> Unit,
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
+    /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
+    maxListHeight: androidx.compose.ui.unit.Dp? = null,
 ) {
     var group by remember { mutableStateOf(current?.group ?: LookGroup.ERA) }
     val list = remember(group, looks) { looks.filter { it.group == group }.sortedBy { it.year } }
@@ -59,7 +61,7 @@ fun ColumnScope.LooksContent(
         val i = list.indexOfFirst { it.id == current?.id }
         if (i > 0) listState.scrollToItem(i)
     }
-    val maxH = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
+    val maxH = maxListHeight ?: (LocalConfiguration.current.screenHeightDp * 0.5f).dp
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Palette, tint = Ink.Primary)

@@ -16,7 +16,7 @@ enum class LayoutStyle(val id: String, val label: String, val desc: String) {
 enum class Feedback(val id: String, val label: String) {
     HAPTIC("haptic", "진동"),
     SOUND("sound", "소리"),
-    NONE("none", "없음"),
+    NONE("none", "무음"),
     ;
 
     companion object {
@@ -50,6 +50,18 @@ enum class Flash(val id: String, val label: String) {
 
     companion object {
         fun of(id: String?): Flash = entries.firstOrNull { it.id == id } ?: OFF
+    }
+}
+
+/** 셔터 소리 크기 (소리를 골랐을 때) */
+enum class SoundLevel(val id: Int, val label: String, val volume: Float) {
+    LOW(0, "작게", 0.12f),
+    MID(1, "보통", 0.3f),
+    HIGH(2, "크게", 0.6f),
+    ;
+
+    companion object {
+        fun of(id: Int): SoundLevel = entries.firstOrNull { it.id == id } ?: LOW
     }
 }
 

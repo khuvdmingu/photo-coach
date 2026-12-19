@@ -42,6 +42,11 @@ class Prefs(context: Context) {
         get() = Feedback.of(sp.getString("feedback", null))
         set(v) = str("feedback", v.id)
 
+    /** 셔터 소리 크기 (처음은 작게) */
+    var soundLevel: SoundLevel
+        get() = SoundLevel.of(sp.getInt("sound_level", 0))
+        set(v) = sp.edit().putInt("sound_level", v.id).apply()
+
     var grid: Boolean
         get() = sp.getBoolean("grid", true)
         set(v) = bool("grid", v)

@@ -1,8 +1,8 @@
 package com.personal.photocoach.ui
 
-import android.media.MediaActionSound
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,10 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.data.Prefs
+import com.personal.photocoach.data.SoundLevel
 
 /**
  * 설정. 화면 모양, 찍을 때 알림, 안내선, 저장 형식, 음성 명령 도움말, 기기 점검.
@@ -50,7 +54,11 @@ fun SettingsScreen(
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
-    val mustSound = remember { MediaActionSound.mustPlayShutterSound() }
+    var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
+    // 소리 크기를 고르면 그 크기로 한 번 들려준다
+    val context = LocalContext.current
+    val sample = remember { ShutterFeedback(context) }
+    DisposableEffect(Unit) { onDispose { sample.release() } }
 
     Column(Modifier.fillMaxSize().background(Ink.Bg).safeDrawingPadding()) {
         BackRow("카메라로", onBack)
@@ -77,21 +85,35 @@ fun SettingsScreen(
                     val icon = when (f) {
                         Feedback.HAPTIC -> Ic.Vibration
                         Feedback.SOUND -> Ic.VolumeUp
-                        Feedback.NONE -> Ic.NotificationsOff
+                        Feedback.NONE -> Ic.VolumeOff
                     }
                     val desc = when (f) {
                         Feedback.HAPTIC -> "찍을 때 손에 톡 하고 울려요. 맞춰졌을 때도 가볍게 한 번."
-                        Feedback.SOUND -> "찰칵 소리를 내요."
-                        Feedback.NONE -> "아무 알림 없이 찍어요."
+                        Feedback.SOUND -> "찰칵 소리를 내요. 크기는 아래에서 골라요. 폰이 무음이나 진동 모드면 안 나요."
+                        Feedback.NONE -> "소리도 진동도 없이 찍어요. 조용한 곳에서 써요."
                     }
                     ChoiceRow(icon, f.label, desc, f == feedback) {
                         feedback = f
                         prefs.feedback = f
                     }
                 }
-                if (mustSound) {
+                if (feedback == Feedback.SOUND) {
                     VGap(4.dp)
-                    Txt("이 폰은 나라 규정으로 셔터 소리를 끌 수 없어요. 무엇을 골라도 찍을 때 소리가 나요.", Type.Meta, color = Ink.Warn)
+                    Row(
+                        Modifier.padding(start = 34.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Txt("소리 크기", Type.Meta)
+                        HGap(4.dp)
+                        for (lv in SoundLevel.entries) {
+                            Chip(lv.label, lv == soundLevel) {
+                                soundLevel = lv
+                                prefs.soundLevel = lv
+                                sample.shot(Feedback.SOUND, lv)
+                            }
+                        }
+                    }
                 }
             }
 

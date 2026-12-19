@@ -113,7 +113,7 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                             Type.Body, color = Ink.TextSoft,
                         )
                         VGap(24.dp)
-                        Feature("위쪽 칩", "장면을 바꿔요: 풍경, 사람, 음식, 여행")
+                        Feature("위쪽 칩", "장면을 바꿔요: 풍경, 인물, 전신, 음식, 여행, 오브제")
                         Feature("ISO, 셔터 숫자", "카메라가 지금 쓰는 값이에요. 눌러 보면 뜻이 나와요.")
                         Feature("용어 모음", "본 용어는 모아 둬요. 왼쪽 아래 단추예요.")
                     }
@@ -173,6 +173,7 @@ private fun SceneOption(scene: Scene, selected: Boolean, onClick: () -> Unit) {
         Scene.FULLBODY -> "다리 길어 보이는 각도, 발끝, 자르는 자리"
         Scene.FOOD -> "바로 위 각도, 그림자, 빛"
         Scene.TRAVEL -> "사람과 장소를 같이 담기"
+        Scene.OBJECT -> "배경 정리, 옆에서 드는 빛, 2배로 모양 그대로"
     }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     Row(

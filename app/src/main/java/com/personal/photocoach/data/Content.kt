@@ -11,6 +11,9 @@ enum class Scene(val id: String, val label: String) {
     FULLBODY("fullbody", "전신"),
     FOOD("food", "음식"),
     TRAVEL("travel", "여행"),
+
+    /** 물건, 소품, 제품 (정물) */
+    OBJECT("object", "오브제"),
     ;
 
     companion object {

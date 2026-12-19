@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -52,6 +53,11 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -97,11 +103,17 @@ private class Pinch {
 }
 
 /**
- * 카메라 화면 (활동은 세로 고정, 폰을 가로로 들면 아이콘과 안내 카드만 돌린다).
+ * 카메라 화면 (활동은 세로 고정).
  * 화면 모양 셋 (설정에서 고른다):
- *  열린 화면: 미리보기를 끝까지 펼치고 단추만 띄운다. 위아래만 살짝 어둡게.
- *  섞은 화면: 미리보기는 끝까지, 위아래 단추 자리만 유리처럼 흐리게.
- *  틀 있는 화면: 미리보기를 둥근 틀에 넣고 단추는 틀 밖에.
+ *  열린 화면: 미리보기를 끝까지 펼치고 단추는 상자 없이 띄운다. 위아래만 살짝 어둡게.
+ *  섞은 화면: 미리보기는 끝까지, 위아래 단추 자리만 유리처럼 흐리게. 단추는 상자 없이.
+ *  틀 있는 화면: 미리보기를 둥근 틀에 넣고 단추는 틀 밖 알약 상자에.
+ * 상자(유리 카드)는 안내 카드, 알림, 시트처럼 글을 읽는 것에만 쓴다.
+ *
+ * 폰을 가로로 들면 (기본 카메라처럼):
+ *  셔터, 배율, 모드, 위 아이콘은 폰 기준 자리를 지키고 글자와 아이콘만 바로 세운다.
+ *  장면 칩, 숫자, 안내 카드, 프로 패널은 위아래 단추 사이를 가로 화면으로 돌려 그 안에 다시 놓는다.
+ *  색감, 용어 시트는 셔터 쪽 옆에서 나온다.
  */
 @Composable
 fun CameraScreen(
@@ -146,6 +158,7 @@ fun CameraScreen(
     // 설정 화면에서 바꾸는 것 (이 화면에 들어올 때 한 번 읽는다)
     val layoutStyle = remember { prefs.layout }
     val feedback = remember { prefs.feedback }
+    val soundLevel = remember { prefs.soundLevel }
     val showGrid = remember { prefs.grid }
     val showLevel = remember { prefs.level }
     val coachOn = remember { prefs.coach }
@@ -200,6 +213,10 @@ fun CameraScreen(
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var voiceAsk by remember { mutableIntStateOf(0) }
     val pinch = remember { Pinch() }
+    // 가로로 들었을 때 가운데 칸을 잡으려고 재 두는 자리 (화면 맨 위 기준 픽셀)
+    var topEdge by remember { mutableFloatStateOf(0f) }
+    var bottomEdge by remember { mutableFloatStateOf(0f) }
+    var rootH by remember { mutableFloatStateOf(0f) }
 
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
@@ -342,7 +359,7 @@ fun CameraScreen(
     }
 
     fun takeNow() {
-        shutterFx.shot(feedback)
+        shutterFx.shot(feedback, soundLevel)
         val l = look
         val p = LookParams(l, amount, warmth)
         controller.takePhoto(
@@ -369,7 +386,7 @@ fun CameraScreen(
         timerJob = scope.launch {
             for (s in timer downTo 1) {
                 countdown = s
-                shutterFx.tick(feedback)
+                shutterFx.tick(feedback, soundLevel)
                 delay(1000)
             }
             countdown = 0
@@ -438,15 +455,14 @@ fun CameraScreen(
 
     // ---- 화면 조각 ----
     val open = layoutStyle != LayoutStyle.FRAMED
-    val iconBg = when (layoutStyle) {
-        LayoutStyle.OPEN -> Color.Black.copy(alpha = 0.28f)
-        LayoutStyle.MIXED -> Color.White.copy(alpha = 0.08f)
-        LayoutStyle.FRAMED -> Ink.Muted
-    }
+    // 상자에 넣나: 틀 있는 화면만. 열린 화면과 섞은 화면은 단추를 상자 밖에 띄운다
+    val boxed = layoutStyle == LayoutStyle.FRAMED
+    val iconBg = if (boxed) Ink.Muted else Color.Transparent
 
     val topIcons: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp)
+                .onGloballyPositioned { topEdge = it.boundsInRoot().bottom },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -511,7 +527,7 @@ fun CameraScreen(
     }
 
     val zoomBar: @Composable () -> Unit = {
-        ZoomBar(zoom = zoom, range = zoomRange, stops = stops, rot = rot, onZoom = controller::setZoom)
+        ZoomBar(zoom = zoom, range = zoomRange, stops = stops, rot = rot, boxed = boxed, onZoom = controller::setZoom)
     }
 
     val proPanel: @Composable () -> Unit = {
@@ -520,6 +536,7 @@ fun CameraScreen(
                 c = controller,
                 v = ProValues(info, manual, manualOn, exposure, evIndex, wb, kelvin, focus, pro),
                 haze = haze,
+                boxed = boxed,
                 modifier = Modifier.padding(horizontal = 12.dp),
                 onTerm = ::openTermById,
             )
@@ -532,9 +549,9 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, rot = rot, bg = iconBg) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, boxed = boxed, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
-            ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, onClick = ::shoot)
+            ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 IconBtn(Ic.Mic, rot, bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
             }
@@ -593,15 +610,8 @@ fun CameraScreen(
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
             )
             focusAt?.let { FocusRing(it) }
-            // 가로로 들었을 때 안내 카드: 사람 눈 기준 아래쪽
-            if (landscape) {
-                Box(
-                    Modifier.fillMaxSize().padding(12.dp),
-                    contentAlignment = if (m.holdDeg == 90) Alignment.CenterEnd else Alignment.CenterStart,
-                ) {
-                    tipArea(Modifier.rotateLayout(quarter).widthIn(max = 420.dp))
-                }
-            } else if (!open) {
+            // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
+            if (!landscape && !open) {
                 tipArea(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))
             }
         }
@@ -609,7 +619,7 @@ fun CameraScreen(
 
     val ar = if (ratio == Ratio.FULL) null else ratio.w.toFloat() / ratio.h
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { rootH = it.height.toFloat() }) {
         if (open) {
             // ---- 열린 화면, 섞은 화면 ----
             val pmod = if (ar == null) {
@@ -632,8 +642,10 @@ fun CameraScreen(
                     .statusBarsPadding(),
             ) {
                 topIcons()
-                SceneChips(scene, onScene = ::setScene)
-                readouts()
+                if (!landscape) {
+                    SceneChips(scene, boxed, onScene = ::setScene)
+                    readouts()
+                }
             }
 
             // 아래
@@ -641,9 +653,9 @@ fun CameraScreen(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
             ) {
                 if (!landscape) tipArea(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
-                proPanel()
                 Column(
                     Modifier.fillMaxWidth()
+                        .onGloballyPositioned { bottomEdge = it.boundsInRoot().top }
                         .then(
                             if (layoutStyle == LayoutStyle.MIXED) {
                                 Modifier.glass(haze, RectangleShape)
@@ -654,8 +666,10 @@ fun CameraScreen(
                         .navigationBarsPadding()
                         .padding(top = 4.dp),
                 ) {
+                    // 프로 패널도 아래 어두운 띠 안에 둬서 상자 없이도 읽히게
+                    if (!landscape) proPanel()
                     zoomBar()
-                    ModeBar(mode, onMode = ::setMode)
+                    ModeBar(mode, boxed, quarter, onMode = ::setMode)
                     bottomRow()
                 }
             }
@@ -663,8 +677,10 @@ fun CameraScreen(
             // ---- 틀 있는 화면 ----
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 topIcons()
-                SceneChips(scene, onScene = ::setScene)
-                readouts()
+                if (!landscape) {
+                    SceneChips(scene, boxed, onScene = ::setScene)
+                    readouts()
+                }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
                     preview(
@@ -672,11 +688,41 @@ fun CameraScreen(
                             .clip(shape),
                     )
                 }
-                proPanel()
-                Spacer(Modifier.height(4.dp))
-                zoomBar()
-                ModeBar(mode, onMode = ::setMode)
-                bottomRow()
+                if (!landscape) proPanel()
+                Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
+                    Spacer(Modifier.height(4.dp))
+                    zoomBar()
+                    ModeBar(mode, boxed, quarter, onMode = ::setMode)
+                    bottomRow()
+                }
+            }
+        }
+
+        // ---- 가로로 들었을 때: 위 아이콘과 아래 단추 사이 칸을 가로 화면으로 돌려 쓴다 ----
+        if (landscape && bottomEdge > topEdge + 100f) {
+            val d = LocalDensity.current
+            Box(
+                Modifier.fillMaxSize().padding(
+                    top = with(d) { topEdge.toDp() },
+                    bottom = with(d) { (rootH - bottomEdge).coerceAtLeast(0f).toDp() },
+                ),
+            ) {
+                Box(Modifier.fillMaxSize().rotateLayout(quarter)) {
+                    // 사람 눈 기준 위: 장면과 지금 값
+                    Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
+                        SceneChips(scene, boxed, onScene = ::setScene)
+                        readouts()
+                    }
+                    // 사람 눈 기준 아래: 안내 카드와 프로 패널
+                    Column(
+                        Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp).fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        tipArea(Modifier.fillMaxWidth())
+                        proPanel()
+                    }
+                }
             }
         }
 
@@ -695,93 +741,105 @@ fun CameraScreen(
 
         // 첫 실행 말풍선
         if (hintStep >= 0) {
-            CameraHints(hintStep) {
-                if (hintStep >= CAMERA_HINT_COUNT - 1) {
-                    hintStep = -1
-                    prefs.showCameraHints = false
-                } else {
-                    hintStep += 1
+            Box(Modifier.fillMaxSize().rotateLayout(quarter)) {
+                CameraHints(hintStep) {
+                    if (hintStep >= CAMERA_HINT_COUNT - 1) {
+                        hintStep = -1
+                        prefs.showCameraHints = false
+                    } else {
+                        hintStep += 1
+                    }
                 }
             }
         }
 
-        // 색감 시트
-        Sheet(visible = showLooks, onDismiss = { showLooks = false }, haze = haze) {
-            LooksContent(
-                looks = content.looks,
-                current = look,
-                amount = amount,
-                warmth = warmth,
-                onPick = ::pickLook,
-                onAmount = { a ->
-                    amount = a
-                    prefs.lookAmount = a
-                },
-                onWarmth = { w -> warmth = w },
-                onApplySetup = ::applySetup,
-                onTerm = ::openTermById,
-                onClose = { showLooks = false },
-            )
+        // 시트 자리: 세로면 아래에서, 가로로 들면 셔터 쪽 옆에서 나온다
+        val sheetSide = when {
+            !landscape -> 0
+            quarter == 1 -> 1
+            else -> -1
         }
-
-        // 용어 카드
-        val t = openTerm
-        val closeTerm = {
-            if (mode != CaptureMode.PRO && (t?.tryKind == TryKind.ISO || t?.tryKind == TryKind.SHUTTER)) controller.clearManual()
-            openTerm = null
-        }
-        Sheet(visible = t != null, onDismiss = closeTerm, haze = haze) {
-            if (t != null) {
-                LaunchedEffect(t.id) { onLearn(t.id) }
-                val ex = exposure
-                val mr = manual
-                TermCard(
-                    term = t,
-                    controls = TryControls(
-                        evIndex = evIndex,
-                        evMin = ex?.minIndex ?: 0,
-                        evMax = ex?.maxIndex ?: 0,
-                        evStep = ex?.step ?: 0f,
-                        onEvIndex = controller::setExposureIndex,
-                        isoRange = mr?.let { it.iso.lower..it.iso.upper },
-                        iso = info.iso,
-                        onIso = controller::setManualIso,
-                        shutterRangeNs = mr?.let { it.exposureNs.lower..it.exposureNs.upper },
-                        shutterNs = info.exposureNs,
-                        onShutter = controller::setManualExposure,
-                        wb = wb,
-                        onWb = controller::setWb,
-                        zoom = zoom,
-                        zoomStops = stops,
-                        onZoom = controller::setZoom,
-                        zoomLabel = ::zoomLabel,
-                        kelvinRange = pro.kelvin,
-                        kelvin = kelvin,
-                        onKelvin = controller::setKelvin,
-                    ),
-                    onClose = closeTerm,
+        val listH = (LocalConfiguration.current.screenWidthDp - 190).coerceAtLeast(160).dp
+        Box(Modifier.fillMaxSize().then(if (landscape) Modifier.systemBarsPadding().rotateLayout(quarter) else Modifier)) {
+            // 색감 시트
+            Sheet(visible = showLooks, onDismiss = { showLooks = false }, haze = haze, side = sheetSide) {
+                LooksContent(
+                    looks = content.looks,
+                    current = look,
+                    amount = amount,
+                    warmth = warmth,
+                    onPick = ::pickLook,
+                    onAmount = { a ->
+                        amount = a
+                        prefs.lookAmount = a
+                    },
+                    onWarmth = { w -> warmth = w },
+                    onApplySetup = ::applySetup,
+                    onTerm = ::openTermById,
+                    onClose = { showLooks = false },
+                    maxListHeight = if (landscape) listH else null,
                 )
+            }
+
+            // 용어 카드
+            val t = openTerm
+            val closeTerm = {
+                if (mode != CaptureMode.PRO && (t?.tryKind == TryKind.ISO || t?.tryKind == TryKind.SHUTTER)) controller.clearManual()
+                openTerm = null
+            }
+            Sheet(visible = t != null, onDismiss = closeTerm, haze = haze, side = sheetSide) {
+                if (t != null) {
+                    LaunchedEffect(t.id) { onLearn(t.id) }
+                    val ex = exposure
+                    val mr = manual
+                    TermCard(
+                        term = t,
+                        controls = TryControls(
+                            evIndex = evIndex,
+                            evMin = ex?.minIndex ?: 0,
+                            evMax = ex?.maxIndex ?: 0,
+                            evStep = ex?.step ?: 0f,
+                            onEvIndex = controller::setExposureIndex,
+                            isoRange = mr?.let { it.iso.lower..it.iso.upper },
+                            iso = info.iso,
+                            onIso = controller::setManualIso,
+                            shutterRangeNs = mr?.let { it.exposureNs.lower..it.exposureNs.upper },
+                            shutterNs = info.exposureNs,
+                            onShutter = controller::setManualExposure,
+                            wb = wb,
+                            onWb = controller::setWb,
+                            zoom = zoom,
+                            zoomStops = stops,
+                            onZoom = controller::setZoom,
+                            zoomLabel = ::zoomLabel,
+                            kelvinRange = pro.kelvin,
+                            kelvin = kelvin,
+                            onKelvin = controller::setKelvin,
+                        ),
+                        onClose = closeTerm,
+                    )
+                }
             }
         }
     }
 }
 
-/** 왼쪽 아래 색감 단추: 팔레트 + 지금 색감 해 */
+/** 왼쪽 아래 색감 단추: 팔레트 + 지금 색감 해. [boxed] 가 아니면 상자 없이 */
 @Composable
-private fun LookButton(look: Look?, active: Boolean, rot: Float, bg: Color, onClick: () -> Unit) {
+private fun LookButton(look: Look?, active: Boolean, boxed: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val color = if (active) Ink.Primary else Ink.Text
     Row(
-        Modifier.press(onClick).clip(CircleShape).background(if (active) Ink.Secondary else bg)
+        modifier.press(onClick)
+            .then(if (boxed) Modifier.clip(CircleShape).background(if (active) Ink.Secondary else Ink.Muted) else Modifier)
             .padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.graphicsLayer { rotationZ = rot }) {
-            Icon(Ic.Palette, tint = if (active) Ink.Primary else Ink.Text, size = 22.dp)
-        }
+        Box(if (boxed) Modifier else Modifier.halo()) { Icon(Ic.Palette, tint = color, size = 22.dp) }
         Spacer(Modifier.size(6.dp))
         Txt(
             if (look != null && active) look.year.toString() else "색감",
-            Type.Label,
-            color = if (active) Ink.Primary else Ink.Text,
+            if (boxed) Type.Label else Type.Label.floating(),
+            color = color,
             maxLines = 1,
         )
     }

@@ -1,6 +1,8 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,11 @@ object Ink {
     /** 3분할 격자 */
     val Grid = Color.White.copy(alpha = 0.28f)
 }
+
+/** 카메라 화면 위에 상자 없이 띄우는 글자. 밝은 장면에서도 읽히게 그림자를 깐다 */
+val FloatShadow = Shadow(color = Color.Black.copy(alpha = 0.75f), offset = Offset(0f, 1.5f), blurRadius = 8f)
+
+fun TextStyle.floating(): TextStyle = copy(shadow = FloatShadow)
 
 /** 모서리. Duo 의 큰 반지름 + 스쿼클. 아래 큰 단추는 알약 모양 */
 object Radii {

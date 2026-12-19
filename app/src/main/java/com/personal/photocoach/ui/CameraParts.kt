@@ -31,7 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -83,7 +85,17 @@ fun Modifier.rotateLayout(quarter: Int): Modifier = layout { measurable, constra
     }
 }
 
-/** 둥근 아이콘 단추. [rot] 만큼 돌려 폰을 가로로 들어도 바로 서 보이게 */
+/** 상자 없이 띄운 아이콘 뒤에 까는 옅은 그림자 (밝은 장면에서도 보이게) */
+fun Modifier.halo(): Modifier = drawBehind {
+    val r = size.maxDimension * 0.7f
+    drawCircle(
+        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent), center = center, radius = r),
+        radius = r,
+        center = center,
+    )
+}
+
+/** 둥근 아이콘 단추. [rot] 만큼 돌려 폰을 가로로 들어도 바로 서 보이게. [bg] 가 투명이면 상자 없이 띄운다 */
 @Composable
 fun IconBtn(
     icon: ImageVector?,
@@ -97,21 +109,21 @@ fun IconBtn(
     onClick: () -> Unit,
 ) {
     val tint = if (active) Ink.Primary else Ink.Text
+    val bare = bg.alpha == 0f
     Box(
         modifier
             .press(onClick)
             .size(size)
-            .clip(CircleShape)
-            .background(bg)
+            .then(if (bare) Modifier.halo() else Modifier.clip(CircleShape).background(bg))
             .graphicsLayer { rotationZ = rot },
         contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, tint = tint, size = 22.dp)
-        if (text != null) Txt(text, Type.Label.copy(fontSize = 13.sp), color = tint, maxLines = 1)
+        if (icon != null) Icon(icon, tint = tint, size = if (bare) 24.dp else 22.dp)
+        if (text != null) Txt(text, Type.Label.copy(fontSize = 13.sp).floating(), color = tint, maxLines = 1)
         if (badge != null) {
             Txt(
                 badge,
-                Type.Meta.copy(fontSize = 10.sp, lineHeight = 10.sp),
+                Type.Meta.copy(fontSize = 10.sp, lineHeight = 10.sp).floating(),
                 color = tint,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 4.dp),
             )
@@ -131,27 +143,61 @@ fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier
         ReadoutItem("셔터", exposureNs?.let { shutterLabel(it) } ?: "-") { onTerm("shutter") }
         ReadoutItem("밝기", signed(ev)) { onTerm("exposure") }
         Spacer(Modifier.weight(1f))
-        Box(Modifier.press { onTerm("lens") }.padding(vertical = 8.dp)) { Txt(lensName, Type.Meta, color = Ink.Text) }
+        Box(Modifier.press { onTerm("lens") }.padding(vertical = 8.dp)) { Txt(lensName, Type.Meta.floating(), color = Ink.Text) }
     }
 }
 
 @Composable
 private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
     Row(Modifier.press(onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Txt(label, Type.Meta, color = Ink.TextSoft)
+        Txt(label, Type.Meta.floating(), color = Ink.TextSoft)
         Spacer(Modifier.size(4.dp))
-        Txt(value, Type.Readout)
+        Txt(value, Type.Readout.floating())
     }
 }
 
-/** 장면 칩 */
+fun sceneIcon(s: Scene): ImageVector = when (s) {
+    Scene.LANDSCAPE -> Ic.Landscape
+    Scene.PEOPLE -> Ic.Person
+    Scene.FULLBODY -> Ic.AccessibilityNew
+    Scene.FOOD -> Ic.Restaurant
+    Scene.TRAVEL -> Ic.Luggage
+    Scene.OBJECT -> Ic.Category
+}
+
+/**
+ * 장면 고르기. [boxed] 면 알약 칩(틀 있는 화면), 아니면 상자 없이 아이콘과 글자만 띄운다(카메라 앱처럼).
+ */
 @Composable
-fun SceneChips(scene: Scene, modifier: Modifier = Modifier, onScene: (Scene) -> Unit) {
+fun SceneChips(scene: Scene, boxed: Boolean, modifier: Modifier = Modifier, onScene: (Scene) -> Unit) {
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            .padding(horizontal = if (boxed) 16.dp else 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (boxed) 8.dp else 0.dp),
     ) {
-        for (s in Scene.entries) Chip(s.label, s == scene) { onScene(s) }
+        for (s in Scene.entries) {
+            if (boxed) Chip(s.label, s == scene) { onScene(s) } else FloatChoice(s.label, s == scene, icon = sceneIcon(s)) { onScene(s) }
+        }
+    }
+}
+
+/** 상자 없는 고르기 한 칸: 아이콘과 글자, 고른 것은 보라 글자에 밑줄 */
+@Composable
+fun FloatChoice(label: String, on: Boolean, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) {
+    val color = if (on) Ink.Primary else Ink.Text
+    Column(
+        modifier.press(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Box(Modifier.halo()) { Icon(icon, tint = color, size = 18.dp) }
+                Spacer(Modifier.size(4.dp))
+            }
+            Txt(label, Type.Label.copy(fontSize = 14.sp).floating(), color = color, maxLines = 1)
+        }
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(width = 16.dp, height = 3.dp).clip(CircleShape).background(if (on) Ink.Primary else Color.Transparent))
     }
 }
 
@@ -246,8 +292,8 @@ fun Guides(
                 drawLine(color, Offset(c.x + half * 0.3f, c.y), Offset(c.x + half, c.y), 2.dp.toPx())
             }
         }
-        if (scene == Scene.FOOD && flat) {
-            // 음식 위에서 찍기: 기운 만큼 점이 원 밖으로 밀려난다
+        if ((scene == Scene.FOOD || scene == Scene.OBJECT) && flat) {
+            // 음식, 물건 위에서 찍기: 기운 만큼 점이 원 밖으로 밀려난다
             val r = 36.dp.toPx()
             val ok = fromFlatDeg < 6f
             val col = if (ok) Ink.Good else Ink.Warn
@@ -346,7 +392,7 @@ fun GoodBadge(idle: Tip?, haze: HazeState, modifier: Modifier = Modifier, onTerm
 
 /** 셔터. 타이머가 돌면 남은 초, 색을 입히는 중이면 테두리가 보라 */
 @Composable
-fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, onClick: () -> Unit) {
+fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f, onClick: () -> Unit) {
     val ring by animateColorAsState(
         when {
             busy -> Ink.Primary
@@ -360,26 +406,35 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, onClick: () -> U
             .clip(CircleShape).background(Color.White),
         contentAlignment = Alignment.Center,
     ) {
-        if (countdown > 0) Txt(countdown.toString(), Type.Display, color = Ink.OnPrimary)
+        if (countdown > 0) {
+            Txt(countdown.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot })
+        }
     }
 }
 
-/** 촬영 모드 줄 (글자) */
+/**
+ * 촬영 모드 줄 (글자). [boxed] 가 아니면 상자 없이 글자만.
+ * 폰을 가로로 들면([quarter] 1, 3) 글자 하나하나를 바로 세운다. 줄은 그대로라 폰 기준 자리는 안 바뀐다.
+ */
 @Composable
-fun ModeBar(mode: CaptureMode, modifier: Modifier = Modifier, onMode: (CaptureMode) -> Unit) {
+fun ModeBar(mode: CaptureMode, boxed: Boolean, quarter: Int, modifier: Modifier = Modifier, onMode: (CaptureMode) -> Unit) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(if (boxed) 4.dp else 0.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (m in CaptureMode.entries) {
             val on = m == mode
-            Box(
-                Modifier.press { onMode(m) }.clip(CircleShape)
-                    .background(if (on) Color.White.copy(alpha = 0.14f) else Color.Transparent)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Txt(m.label, Type.Label.copy(fontSize = 14.sp), color = if (on) Ink.Primary else Ink.Text, maxLines = 1)
+            if (!boxed) {
+                FloatChoice(m.label, on, Modifier.rotateLayout(quarter)) { onMode(m) }
+            } else {
+                Box(
+                    Modifier.rotateLayout(quarter).press { onMode(m) }.clip(CircleShape)
+                        .background(if (on) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Txt(m.label, Type.Label.copy(fontSize = 14.sp), color = if (on) Ink.Primary else Ink.Text, maxLines = 1)
+                }
             }
         }
     }
@@ -395,6 +450,7 @@ fun ZoomBar(
     range: ClosedFloatingPointRange<Float>,
     stops: List<Float>,
     rot: Float,
+    boxed: Boolean,
     modifier: Modifier = Modifier,
     onZoom: (Float) -> Unit,
 ) {
@@ -445,13 +501,19 @@ fun ZoomBar(
                     val on = exact || z == nearest && abs(z - zoom) >= 0.05f
                     Box(
                         Modifier.press { onZoom(z) }.size(if (on) 44.dp else 36.dp).clip(CircleShape)
-                            .background(if (on) Color.Black.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.3f))
+                            .background(
+                                when {
+                                    on -> Color.Black.copy(alpha = 0.5f)
+                                    boxed -> Color.Black.copy(alpha = 0.3f)
+                                    else -> Color.Transparent
+                                },
+                            )
                             .graphicsLayer { rotationZ = rot },
                         contentAlignment = Alignment.Center,
                     ) {
                         Txt(
                             label,
-                            Type.Label.copy(fontSize = if (on) 13.sp else 12.sp),
+                            Type.Label.copy(fontSize = if (on) 13.sp else 13.sp).floating(),
                             color = if (on) Ink.Primary else Ink.Text,
                             maxLines = 1,
                         )
@@ -523,7 +585,7 @@ fun VoiceCard(state: VoiceState, haze: HazeState, modifier: Modifier = Modifier,
 @Composable
 fun CameraHints(step: Int, onNext: () -> Unit) {
     val texts = listOf(
-        "위에서 장면을 골라요. 풍경, 인물, 전신, 음식, 여행마다 알려 주는 것이 달라요.",
+        "위에서 장면을 골라요. 풍경, 인물, 전신, 음식, 여행, 오브제마다 알려 주는 것이 달라요.",
         "안내는 아래에 하나씩 떠요. 따라 하다가 네 모서리가 초록이 되면 찍으세요. (i)를 누르면 용어 뜻이 나와요.",
         "셔터 위에서 야간, 인물, HDR 같은 모드를 골라요. 갤럭시 기본 카메라의 처리를 그대로 써요.",
         "왼쪽 아래 색감 단추로 1839년 은판부터 영화 색까지 입혀요. 오른쪽 마이크를 누르고 \"1970년대\" 처럼 말해도 바뀌어요.",

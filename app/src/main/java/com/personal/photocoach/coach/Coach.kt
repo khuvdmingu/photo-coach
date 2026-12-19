@@ -38,7 +38,7 @@ object Signals {
 
         // 수평: 폰을 세워 들었을 때만 (바닥을 내려다보면 수평선이 없다)
         if (!flatShot && abs(m.tiltDeg) in LEVEL_OK_DEG..20f &&
-            (i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL)
+            (i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL || i.scene == Scene.OBJECT)
         ) out += "tilted"
 
         // 어두워서 ISO 가 높음
@@ -89,6 +89,15 @@ object Signals {
             if (m.fromFlatDeg in 6f..30f) out += "food_almost_top"
             if (m.fromFlatDeg < 6f) out += "food_top_ok"
             if (m.fromFlatDeg in 30f..70f) out += "food_angle"
+        }
+
+        // 오브제(물건, 소품): 배율, 위에서 내려다보기, 반짝임
+        if (i.scene == Scene.OBJECT) {
+            if (i.zoom < 0.95f) out += "obj_ultrawide"
+            if (i.zoom in 0.95f..1.5f && upright) out += "obj_one_x"
+            if (m.fromFlatDeg in 6f..25f) out += "obj_almost_top"
+            if (m.fromFlatDeg < 6f) out += "obj_top_ok"
+            if (s != null && s.clipHigh in 0.015f..0.08f && i.ev > -1.4f) out += "obj_glare"
         }
 
         // 장면별 '알아 두면 좋은 것' (늘 켜져 있고 우선순위가 낮다)

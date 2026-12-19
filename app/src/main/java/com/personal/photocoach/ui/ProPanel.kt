@@ -1,15 +1,19 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.CaptureInfo
 import com.personal.photocoach.camera.ExposureRange
@@ -54,21 +62,28 @@ class ProValues(
 /**
  * 프로 모드 패널. ISO, 셔터, 초점, 색온도, 밝기를 하나씩 골라 막대로 정한다.
  * 기기가 그 값을 안 주면 그렇다고 적는다. 위 이름표 옆 (i)로 용어 카드를 연다.
+ * [boxed] 면 유리 상자 안에(틀 있는 화면), 아니면 상자 없이 카메라 화면 위에 바로 띄운다.
  */
 @Composable
-fun ProPanel(c: CameraController, v: ProValues, haze: HazeState, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
+fun ProPanel(c: CameraController, v: ProValues, haze: HazeState, boxed: Boolean, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
     var tab by remember { mutableStateOf(ProTab.ISO) }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
-    Column(modifier.widthIn(max = 480.dp).fillMaxWidth().glass(haze, shape).padding(12.dp)) {
+    val ft: (TextStyle) -> TextStyle = { if (boxed) it else it.floating() }
+    Column(
+        modifier.widthIn(max = 480.dp).fillMaxWidth()
+            .then(if (boxed) Modifier.glass(haze, shape).padding(12.dp) else Modifier.padding(horizontal = 8.dp, vertical = 4.dp)),
+    ) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (boxed) 6.dp else 0.dp),
         ) {
-            for (t in ProTab.entries) Chip(t.label + " " + valueOf(t, v), t == tab) { tab = t }
+            for (t in ProTab.entries) {
+                if (boxed) Chip(t.label + " " + valueOf(t, v), t == tab) { tab = t } else ProTabItem(t.label, valueOf(t, v), t == tab) { tab = t }
+            }
         }
         Spacer(Modifier.size(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt(tab.label + " " + valueOf(tab, v), Type.Label, modifier = Modifier.weight(1f))
+            Txt(tab.label + " " + valueOf(tab, v), ft(Type.Label), modifier = Modifier.weight(1f))
             InfoDot { onTerm(tab.termId) }
             Spacer(Modifier.size(4.dp))
             val auto = when (tab) {
@@ -92,41 +107,44 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState, modifier: Modif
             ProTab.ISO -> {
                 val r = v.manual
                 if (r == null) {
-                    Txt("이 카메라는 ISO를 직접 바꿀 수 없어요.", Type.Soft)
+                    Txt("이 카메라는 ISO를 직접 바꿀 수 없어요.", ft(Type.Soft))
                 } else {
                     val lo = r.iso.lower.coerceAtLeast(50).toFloat()
                     val hi = r.iso.upper.coerceAtMost(6400).toFloat()
                     val cur = (v.info.iso ?: 100).toFloat().coerceIn(lo, hi)
                     ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualIso(logValue(f, lo, hi).roundToInt()) })
-                    Ends("깨끗하게", "밝게, 자글자글")
+                    Ends("깨끗하게", "밝게, 자글자글", ft)
                 }
             }
             ProTab.SHUTTER -> {
                 val r = v.manual
                 if (r == null) {
-                    Txt("이 카메라는 셔터를 직접 바꿀 수 없어요.", Type.Soft)
+                    Txt("이 카메라는 셔터를 직접 바꿀 수 없어요.", ft(Type.Soft))
                 } else {
                     val lo = r.exposureNs.lower.coerceAtLeast(125_000L).toFloat() // 1/8000초
                     val hi = r.exposureNs.upper.coerceAtMost(1_000_000_000L).toFloat() // 1초
                     val cur = (v.info.exposureNs ?: 10_000_000L).toFloat().coerceIn(lo, hi)
                     ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualExposure(logValue(f, lo, hi).toLong()) })
-                    Ends("빠르게 (멈춘 듯)", "느리게 (흐르듯)")
+                    Ends("빠르게 (멈춘 듯)", "느리게 (흐르듯)", ft)
                 }
             }
             ProTab.FOCUS -> {
                 val minF = v.caps.minFocusDiopters
                 if (minF <= 0f) {
-                    Txt("이 카메라는 초점을 직접 맞출 수 없어요.", Type.Soft)
+                    Txt("이 카메라는 초점을 직접 맞출 수 없어요.", ft(Type.Soft))
                 } else {
                     val cur = v.focus ?: v.info.focusDiopters ?: 0f
                     // 왼쪽 가까이, 오른쪽 멀리
                     ValueSlider(1f - (cur / minF).coerceIn(0f, 1f), { f -> c.setFocus((1f - f) * minF) })
-                    Ends("가까이", "멀리")
+                    Ends("가까이", "멀리", ft)
                 }
             }
             ProTab.WB -> {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (p in WbPreset.entries) Chip(p.label, v.kelvin == null && p == v.wb) { c.setWb(p) }
+                    for (p in WbPreset.entries) {
+                        val on = v.kelvin == null && p == v.wb
+                        if (boxed) Chip(p.label, on) { c.setWb(p) } else FloatChoice(p.label, on) { c.setWb(p) }
+                    }
                 }
                 val kr = v.caps.kelvin
                 if (kr != null) {
@@ -135,24 +153,24 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState, modifier: Modif
                     val hi = kr.last.coerceAtMost(10000).toFloat()
                     val cur = (v.kelvin ?: 5500).toFloat().coerceIn(lo, hi)
                     ValueSlider(((cur - lo) / (hi - lo)).coerceIn(0f, 1f), { f -> c.setKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) })
-                    Ends("푸르게 (낮은 K)", "노랗게 (높은 K)")
+                    Ends("푸르게 (낮은 K)", "노랗게 (높은 K)", ft)
                 } else {
                     Spacer(Modifier.size(4.dp))
-                    Txt("켈빈 숫자로 정하는 건 이 폰이 아직 안 줘요. 위 프리셋으로 골라요.", Type.Meta)
+                    Txt("켈빈 숫자로 정하는 건 이 폰이 아직 안 줘요. 위 프리셋으로 골라요.", ft(Type.Meta))
                 }
             }
             ProTab.EV -> {
                 val ex = v.exposure
                 if (ex == null) {
-                    Txt("이 카메라는 밝기를 바꿀 수 없어요.", Type.Soft)
+                    Txt("이 카메라는 밝기를 바꿀 수 없어요.", ft(Type.Soft))
                 } else {
                     val span = (ex.maxIndex - ex.minIndex).coerceAtLeast(1)
                     ValueSlider(
                         (v.evIndex - ex.minIndex).toFloat() / span,
                         { f -> c.setExposureIndex((ex.minIndex + f * span).roundToInt()) },
                     )
-                    Ends("어둡게", "밝게")
-                    if (v.manualOn) Txt("ISO, 셔터를 직접 정해 두면 밝기는 안 먹어요.", Type.Meta)
+                    Ends("어둡게", "밝게", ft)
+                    if (v.manualOn) Txt("ISO, 셔터를 직접 정해 두면 밝기는 안 먹어요.", ft(Type.Meta))
                 }
             }
         }
@@ -160,10 +178,21 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState, modifier: Modif
 }
 
 @Composable
-private fun Ends(left: String, right: String) {
+private fun Ends(left: String, right: String, ft: (TextStyle) -> TextStyle) {
     Row(Modifier.fillMaxWidth()) {
-        Txt(left, Type.Meta, modifier = Modifier.weight(1f))
-        Txt(right, Type.Meta)
+        Txt(left, ft(Type.Meta), modifier = Modifier.weight(1f))
+        Txt(right, ft(Type.Meta))
+    }
+}
+
+/** 상자 없는 프로 값 칸: 위에 이름, 아래에 지금 값. 고른 칸은 보라에 밑줄 */
+@Composable
+private fun ProTabItem(label: String, value: String, on: Boolean, onClick: () -> Unit) {
+    Column(Modifier.press(onClick).padding(horizontal = 10.dp, vertical = 4.dp)) {
+        Txt(label, Type.Meta.floating(), color = if (on) Ink.Primary else Ink.TextSoft, maxLines = 1)
+        Txt(value, Type.Label.copy(fontSize = 14.sp).floating(), color = if (on) Ink.Primary else Ink.Text, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
+        Box(Modifier.size(width = 16.dp, height = 3.dp).clip(CircleShape).background(if (on) Ink.Primary else Color.Transparent))
     }
 }
 

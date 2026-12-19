@@ -6,7 +6,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +28,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -177,12 +183,14 @@ fun Hairline(modifier: Modifier = Modifier) {
 /**
  * 아래에서 올라오는 유리 시트. 바깥을 누르거나 뒤로 가기를 하면 [onDismiss].
  * 화면 맨 위 Box 안에서 부른다. [haze] 가 있으면 뒤(카메라 화면)를 흐리게 비춘다.
+ * [side] 가 1 이면 오른쪽, -1 이면 왼쪽에서 나오는 옆 시트 (폰을 가로로 들었을 때). 옆 시트는 안이 넘치면 굴린다.
  */
 @Composable
 fun BoxScope.Sheet(
     visible: Boolean,
     onDismiss: () -> Unit,
     haze: HazeState? = null,
+    side: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss by rememberUpdatedState(onDismiss)
@@ -197,21 +205,42 @@ fun BoxScope.Sheet(
     }
     AnimatedVisibility(
         visible = visible,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically(initialOffsetY = { it }),
-        exit = slideOutVertically(targetOffsetY = { it }),
+        modifier = Modifier.align(
+            when {
+                side > 0 -> Alignment.CenterEnd
+                side < 0 -> Alignment.CenterStart
+                else -> Alignment.BottomCenter
+            },
+        ),
+        enter = if (side == 0) slideInVertically(initialOffsetY = { it }) else slideInHorizontally(initialOffsetX = { if (side > 0) it else -it }),
+        exit = if (side == 0) slideOutVertically(targetOffsetY = { it }) else slideOutHorizontally(targetOffsetX = { if (side > 0) it else -it }),
     ) {
-        val shape = remember { SquircleShape(Radii.Sheet, Radii.SMOOTHING) }
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .glass(haze, shape, solid = haze == null)
-                // 시트 안 빈 곳을 눌러도 닫히지 않게 누름을 삼킨다
-                .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
-            content = content,
-        )
+        val shape = remember { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
+        if (side == 0) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .glass(haze, shape, solid = haze == null)
+                    // 시트 안 빈 곳을 눌러도 닫히지 않게 누름을 삼킨다
+                    .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+                content = content,
+            )
+        } else {
+            Column(
+                Modifier
+                    .padding(8.dp)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.55f)
+                    .widthIn(max = 420.dp)
+                    .glass(haze, shape, solid = haze == null)
+                    .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
+                content = content,
+            )
+        }
     }
 }
 

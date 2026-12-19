@@ -1,6 +1,6 @@
 {
  "version": 1,
- "_설명": "안내 문장. signal 은 코드(coach/Coach.kt 의 Signals)가 켜는 상황 이름. scenes 는 landscape, people, food, travel, all. priority 50 이상은 '고쳐 볼 것'(카드), 50 미만은 '알아 두면 좋은 것'(한 줄). action type 은 exposure(밝기 EV로 맞춤) 또는 zoom(배율). term 은 terms.json 의 id. 문장은 해요체, 가운뎃점 없이.",
+ "_설명": "안내 문장. signal 은 코드(coach/Coach.kt 의 Signals)가 켜는 상황 이름. scenes 는 landscape, people, fullbody, food, travel, object, all. priority 50 이상은 '고쳐 볼 것'(카드), 50 미만은 '알아 두면 좋은 것'(한 줄). action type 은 exposure(밝기 EV로 맞춤) 또는 zoom(배율). term 은 terms.json 의 id. 문장은 해요체, 가운뎃점 없이.",
  "tips": [
   {
    "id": "tilted",
@@ -47,7 +47,8 @@
    "signal": "highlights_clipped",
    "scenes": [
     "people",
-    "food"
+    "food",
+    "object"
    ],
    "priority": 85,
    "text": "밝은 곳이 하얗게 날아가요. 밝기를 조금 내려 보세요.",
@@ -81,7 +82,8 @@
    "signal": "backlit",
    "scenes": [
     "landscape",
-    "food"
+    "food",
+    "object"
    ],
    "priority": 70,
    "text": "가운데가 어둡게 나와요. 주인공이 어둡다면 밝기를 올려 보세요.",
@@ -427,6 +429,124 @@
     "label": "HDR로"
    },
    "term": "hdr"
+  },
+  {
+   "id": "obj_tilted",
+   "signal": "tilted",
+   "scenes": [
+    "object"
+   ],
+   "priority": 75,
+   "text": "폰이 기울었어요. 탁자 선이나 물건 모서리가 비스듬해 보여요. 가운데 선이 초록이 될 때까지 살짝 돌려 보세요.",
+   "why": "물건 사진은 반듯한 선이 많아서 조금만 기울어도 바로 티가 나요.",
+   "term": "horizon"
+  },
+  {
+   "id": "obj_glare",
+   "signal": "obj_glare",
+   "scenes": [
+    "object"
+   ],
+   "priority": 66,
+   "text": "물건 표면에 빛이 하얗게 비쳐요. 폰 각도를 조금 바꾸거나 물건을 살짝 돌려 보세요.",
+   "why": "매끈한 물건은 조명이 거울처럼 비쳐서 그 자리 색과 글씨가 사라져요.",
+   "action": {
+    "type": "exposure",
+    "value": -0.3,
+    "label": "밝기 -0.3"
+   },
+   "term": "side_light"
+  },
+  {
+   "id": "obj_almost_top",
+   "signal": "obj_almost_top",
+   "scenes": [
+    "object"
+   ],
+   "priority": 58,
+   "text": "조금만 더 눕히면 바로 위에서 찍혀요. 가운데 원이 초록이 될 때까지요.",
+   "why": "비스듬하면 물건 사이 간격과 모양이 한쪽으로 쏠려 보여요.",
+   "term": "flat_lay"
+  },
+  {
+   "id": "obj_ultrawide",
+   "signal": "obj_ultrawide",
+   "scenes": [
+    "object"
+   ],
+   "priority": 35,
+   "text": "0.6배는 가까이 가도 초점이 맞지만 물건 모양이 늘어나요. 실제 모양 그대로 담으려면 2배로요.",
+   "action": {
+    "type": "zoom",
+    "value": 2.0,
+    "label": "2배로"
+   },
+   "term": "distortion"
+  },
+  {
+   "id": "obj_one_x",
+   "signal": "obj_one_x",
+   "scenes": [
+    "object"
+   ],
+   "priority": 30,
+   "text": "한 걸음 물러나 2배로 찍으면 모양이 실제와 같고, 뒤가 덜 어수선해요.",
+   "action": {
+    "type": "zoom",
+    "value": 2.0,
+    "label": "2배로"
+   },
+   "term": "lens"
+  },
+  {
+   "id": "obj_top_ok",
+   "signal": "obj_top_ok",
+   "scenes": [
+    "object"
+   ],
+   "priority": 30,
+   "text": "바로 위예요. 물건 사이 간격을 고르게 두고, 내 폰 그림자가 지지 않았는지 보세요.",
+   "term": "flat_lay"
+  },
+  {
+   "id": "idle_obj",
+   "signal": "idle",
+   "scenes": [
+    "object"
+   ],
+   "priority": 20,
+   "text": "배경은 단순할수록 물건이 살아요. 벽이나 큰 종이 앞에 두고 주변 물건을 치워 보세요.",
+   "term": "clean_bg"
+  },
+  {
+   "id": "idle_obj2",
+   "signal": "idle",
+   "scenes": [
+    "object"
+   ],
+   "priority": 20,
+   "text": "창가에서 빛이 옆으로 들어오게 두면 물건의 결과 입체감이 살아나요.",
+   "term": "side_light"
+  },
+  {
+   "id": "idle_obj3",
+   "signal": "idle",
+   "scenes": [
+    "object"
+   ],
+   "priority": 20,
+   "text": "물건 높이 반쯤에서 정면으로 찍으면 모양 그대로, 45도 위에서 찍으면 두 면이 같이 보여요.",
+   "term": "angle"
+  },
+  {
+   "id": "idle_obj4",
+   "signal": "idle",
+   "scenes": [
+    "object"
+   ],
+   "priority": 20,
+   "text": "플래시는 꺼 두세요. 매끈한 물건에 하얀 번들거림이 생겨요.",
+   "term": "flash"
   }
  ]
 }
