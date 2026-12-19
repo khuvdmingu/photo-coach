@@ -17,7 +17,8 @@
 
 ## 지금 상태
 
-- 2026-12-19 1단계 코드 첫 판(feat/stage1). 저장소 khuvdmingu/photo-coach(비공개), 서명 시크릿 등록함.
+- 2026-12-19 1단계 첫 판 컴파일 통과, main 에 합침. 서명된 APK v0.1.5 가 Releases 에 있다. 폰 확인(지시서 9절) 대기.
+- 저장소 khuvdmingu/photo-coach(비공개). 기본 브랜치는 아직 feat/stage1 (main 으로 바꾸는 건 사용자 몫).
 
 ## 빌드 기록 읽기
 
