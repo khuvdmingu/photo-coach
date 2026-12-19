@@ -60,7 +60,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> 
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Line))
                         HGap(14.dp)
                         Column(Modifier.weight(1f)) {
-                            Txt(t.name, Type.Title)
+                            Txt(t.title, Type.Title)
                             VGap(2.dp)
                             Txt(if (got) t.plain.ifBlank { t.oneLine } else "아직 안 봤어요", Type.Soft, maxLines = 1)
                         }

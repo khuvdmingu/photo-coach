@@ -2,13 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      1단계 권한은 카메라 하나뿐이다.
+      권한은 카메라, 그리고 음성 명령을 처음 쓸 때 묻는 마이크뿐이다.
       - INTERNET 없음: 사진과 카메라 화면은 폰 밖으로 나가지 않는다 (AI 리뷰는 4단계에서 따로 묻는다).
+      - 마이크: 음성 단추를 누른 동안만 듣는다. 말 알아듣기는 폰의 음성 인식(기기 안 인식을 먼저)에 맡긴다.
       - 위치는 2단계(2초 브이로그 스탬프, 골든아워)에서 처음 켤 때 묻는다.
       - 사진 저장은 MediaStore 로 하므로 안드로이드 13+ 에서 저장소 권한이 필요 없다.
     -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 안드로이드 11+ 에서 폰의 음성 인식 서비스를 찾으려면 적어 둬야 한다 -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
 

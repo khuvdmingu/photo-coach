@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -23,6 +24,8 @@ data class MotionState(
     val holdDeg: Int = 0,
     /** 최근 흔들림 세기(라디안/초) */
     val shake: Float = 0f,
+    /** 렌즈가 수평보다 몇 도 위를 보나. +면 올려다봄(로우 앵글), -면 내려다봄, -90 이면 바로 아래 */
+    val elevDeg: Float = 0f,
 )
 
 /**
@@ -62,7 +65,9 @@ class Motion(context: Context) : SensorEventListener {
                 val hold = ((-nearest % 360) + 360) % 360
                 // 화면이 하늘을 보고 카메라가 바닥을 볼 때 gz 가 +g
                 val fromFlat = Math.toDegrees(acos((gz / g).coerceIn(-1f, 1f).toDouble())).toFloat()
-                _state.value = _state.value.copy(tiltDeg = tilt, fromFlatDeg = fromFlat, holdDeg = hold)
+                // 뒤 렌즈는 -z 를 본다. 렌즈 방향과 '위' 방향의 각도
+                val elev = Math.toDegrees(asin((-gz / g).coerceIn(-1f, 1f).toDouble())).toFloat()
+                _state.value = _state.value.copy(tiltDeg = tilt, fromFlatDeg = fromFlat, holdDeg = hold, elevDeg = elev)
             }
             Sensor.TYPE_GYROSCOPE -> {
                 val m = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])

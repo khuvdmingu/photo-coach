@@ -16,6 +16,8 @@ data class Inputs(
     val zoom: Float,
     /** 지금 걸어 둔 밝기(EV). 이미 낮췄는데 또 낮추라고 하지 않게 */
     val ev: Float,
+    /** 지금 촬영 모드 id (photo, night, portrait, hdr, retouch, pro) */
+    val mode: String = "photo",
 )
 
 /**
@@ -56,6 +58,27 @@ object Signals {
             if (s.mean < 0.2f && (iso == null || iso < 800) && i.ev < 1.4f) out += "too_dark"
         }
 
+        // 어두움: 야간 모드가 아니면 야간 모드를 권한다
+        val veryDark = (iso != null && iso >= 3200) || (s != null && s.mean < 0.12f)
+        if (i.mode != "night" && veryDark) out += "very_dark"
+        if (i.mode != "night" && s != null && s.mean < 0.25f) out += "dark_hint"
+        // 밝고 어두운 차이가 큼: HDR 권하기 (이미 HDR 이면 안 함)
+        if (i.mode != "hdr" && s != null && s.clipHigh > 0.04f && s.clipLow > 0.08f) out += "high_contrast"
+
+        val e = m.elevDeg
+        val upright = !flatShot && e > -60f
+        // 전신: 렌즈 각도로 다리 길이 안내
+        if (i.scene == Scene.FULLBODY && upright) {
+            if (e < -4f) out += "fb_looking_down"
+            if (e > 22f) out += "fb_too_up"
+            if (e in 2f..22f) out += "fb_good_angle"
+        }
+        if (i.scene == Scene.FULLBODY && i.zoom < 0.95f) out += "fb_ultrawide"
+        // 인물을 위에서 내려다봄
+        if (i.scene == Scene.PEOPLE && upright && e < -15f) out += "people_high_angle"
+        // 풍경, 여행에서 폰이 위를 봄 (건물 세로선)
+        if ((i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL) && e in 12f..60f) out += "pitched_up"
+
         // 사람을 초광각으로 가까이
         if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"
         // 사람인데 1배: 배경 흐림 팁
@@ -83,7 +106,6 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
     private var current: Tip? = null
     private var shownAt = 0L
     private val snoozedUntil = mutableMapOf<String, Long>()
-    private val idleSeen = mutableSetOf<String>()
 
     /** '괜찮아요'를 누른 안내는 1분 동안 다시 안 띄운다 */
     fun snooze(tipId: String, now: Long = System.currentTimeMillis()) {
@@ -117,9 +139,13 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
         }
         current = warning
 
-        // 곁들이는 한 줄: 이 장면에서 켜진 '알아 두면 좋은 것' 가운데 우선순위가 높은 것
+        // 곁들이는 한 줄: 상황에 맞는 것(우선순위 20 초과)이 먼저, 없으면 늘 켜진 요령을 8초마다 돌려 가며
         val idle = if (warning == null) {
-            candidates.filter { !it.isWarning }.maxByOrNull { it.priority }?.also { idleSeen += it.id }
+            val soft = candidates.filter { !it.isWarning }
+            val situational = soft.filter { it.priority > 20 }.maxByOrNull { it.priority }
+            situational ?: soft.filter { it.priority <= 20 }.takeIf { it.isNotEmpty() }?.let { list ->
+                list[((now / 8000L) % list.size).toInt()]
+            }
         } else null
         return Pick(warning, idle)
     }

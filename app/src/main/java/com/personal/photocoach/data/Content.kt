@@ -7,7 +7,8 @@ import org.json.JSONObject
 /** 장면. 1단계는 사용자가 위쪽 칩으로 고른다 (자동 판별은 3단계) */
 enum class Scene(val id: String, val label: String) {
     LANDSCAPE("landscape", "풍경"),
-    PEOPLE("people", "사람"),
+    PEOPLE("people", "인물"),
+    FULLBODY("fullbody", "전신"),
     FOOD("food", "음식"),
     TRAVEL("travel", "여행"),
     ;
@@ -24,6 +25,9 @@ sealed interface TipAction {
 
     /** 배율을 이 값으로 바꾼다 */
     data class Zoom(val ratio: Float) : TipAction
+
+    /** 촬영 모드를 바꾼다 (camera/Modes.kt 의 id: night, portrait, hdr ...) */
+    data class Mode(val id: String) : TipAction
 }
 
 /**
@@ -52,23 +56,31 @@ enum class TryKind { EXPOSURE, ISO, SHUTTER, WB, ZOOM, NONE }
 data class Term(
     val id: String,
     val name: String,
+    /** 영어 이름. 화면에는 '한글(영어)' 로 보인다 */
+    val en: String,
     val plain: String,
     val oneLine: String,
     val up: String,
     val down: String,
     val whenToUse: String,
     val tryKind: TryKind,
-)
+) {
+    /** 노출 보정(Exposure Compensation) */
+    val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
+}
 
-class Content(val tips: List<Tip>, val terms: List<Term>) {
+class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>) {
     private val termById = terms.associateBy { it.id }
+    private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
+    fun look(id: String?): Look? = id?.let { lookById[it] }
 
     companion object {
         fun load(context: Context): Content {
             val tips = parseTips(context.readAsset("coach/tips.json"))
             val terms = parseTerms(context.readAsset("coach/terms.json"))
-            return Content(tips, terms)
+            val looks = Looks.parse(context.readAsset("coach/looks.json"))
+            return Content(tips, terms, looks)
         }
 
         private fun Context.readAsset(path: String): String =
@@ -83,6 +95,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>) {
                 val action: TipAction? = when (actionObj?.optString("type")) {
                     "exposure" -> TipAction.Exposure(actionObj.getDouble("value").toFloat())
                     "zoom" -> TipAction.Zoom(actionObj.getDouble("value").toFloat())
+                    "mode" -> TipAction.Mode(actionObj.getString("value"))
                     else -> null
                 }
                 Tip(
@@ -107,6 +120,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>) {
                 Term(
                     id = o.getString("id"),
                     name = o.getString("name"),
+                    en = o.optString("en", ""),
                     plain = o.optString("plain", ""),
                     oneLine = o.getString("oneLine"),
                     up = o.optString("up", ""),

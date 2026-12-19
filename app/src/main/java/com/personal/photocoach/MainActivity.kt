@@ -18,12 +18,14 @@ import androidx.compose.ui.graphics.toArgb
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.ui.CameraScreen
+import com.personal.photocoach.ui.DeviceCheckScreen
 import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.OnboardingScreen
+import com.personal.photocoach.ui.SettingsScreen
 
-/** 화면은 셋: 처음 안내 → 카메라 ⇄ 배운 용어 모음 */
-private enum class Route { ONBOARDING, CAMERA, GLOSSARY }
+/** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 설정 → 기기 점검 */
+private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,11 +62,7 @@ class MainActivity : ComponentActivity() {
                         learned = learned,
                         onLearn = learn,
                         onOpenGlossary = { route = Route.GLOSSARY },
-                        onReplayOnboarding = {
-                            prefs.onboarded = false
-                            prefs.showCameraHints = true
-                            route = Route.ONBOARDING
-                        },
+                        onOpenSettings = { route = Route.SETTINGS },
                     )
                     Route.GLOSSARY -> {
                         BackHandler { route = Route.CAMERA }
@@ -74,6 +72,24 @@ class MainActivity : ComponentActivity() {
                             onLearn = learn,
                             onBack = { route = Route.CAMERA },
                         )
+                    }
+                    Route.SETTINGS -> {
+                        BackHandler { route = Route.CAMERA }
+                        SettingsScreen(
+                            prefs = prefs,
+                            onBack = { route = Route.CAMERA },
+                            onDeviceCheck = { route = Route.DEVICE },
+                            onGlossary = { route = Route.GLOSSARY },
+                            onReplayOnboarding = {
+                                prefs.onboarded = false
+                                prefs.showCameraHints = true
+                                route = Route.ONBOARDING
+                            },
+                        )
+                    }
+                    Route.DEVICE -> {
+                        BackHandler { route = Route.SETTINGS }
+                        DeviceCheckScreen(onBack = { route = Route.SETTINGS })
                     }
                 }
             }

@@ -2,6 +2,7 @@ package com.personal.photocoach.camera
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.ImageFormat
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
@@ -9,9 +10,14 @@ import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.util.Range
 import android.util.Rational
+import android.view.Surface
+import android.view.WindowManager
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
@@ -19,14 +25,26 @@ import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.ViewPort
+import androidx.camera.core.ZoomState
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.extensions.ExtensionMode
+import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
+import com.personal.photocoach.data.Flash
+import com.personal.photocoach.data.Ratio
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
@@ -34,9 +52,12 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** 카메라가 장마다 알려 주는 값. 자동 모드에서도 들어온다 */
+/** 카메라가 장마다 알려 주는 값. 삼성 처리(확장 모드)에서는 안 들어올 수 있다 */
 data class CaptureInfo(
     val iso: Int?,
     /** 셔터가 열린 시간(나노초) */
@@ -51,28 +72,66 @@ data class ExposureRange(val minIndex: Int, val maxIndex: Int, val step: Float) 
     fun evOf(index: Int): Float = index * step
 }
 
-/** 화이트밸런스 프리셋. 용어 카드 '직접 해 보기' 와 색 안내가 쓴다 */
-enum class WbPreset(val label: String, val mode: Int) {
-    AUTO("자동", CameraMetadata.CONTROL_AWB_MODE_AUTO),
-    DAYLIGHT("햇빛", CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT),
-    CLOUDY("흐림", CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT),
-    SHADE("그늘", CameraMetadata.CONTROL_AWB_MODE_SHADE),
-    INCANDESCENT("전구", CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT),
-    FLUORESCENT("형광등", CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT),
+/** 화이트밸런스 프리셋 */
+enum class WbPreset(val label: String, val mode: Int, val kelvin: Int) {
+    AUTO("자동", CameraMetadata.CONTROL_AWB_MODE_AUTO, 0),
+    DAYLIGHT("햇빛", CameraMetadata.CONTROL_AWB_MODE_DAYLIGHT, 5500),
+    CLOUDY("흐림", CameraMetadata.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT, 6500),
+    SHADE("그늘", CameraMetadata.CONTROL_AWB_MODE_SHADE, 7500),
+    INCANDESCENT("전구", CameraMetadata.CONTROL_AWB_MODE_INCANDESCENT, 2800),
+    FLUORESCENT("형광등", CameraMetadata.CONTROL_AWB_MODE_FLUORESCENT, 4000),
 }
 
-/** 수동으로 바꿀 수 있는 값의 범위 (기기가 MANUAL_SENSOR 를 지원할 때만) */
+/** 수동으로 바꿀 수 있는 ISO, 셔터 범위 (기기가 MANUAL_SENSOR 를 지원할 때만) */
 data class ManualRange(val iso: Range<Int>, val exposureNs: Range<Long>)
 
+/** 프로 모드에서 더 바꿀 수 있는 것 */
+data class ProCaps(
+    /** 켈빈 직접 지정 범위 (안드로이드 16 의 CCT 모드). null 이면 프리셋만 */
+    val kelvin: IntRange? = null,
+    /** 가장 가까이 맞출 수 있는 초점(디옵터). 0 이면 수동 초점이 안 된다 */
+    val minFocusDiopters: Float = 0f,
+)
+
+/** 지금 실제로 묶인 상태 */
+data class BoundState(
+    val mode: CaptureMode = CaptureMode.PHOTO,
+    /** 삼성 처리(확장 모드)를 실제로 쓰나. 기기가 안 주면 false */
+    val usingExtension: Boolean = false,
+    /** 프레임 분석이 붙었나. 아니면 미리보기 그림으로 밝기를 잰다 */
+    val analysis: Boolean = true,
+    val format: Int = ImageCapture.OUTPUT_FORMAT_JPEG,
+    /** 한 번이라도 묶였나 */
+    val ready: Boolean = false,
+)
+
+/** 묶을 때 정하는 것. 바뀌면 다시 묶는다 */
+data class BindConfig(val mode: CaptureMode, val ratio: Ratio, val ultraHdr: Boolean, val raw: Boolean)
+
 /**
- * CameraX 를 묶어 두는 곳. 미리보기, 프레임 분석, 사진 찍기 세 가지를 한 번에 붙인다.
+ * CameraX 를 묶어 두는 곳. 미리보기, 프레임 분석, 사진 찍기를 한 번에 붙이고
+ * 모드(삼성 확장), 비율(ViewPort), 저장 형식(Ultra HDR, RAW)이 바뀌면 다시 묶는다.
  * 화면(Compose)은 이 객체의 StateFlow 만 본다.
  */
 @androidx.annotation.OptIn(markerClass = [ExperimentalCamera2Interop::class])
 class CameraController(private val context: Context) {
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val mainExecutor = ContextCompat.getMainExecutor(context)
+
+    private var provider: ProcessCameraProvider? = null
+    private var extensions: ExtensionsManager? = null
+    private var starting = false
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
+    private var owner: LifecycleOwner? = null
+    private var previewView: PreviewView? = null
+    private var config: BindConfig? = null
+    private var zoomLive: LiveData<ZoomState>? = null
+    private var sampling = false
+    private var flashNow = ImageCapture.FLASH_MODE_OFF
+    private var rotationNow = Surface.ROTATION_0
 
     private val _info = MutableStateFlow(CaptureInfo(null, null, null))
     val info: StateFlow<CaptureInfo> = _info
@@ -99,55 +158,188 @@ class CameraController(private val context: Context) {
     private val _wb = MutableStateFlow(WbPreset.AUTO)
     val wb: StateFlow<WbPreset> = _wb
 
-    // 지금 걸어 둔 Camera2 요청값. 바꿀 때마다 통째로 다시 건다
+    private val _kelvin = MutableStateFlow<Int?>(null)
+    /** 직접 정한 색온도. null 이면 자동이나 프리셋 */
+    val kelvin: StateFlow<Int?> = _kelvin
+
+    private val _focus = MutableStateFlow<Float?>(null)
+    /** 직접 정한 초점(디옵터). null 이면 자동 */
+    val focus: StateFlow<Float?> = _focus
+
+    private val _pro = MutableStateFlow(ProCaps())
+    val pro: StateFlow<ProCaps> = _pro
+
+    private val _bound = MutableStateFlow(BoundState())
+    val bound: StateFlow<BoundState> = _bound
+
+    private val _busy = MutableStateFlow(false)
+    /** 찍은 사진에 색을 입히는 중 */
+    val busy: StateFlow<Boolean> = _busy
+
+    private val _manualOn = MutableStateFlow(false)
+    /** ISO, 셔터를 직접 정해 둔 상태인가 (자동 노출 꺼짐) */
+    val manualOn: StateFlow<Boolean> = _manualOn
+
+    // 지금 걸어 둔 수동 값
     private var manualIso: Int? = null
     private var manualExposureNs: Long? = null
 
-    fun bind(owner: LifecycleOwner, previewView: PreviewView) {
+    private val captureCallback = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+            _info.value = CaptureInfo(
+                iso = result.get(CaptureResult.SENSOR_SENSITIVITY),
+                exposureNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME),
+                focusDiopters = result.get(CaptureResult.LENS_FOCUS_DISTANCE),
+            )
+        }
+    }
+
+    /** 처음 한 번, 그리고 설정이 바뀔 때마다 부른다 */
+    fun bind(owner: LifecycleOwner, previewView: PreviewView, cfg: BindConfig) {
+        val viewChanged = previewView !== this.previewView
+        this.owner = owner
+        this.previewView = previewView
+        val changed = cfg != config || viewChanged
+        config = cfg
+        if (provider != null) {
+            if (changed || camera == null) doBind()
+            return
+        }
+        if (starting) return
+        starting = true
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
-            val provider = future.get()
-
-            val previewBuilder = Preview.Builder()
-            // 자동 모드에서도 ISO, 셔터, 초점 거리를 받으려고 Camera2 결과를 엿본다
-            Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(
-                object : CameraCaptureSession.CaptureCallback() {
-                    override fun onCaptureCompleted(
-                        session: CameraCaptureSession,
-                        request: CaptureRequest,
-                        result: TotalCaptureResult,
-                    ) {
-                        _info.value = CaptureInfo(
-                            iso = result.get(CaptureResult.SENSOR_SENSITIVITY),
-                            exposureNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME),
-                            focusDiopters = result.get(CaptureResult.LENS_FOCUS_DISTANCE),
-                        )
+            val prov = future.get()
+            provider = prov
+            // 삼성 처리(확장) 준비. 안 되면 기본 처리로 찍는다
+            val ready = { doBind() }
+            try {
+                val ef = ExtensionsManager.getInstanceAsync(context, prov)
+                ef.addListener({
+                    extensions = try {
+                        ef.get()
+                    } catch (_: Exception) {
+                        null
                     }
-                },
-            )
-            val preview = previewBuilder.build()
-            preview.setSurfaceProvider(previewView.surfaceProvider)
-
-            val analysis = ImageAnalysis.Builder()
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .build()
-            analysis.setAnalyzer(analysisExecutor, FrameAnalyzer { _stats.value = it })
-
-            val capture = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                .build()
-            imageCapture = capture
-
-            provider.unbindAll()
-            val cam = provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, capture)
-            camera = cam
-            readCapabilities(cam)
-
-            cam.cameraInfo.zoomState.observe(owner) { z ->
-                _zoom.value = z.zoomRatio
-                _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
+                    ready()
+                }, mainExecutor)
+            } catch (_: Exception) {
+                ready()
             }
-        }, ContextCompat.getMainExecutor(context))
+        }, mainExecutor)
+    }
+
+    private inline fun <T> safe(block: () -> T): T? = try {
+        block()
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun viewPort(r: Ratio): ViewPort {
+        val rational = if (r == Ratio.FULL) {
+            val b = context.getSystemService(WindowManager::class.java)?.currentWindowMetrics?.bounds
+            val w = b?.width() ?: context.resources.displayMetrics.widthPixels
+            val h = b?.height() ?: context.resources.displayMetrics.heightPixels
+            Rational(min(w, h), max(w, h))
+        } else {
+            Rational(r.w, r.h)
+        }
+        return ViewPort.Builder(rational, Surface.ROTATION_0).setScaleType(ViewPort.FILL_CENTER).build()
+    }
+
+    private class Plan(val selector: CameraSelector, val ext: Boolean, val callback: Boolean, val analysis: Boolean)
+
+    private fun doBind() {
+        val prov = provider ?: return
+        val own = owner ?: return
+        val view = previewView ?: return
+        val cfg = config ?: return
+        val base = CameraSelector.DEFAULT_BACK_CAMERA
+        val em = extensions
+        val ext = cfg.mode.ext
+        val useExt = ext != ExtensionMode.NONE && em != null && safe { em.isExtensionAvailable(base, ext) } == true
+        val plans = mutableListOf<Plan>()
+        if (useExt && em != null) {
+            val sel = em.getExtensionEnabledCameraSelector(base, ext)
+            val analysisOk = safe { em.isImageAnalysisSupported(base, ext) } == true
+            plans += Plan(sel, true, true, analysisOk)
+            plans += Plan(sel, true, false, analysisOk)
+            if (analysisOk) plans += Plan(sel, true, false, false)
+        }
+        plans += Plan(base, false, true, true)
+        plans += Plan(base, false, false, false)
+
+        val aspect = if (cfg.ratio == Ratio.R9_16 || cfg.ratio == Ratio.FULL) {
+            AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+        } else {
+            AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+        }
+        val wantZoom = _zoom.value
+        _info.value = CaptureInfo(null, null, null)
+
+        for (plan in plans) {
+            val formats = safe { ImageCapture.getImageCaptureCapabilities(prov.getCameraInfo(plan.selector)).supportedOutputFormats }
+                ?: emptySet()
+            val format = when {
+                cfg.raw && ImageCapture.OUTPUT_FORMAT_RAW_JPEG in formats -> ImageCapture.OUTPUT_FORMAT_RAW_JPEG
+                cfg.ultraHdr && ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR in formats -> ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR
+                else -> ImageCapture.OUTPUT_FORMAT_JPEG
+            }
+            try {
+                val pb = Preview.Builder()
+                    .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
+                if (plan.callback) Camera2Interop.Extender(pb).setSessionCaptureCallback(captureCallback)
+                val preview = pb.build()
+                preview.setSurfaceProvider(view.surfaceProvider)
+
+                val capture = ImageCapture.Builder()
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setAspectRatioStrategy(aspect)
+                            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                            .build(),
+                    )
+                    .setOutputFormat(format)
+                    .setFlashMode(flashNow)
+                    .setTargetRotation(rotationNow)
+                    .build()
+
+                val group = UseCaseGroup.Builder()
+                    .setViewPort(viewPort(cfg.ratio))
+                    .addUseCase(preview)
+                    .addUseCase(capture)
+                if (plan.analysis) {
+                    val analysis = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                    analysis.setAnalyzer(analysisExecutor, FrameAnalyzer { _stats.value = it })
+                    group.addUseCase(analysis)
+                }
+
+                prov.unbindAll()
+                val cam = prov.bindToLifecycle(own, plan.selector, group.build())
+                camera = cam
+                imageCapture = capture
+                _bound.value = BoundState(cfg.mode, plan.ext, plan.analysis, format, ready = true)
+                setSampling(!plan.analysis)
+                readCapabilities(cam)
+
+                zoomLive?.removeObservers(own)
+                val zl = cam.cameraInfo.zoomState
+                zoomLive = zl
+                zl.observe(own) { z ->
+                    _zoom.value = z.zoomRatio
+                    _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
+                }
+                cam.cameraControl.setZoomRatio(wantZoom)
+                if (_exposureIndex.value != 0) cam.cameraControl.setExposureCompensationIndex(_exposureIndex.value)
+                applyCamera2()
+                return
+            } catch (_: Exception) {
+                // 다음 방법으로
+            }
+        }
     }
 
     private fun readCapabilities(cam: Camera) {
@@ -156,15 +348,50 @@ class CameraController(private val context: Context) {
             val r = ex.exposureCompensationRange
             val step: Rational = ex.exposureCompensationStep
             _exposure.value = ExposureRange(r.lower, r.upper, step.toFloat())
-            _exposureIndex.value = ex.exposureCompensationIndex
+        } else {
+            _exposure.value = null
         }
         val c2 = Camera2CameraInfo.from(cam.cameraInfo)
-        val caps = c2.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+        val caps = safe { c2.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES) }
         val canManual = caps?.contains(CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
-        val isoRange = c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
-        val expRange = c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val isoRange = safe { c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE) }
+        val expRange = safe { c2.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE) }
         _manual.value = if (canManual && isoRange != null && expRange != null) ManualRange(isoRange, expRange) else null
+
+        val minFocus = safe { c2.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) } ?: 0f
+        var kel: IntRange? = null
+        if (Build.VERSION.SDK_INT >= 36) {
+            val modes = safe { c2.getCameraCharacteristic(CameraCharacteristics.COLOR_CORRECTION_AVAILABLE_MODES) }
+            val r = safe { c2.getCameraCharacteristic(CameraCharacteristics.COLOR_CORRECTION_COLOR_TEMPERATURE_RANGE) }
+            if (modes != null && modes.contains(CameraMetadata.COLOR_CORRECTION_MODE_CCT) && r != null) kel = r.lower..r.upper
+        }
+        _pro.value = ProCaps(kel, minFocus)
     }
+
+    // ---- 미리보기 그림으로 밝기 재기 (분석이 안 붙었을 때) ----
+
+    private val sampler = object : Runnable {
+        override fun run() {
+            if (!sampling) return
+            val bmp = safe { previewView?.bitmap }
+            if (bmp != null) {
+                analysisExecutor.execute {
+                    _stats.value = statsFromBitmap(bmp)
+                    bmp.recycle()
+                }
+            }
+            main.postDelayed(this, 350)
+        }
+    }
+
+    private fun setSampling(on: Boolean) {
+        if (on == sampling) return
+        sampling = on
+        main.removeCallbacks(sampler)
+        if (on) main.post(sampler)
+    }
+
+    // ---- 바꾸기 ----
 
     fun setZoom(ratio: Float) {
         val r = _zoomRange.value
@@ -186,6 +413,28 @@ class CameraController(private val context: Context) {
 
     fun setWb(preset: WbPreset) {
         _wb.value = preset
+        _kelvin.value = null
+        applyCamera2()
+    }
+
+    /** 켈빈으로 색온도를 정한다. 기기가 CCT 를 안 주면 가까운 프리셋으로 */
+    fun setKelvin(k: Int?) {
+        val range = _pro.value.kelvin
+        if (k == null) {
+            _kelvin.value = null
+        } else if (range != null) {
+            _kelvin.value = k.coerceIn(range.first, range.last)
+        } else {
+            _kelvin.value = null
+            _wb.value = WbPreset.entries.filter { it != WbPreset.AUTO }.minBy { kotlin.math.abs(it.kelvin - k) }
+        }
+        applyCamera2()
+    }
+
+    /** 초점을 직접 정한다 (디옵터, 0 = 멀리). null 이면 자동 */
+    fun setFocus(diopters: Float?) {
+        val minF = _pro.value.minFocusDiopters
+        _focus.value = if (diopters == null || minF <= 0f) null else diopters.coerceIn(0f, minF)
         applyCamera2()
     }
 
@@ -205,62 +454,156 @@ class CameraController(private val context: Context) {
         applyCamera2()
     }
 
-    /** 직접 해 보기를 닫으면 자동으로 돌린다 */
+    /** ISO, 셔터를 자동으로 */
     fun clearManual() {
         manualIso = null
         manualExposureNs = null
         applyCamera2()
     }
 
+    /** 프로 모드를 떠날 때: 모두 자동으로 */
+    fun resetPro() {
+        manualIso = null
+        manualExposureNs = null
+        _kelvin.value = null
+        _focus.value = null
+        _wb.value = WbPreset.AUTO
+        applyCamera2()
+    }
+
     private fun applyCamera2() {
         val cam = camera ?: return
         val b = CaptureRequestOptions.Builder()
-            .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, _wb.value.mode)
+        val k = _kelvin.value
+        if (k != null && Build.VERSION.SDK_INT >= 36 && _pro.value.kelvin != null) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, CameraMetadata.CONTROL_AWB_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_MODE, CameraMetadata.COLOR_CORRECTION_MODE_CCT)
+            b.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_COLOR_TEMPERATURE, k)
+            b.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_COLOR_TINT, 0)
+        } else {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, _wb.value.mode)
+        }
         val iso = manualIso
         val exp = manualExposureNs
+        _manualOn.value = iso != null && exp != null
         if (iso != null && exp != null) {
             b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_OFF)
             b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
             b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, exp)
         }
-        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build())
+        val f = _focus.value
+        if (f != null) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CameraMetadata.CONTROL_AF_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, f)
+        }
+        safe { Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build()) }
     }
 
-    /** 폰을 어떻게 들었는지(0, 90, 180, 270 → Surface.ROTATION_*)에 맞춰 사진 방향을 정한다 */
+    /** 화면을 누른 곳에 초점과 밝기를 맞춘다 (미리보기 좌표) */
+    fun focusAt(x: Float, y: Float) {
+        val view = previewView ?: return
+        val cam = camera ?: return
+        if (_focus.value != null) {
+            _focus.value = null
+            applyCamera2()
+        }
+        val point = view.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+            .setAutoCancelDuration(5, TimeUnit.SECONDS)
+            .build()
+        safe { cam.cameraControl.startFocusAndMetering(action) }
+    }
+
+    fun setFlash(f: Flash) {
+        flashNow = when (f) {
+            Flash.OFF -> ImageCapture.FLASH_MODE_OFF
+            Flash.AUTO -> ImageCapture.FLASH_MODE_AUTO
+            Flash.ON -> ImageCapture.FLASH_MODE_ON
+        }
+        safe { imageCapture?.flashMode = flashNow }
+    }
+
+    /** 폰을 어떻게 들었는지(Surface.ROTATION_*)에 맞춰 사진 방향을 정한다 */
     fun setTargetRotation(surfaceRotation: Int) {
+        rotationNow = surfaceRotation
         imageCapture?.targetRotation = surfaceRotation
     }
 
-    /** 사진을 찍어 갤러리의 Pictures/PhotoCoach 에 저장한다 */
-    fun takePhoto(onSaved: (Uri?) -> Unit, onFail: (String) -> Unit) {
+    private fun entry(name: String, mime: String) = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+        put(MediaStore.MediaColumns.MIME_TYPE, mime)
+        put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
+    }
+
+    /**
+     * 사진을 찍어 갤러리의 Pictures/PhotoCoach 에 저장한다.
+     * 색감이 있으면 저장된 JPEG 에 같은 색을 입혀 다시 쓴다 (RAW 는 손대지 않음).
+     */
+    fun takePhoto(
+        look: LookParams,
+        cinema: Float?,
+        keepOriginal: Boolean,
+        label: String,
+        onSaved: (Uri?) -> Unit,
+        onFail: (String) -> Unit,
+    ) {
         val capture = imageCapture ?: return onFail("카메라가 아직 준비 중이에요")
         val name = "PhotoCoach_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
-        }
-        val options = ImageCapture.OutputFileOptions.Builder(
-            context.contentResolver,
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            values,
+        val resolver = context.contentResolver
+        val jpeg = ImageCapture.OutputFileOptions.Builder(
+            resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, entry(name, "image/jpeg"),
         ).build()
-        capture.takePicture(
-            options,
-            ContextCompat.getMainExecutor(context),
-            object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                    onSaved(outputFileResults.savedUri)
-                }
+        val needPost = !look.isIdentity || cinema != null
 
-                override fun onError(exception: ImageCaptureException) {
-                    onFail("저장하지 못했어요")
+        val callback = object : ImageCapture.OnImageSavedCallback {
+            override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                val uri = outputFileResults.savedUri
+                // RAW 는 따로 저장만 하고 알림은 JPEG 쪽에서
+                if (outputFileResults.imageFormat == ImageFormat.RAW_SENSOR) return
+                if (!needPost || uri == null) {
+                    onSaved(uri)
+                    return
                 }
-            },
-        )
+                _busy.value = true
+                ioExecutor.execute {
+                    val out = try {
+                        PostProcess.apply(context, uri, look, cinema, keepOriginal, label)
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    main.post {
+                        _busy.value = false
+                        if (out != null) onSaved(out) else onFail("색을 입히지 못했어요. 원래 사진은 저장했어요")
+                    }
+                }
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                onFail("저장하지 못했어요")
+            }
+        }
+
+        try {
+            if (_bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
+                val raw = ImageCapture.OutputFileOptions.Builder(
+                    resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, entry(name, "image/x-adobe-dng"),
+                ).build()
+                capture.takePicture(raw, jpeg, mainExecutor, callback)
+            } else {
+                capture.takePicture(jpeg, mainExecutor, callback)
+            }
+        } catch (_: Exception) {
+            onFail("찍지 못했어요")
+        }
     }
 
     fun release() {
+        // 다른 화면(설정, 용어 모음)으로 가면 카메라를 끈다
+        safe { provider?.unbindAll() }
+        camera = null
+        sampling = false
+        main.removeCallbacks(sampler)
         analysisExecutor.shutdown()
+        ioExecutor.shutdown()
     }
 }

@@ -1,0 +1,210 @@
+package com.personal.photocoach.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.data.Look
+import com.personal.photocoach.data.LookGroup
+import com.personal.photocoach.device.zoomLabel
+import kotlin.math.roundToInt
+
+/**
+ * 색감 고르기 시트 내용. 시대(1550 옵스큐라 ~ 2011) 와 영화 두 묶음.
+ * 고른 색감은 펼쳐서 설명, 찍는 요령, 조리개 느낌, 추천 설정, 세기를 보여 준다.
+ */
+@Composable
+fun ColumnScope.LooksContent(
+    looks: List<Look>,
+    current: Look?,
+    amount: Float,
+    warmth: Float,
+    onPick: (Look?) -> Unit,
+    onAmount: (Float) -> Unit,
+    onWarmth: (Float) -> Unit,
+    onApplySetup: (Look) -> Unit,
+    onTerm: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    var group by remember { mutableStateOf(current?.group ?: LookGroup.ERA) }
+    val list = remember(group, looks) { looks.filter { it.group == group }.sortedBy { it.year } }
+    val listState = rememberLazyListState()
+    LaunchedEffect(group) {
+        val i = list.indexOfFirst { it.id == current?.id }
+        if (i > 0) listState.scrollToItem(i)
+    }
+    val maxH = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.Palette, tint = Ink.Primary)
+        Spacer(Modifier.size(8.dp))
+        Txt("색감", Type.Display.copy(fontSize = 22.sp), modifier = Modifier.weight(1f))
+        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
+    }
+    Spacer(Modifier.size(4.dp))
+    Txt("그 해, 그 영화의 필름과 색을 흉내 내요. 찍을 때도 같은 색으로 저장돼요.", Type.Meta)
+    Spacer(Modifier.size(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
+        Spacer(Modifier.weight(1f))
+        LinkButton("원래대로", color = if (current == null && warmth == 0f) Ink.TextFaint else Ink.OnSecondary) {
+            onPick(null)
+            onWarmth(0f)
+        }
+    }
+    Spacer(Modifier.size(12.dp))
+
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxH), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(list, key = { it.id }) { l ->
+            LookRow(
+                look = l,
+                selected = l.id == current?.id,
+                amount = amount,
+                warmth = warmth,
+                onPick = { onPick(if (l.id == current?.id) null else l) },
+                onAmount = onAmount,
+                onWarmth = onWarmth,
+                onApplySetup = { onApplySetup(l) },
+                onTerm = onTerm,
+            )
+        }
+        item { Spacer(Modifier.size(8.dp)) }
+        item {
+            Txt(
+                "영화 이름과 필름 이름은 어떤 색을 흉내 냈는지 알리려고 적었어요. 그 회사나 영화와는 관계없어요.",
+                Type.Meta.copy(color = Ink.TextFaint),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LookRow(
+    look: Look,
+    selected: Boolean,
+    amount: Float,
+    warmth: Float,
+    onPick: () -> Unit,
+    onAmount: (Float) -> Unit,
+    onWarmth: (Float) -> Unit,
+    onApplySetup: () -> Unit,
+    onTerm: (String) -> Unit,
+) {
+    val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (selected) Ink.Secondary else Color.White.copy(alpha = 0.04f))
+            .border(1.dp, if (selected) Ink.Primary else Ink.GlassLine, shape),
+    ) {
+        Row(Modifier.fillMaxWidth().press(onPick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Swatch(look.swatch)
+            Spacer(Modifier.size(12.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(look.title, Type.Label, maxLines = 1)
+                Txt(look.sub, Type.Meta, maxLines = 1)
+            }
+            if (selected) Icon(Ic.Check, tint = Ink.Primary, size = 20.dp)
+        }
+        if (selected) {
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+                Txt(look.desc, Type.Soft, color = Ink.Text)
+                if (look.tips.isNotEmpty()) {
+                    Spacer(Modifier.size(8.dp))
+                    for (t in look.tips) {
+                        Row(Modifier.padding(vertical = 2.dp)) {
+                            Box(Modifier.padding(top = 8.dp).size(5.dp).clip(CircleShape).background(Ink.TextSoft))
+                            Spacer(Modifier.size(8.dp))
+                            Txt(t, Type.Soft)
+                        }
+                    }
+                }
+                if (look.aperture.isNotBlank()) {
+                    Spacer(Modifier.size(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Txt("조리개 느낌", Type.Section)
+                        Spacer(Modifier.size(4.dp))
+                        InfoDot { onTerm("aperture") }
+                    }
+                    Spacer(Modifier.size(2.dp))
+                    Txt(look.aperture, Type.Soft)
+                }
+
+                val setup = setupLabel(look)
+                if (setup != null) {
+                    Spacer(Modifier.size(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.size(8.dp))
+                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
+                    }
+                }
+                if (look.cinemaRatio != null) {
+                    Spacer(Modifier.size(6.dp))
+                    Txt("폰을 가로로 들고 찍으면 " + look.ratio + " 영화 비율로 잘라 저장해요.", Type.Meta)
+                }
+
+                Spacer(Modifier.size(12.dp))
+                Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
+                ValueSlider(fraction = amount, onFraction = onAmount)
+                Spacer(Modifier.size(4.dp))
+                Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
+                ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) })
+                Row(Modifier.fillMaxWidth()) {
+                    Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
+                    Txt("따뜻하게", Type.Meta)
+                }
+            }
+        }
+    }
+}
+
+/** 색 셋 */
+@Composable
+private fun Swatch(colors: List<Long>) {
+    Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+        for (c in colors.take(3)) {
+            Box(Modifier.size(24.dp).clip(CircleShape).background(Color(c)).border(1.dp, Ink.Bg, CircleShape))
+        }
+    }
+}
+
+private fun warmthLabel(w: Float): String = when {
+    w > 0.02f -> "따뜻하게 " + (w * 100).roundToInt()
+    w < -0.02f -> "차갑게 " + (-w * 100).roundToInt()
+    else -> "그대로"
+}
+
+/** 추천 설정 한 줄. 없으면 null */
+private fun setupLabel(l: Look): String? {
+    val parts = mutableListOf<String>()
+    l.mode?.let { parts += CaptureMode.of(it).label + " 모드" }
+    l.zoom?.let { parts += zoomLabel(it) }
+    l.ratio?.takeIf { l.cinemaRatio == null }?.let { parts += "비율 $it" }
+    return if (parts.isEmpty()) null else "추천: " + parts.joinToString(", ")
+}

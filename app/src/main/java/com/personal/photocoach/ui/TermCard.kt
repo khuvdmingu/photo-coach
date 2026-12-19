@@ -54,6 +54,11 @@ class TryControls(
     val zoomStops: List<Float>,
     val onZoom: (Float) -> Unit,
     val zoomLabel: (Float) -> String,
+    /** 켈빈으로 색온도를 정할 수 있는 범위 (안드로이드 16 CCT). null 이면 프리셋만 */
+    val kelvinRange: IntRange? = null,
+    val kelvin: Int? = null,
+    /** null 을 넘기면 자동으로 */
+    val onKelvin: (Int?) -> Unit = {},
 )
 
 /** 용어 카드 내용. 시트 안에서 부른다 */
@@ -61,7 +66,7 @@ class TryControls(
 fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Txt(term.name, Type.Display.copy(fontSize = 22.sp))
+            Txt(term.title, Type.Display.copy(fontSize = 22.sp))
             if (term.plain.isNotBlank()) {
                 VGap(2.dp)
                 Txt("쉽게 말해 " + term.plain, Type.Soft, color = Ink.Primary)
@@ -157,7 +162,21 @@ private fun TryArea(kind: TryKind, c: TryControls) {
         }
         TryKind.WB -> {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (p in WbPreset.entries) Chip(p.label, p == c.wb) { c.onWb(p) }
+                for (p in WbPreset.entries) Chip(p.label, c.kelvin == null && p == c.wb) { c.onWb(p) }
+            }
+            val kr = c.kelvinRange
+            if (kr != null) {
+                VGap(16.dp)
+                val lo = kr.first.coerceAtLeast(2000).toFloat()
+                val hi = kr.last.coerceAtMost(10000).toFloat()
+                val cur = (c.kelvin ?: 5500).toFloat().coerceIn(lo, hi)
+                Txt(if (c.kelvin == null) "색온도 자동" else "색온도 " + cur.roundToInt() + "K", Type.Label)
+                VGap(8.dp)
+                ValueSlider(
+                    fraction = frac(cur, lo, hi),
+                    onFraction = { f -> c.onKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) },
+                )
+                Ends("푸르게 (낮은 K)", "노랗게 (높은 K)")
             }
         }
         TryKind.ZOOM -> {

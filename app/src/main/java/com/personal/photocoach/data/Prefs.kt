@@ -6,19 +6,22 @@ import android.content.Context
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("coach", Context.MODE_PRIVATE)
 
+    private fun str(key: String, v: String) = sp.edit().putString(key, v).apply()
+    private fun bool(key: String, v: Boolean) = sp.edit().putBoolean(key, v).apply()
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
-        set(v) = sp.edit().putBoolean("onboarded", v).apply()
+        set(v) = bool("onboarded", v)
 
     /** 온보딩에서 고른 '주로 찍는 것'. 카메라를 열 때 처음 장면 */
     var scene: Scene
         get() = Scene.of(sp.getString("scene", null))
-        set(v) = sp.edit().putString("scene", v.id).apply()
+        set(v) = str("scene", v.id)
 
     /** 카메라 첫 화면 말풍선 안내를 아직 안 봤나 */
     var showCameraHints: Boolean
         get() = sp.getBoolean("camera_hints", true)
-        set(v) = sp.edit().putBoolean("camera_hints", v).apply()
+        set(v) = bool("camera_hints", v)
 
     /** 한 번이라도 카드를 본 용어 (배운 용어 모음) */
     val learned: Set<String>
@@ -28,4 +31,67 @@ class Prefs(context: Context) {
         val now = learned + termId
         sp.edit().putStringSet("learned", now).apply()
     }
+
+    // ---- 화면과 촬영 설정 (v0.2) ----
+
+    var layout: LayoutStyle
+        get() = LayoutStyle.of(sp.getString("layout", null))
+        set(v) = str("layout", v.id)
+
+    var feedback: Feedback
+        get() = Feedback.of(sp.getString("feedback", null))
+        set(v) = str("feedback", v.id)
+
+    var grid: Boolean
+        get() = sp.getBoolean("grid", true)
+        set(v) = bool("grid", v)
+
+    var level: Boolean
+        get() = sp.getBoolean("level", true)
+        set(v) = bool("level", v)
+
+    /** 코치 안내 카드 */
+    var coach: Boolean
+        get() = sp.getBoolean("coach", true)
+        set(v) = bool("coach", v)
+
+    var ultraHdr: Boolean
+        get() = sp.getBoolean("ultra_hdr", true)
+        set(v) = bool("ultra_hdr", v)
+
+    var raw: Boolean
+        get() = sp.getBoolean("raw", false)
+        set(v) = bool("raw", v)
+
+    /** 색감을 입힐 때 원본도 따로 남기나 */
+    var keepOriginal: Boolean
+        get() = sp.getBoolean("keep_original", false)
+        set(v) = bool("keep_original", v)
+
+    var ratio: Ratio
+        get() = Ratio.of(sp.getString("ratio", null))
+        set(v) = str("ratio", v.id)
+
+    var flash: Flash
+        get() = Flash.of(sp.getString("flash", null))
+        set(v) = str("flash", v.id)
+
+    var timer: Int
+        get() = sp.getInt("timer", 0)
+        set(v) = sp.edit().putInt("timer", v).apply()
+
+    /** 촬영 모드 id (camera/Modes.kt 의 CaptureMode) */
+    var mode: String
+        get() = sp.getString("mode", "photo") ?: "photo"
+        set(v) = str("mode", v)
+
+    /** 고른 색감 id. 빈 글자면 원래 색 */
+    var lookId: String
+        get() = sp.getString("look", "") ?: ""
+        set(v) = str("look", v)
+
+    /** 색감 세기 0..1 */
+    var lookAmount: Float
+        get() = sp.getFloat("look_amount", 1f)
+        set(v) = sp.edit().putFloat("look_amount", v).apply()
 }

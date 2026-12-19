@@ -170,6 +170,7 @@ private fun SceneOption(scene: Scene, selected: Boolean, onClick: () -> Unit) {
     val desc = when (scene) {
         Scene.LANDSCAPE -> "수평, 하늘 밝기, 1/3 구도"
         Scene.PEOPLE -> "얼굴 밝기, 배율, 배경 흐림"
+        Scene.FULLBODY -> "다리 길어 보이는 각도, 발끝, 자르는 자리"
         Scene.FOOD -> "바로 위 각도, 그림자, 빛"
         Scene.TRAVEL -> "사람과 장소를 같이 담기"
     }

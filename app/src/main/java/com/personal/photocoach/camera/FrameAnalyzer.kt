@@ -121,3 +121,64 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         )
     }
 }
+
+/**
+ * 확장 모드(야간, 인물 등)가 프레임 분석을 같이 못 붙일 때 쓰는 대신 길.
+ * 화면에 보이는 미리보기 그림을 작게 줄여 같은 요약을 낸다. 방향은 이미 화면 기준이다.
+ */
+fun statsFromBitmap(src: android.graphics.Bitmap): FrameStats {
+    val small = android.graphics.Bitmap.createScaledBitmap(src, 72, 96, true)
+    val w = small.width
+    val h = small.height
+    val px = IntArray(w * h)
+    small.getPixels(px, 0, w, 0, 0, w, h)
+    if (small !== src) small.recycle()
+
+    var sum = 0L
+    var high = 0
+    var low = 0
+    var topSum = 0L
+    var topN = 0
+    var topHigh = 0
+    var cenSum = 0L
+    var cenN = 0
+    var edgeSum = 0L
+    var edgeN = 0
+    for (y in 0 until h) {
+        for (x in 0 until w) {
+            val c = px[y * w + x]
+            val r = (c shr 16) and 0xFF
+            val g = (c shr 8) and 0xFF
+            val b = c and 0xFF
+            val v = (r * 77 + g * 150 + b * 29) shr 8
+            sum += v
+            if (v >= 245) high++
+            if (v <= 10) low++
+            val fx = x.toFloat() / w
+            val fy = y.toFloat() / h
+            if (fy < 1f / 3f) {
+                topSum += v
+                topN++
+                if (v >= 245) topHigh++
+            }
+            if (fx in 0.3f..0.7f && fy in 0.3f..0.7f) {
+                cenSum += v
+                cenN++
+            } else if (fx < 0.15f || fx > 0.85f || fy < 0.15f || fy > 0.85f) {
+                edgeSum += v
+                edgeN++
+            }
+        }
+    }
+    val n = w * h
+    fun avg(s: Long, c: Int) = if (c == 0) 0f else s.toFloat() / c / 255f
+    return FrameStats(
+        mean = avg(sum, n),
+        clipHigh = high.toFloat() / n,
+        clipLow = low.toFloat() / n,
+        topMean = avg(topSum, topN),
+        topClip = if (topN == 0) 0f else topHigh.toFloat() / topN,
+        centerMean = avg(cenSum, cenN),
+        edgeMean = avg(edgeSum, edgeN),
+    )
+}

@@ -1,0 +1,121 @@
+package com.personal.photocoach.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.personal.photocoach.camera.DeviceProbe
+import com.personal.photocoach.camera.DeviceReport
+import com.personal.photocoach.device.zoomLabel
+import java.util.Locale
+
+/**
+ * 기기 점검. 이 폰이 이 앱에 무엇을 주는지 그대로 보여 준다.
+ * S25 Ultra 기준으로 만들었지만, 안 되는 것은 기본 처리로 대신 찍는다.
+ */
+@Composable
+fun DeviceCheckScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var report by remember { mutableStateOf<DeviceReport?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        DeviceProbe.load(context) { r ->
+            report = r
+            failed = r == null
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Ink.Bg).safeDrawingPadding()) {
+        BackRow("설정으로", onBack)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            Txt("기기 점검", Type.Display)
+            VGap(4.dp)
+            Txt("이 폰의 카메라가 이 앱에 주는 것이에요. 안 되는 것은 기본 처리로 대신 찍어요.", Type.Soft)
+            VGap(24.dp)
+
+            val r = report
+            when {
+                failed -> Txt("카메라 정보를 읽지 못했어요. 카메라 권한을 확인해 주세요.", Type.Body, color = Ink.Warn)
+                r == null -> Txt("읽는 중이에요", Type.Soft)
+                else -> {
+                    Group("이 폰") {
+                        Line(null, r.model)
+                        Line(null, r.android)
+                        if (r.lenses.isNotEmpty()) Line(null, "뒤 렌즈 " + r.lenses.joinToString(", "))
+                        r.zoom?.let { Line(null, "배율 " + zoomLabel(it.start) + " ~ " + zoomLabel(it.endInclusive)) }
+                        Line(r.flash, "플래시")
+                    }
+                    Group("삼성 처리 빌려 쓰기 (확장 모드)") {
+                        Line(r.extensionsReady, if (r.extensionsReady) "확장 모드를 읽었어요" else "확장 모드를 못 읽었어요")
+                        for (row in r.rows) {
+                            val tail = when {
+                                !row.available -> "안 줘요, 기본 처리로 찍어요"
+                                row.analysis -> "돼요"
+                                else -> "돼요 (밝기 재기는 미리보기로 대신)"
+                            }
+                            Line(row.available, row.mode.label + ": " + tail)
+                        }
+                    }
+                    Group("저장") {
+                        Line(r.ultraHdr, "Ultra HDR")
+                        Line(r.raw, "RAW (DNG)")
+                    }
+                    Group("프로 모드") {
+                        val mr = r.manual
+                        if (mr == null) {
+                            Line(false, "ISO, 셔터 직접 정하기")
+                        } else {
+                            Line(true, "ISO " + mr.iso.lower + " ~ " + mr.iso.upper)
+                            Line(true, "셔터 " + shutterLabel(mr.exposureNs.lower) + " ~ " + shutterLabel(mr.exposureNs.upper))
+                        }
+                        val k = r.kelvin
+                        Line(k != null, if (k != null) "켈빈 " + k.first + "K ~ " + k.last + "K" else "켈빈 숫자로 정하기 (프리셋으로 대신)")
+                        val f = r.minFocusCm
+                        Line(
+                            f != null,
+                            if (f != null) "직접 초점, 가장 가까이 " + String.format(Locale.US, "%.0f", f.toDouble()) + "cm" else "직접 초점",
+                        )
+                    }
+                }
+            }
+            VGap(32.dp)
+        }
+    }
+}
+
+@Composable
+private fun Group(title: String, content: @Composable () -> Unit) {
+    Txt(title, Type.Section)
+    VGap(8.dp)
+    content()
+    VGap(20.dp)
+}
+
+/** ok: true 면 초록 체크, false 면 흐린 엑스, null 이면 표시 없이 글만 */
+@Composable
+private fun Line(ok: Boolean?, text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        when (ok) {
+            true -> Icon(Ic.Check, tint = Ink.Good, size = 20.dp)
+            false -> Icon(Ic.Close, tint = Ink.TextFaint, size = 20.dp)
+            null -> Icon(Ic.Info, tint = Ink.TextSoft, size = 20.dp)
+        }
+        HGap(12.dp)
+        Txt(text, Type.Body, color = if (ok == false) Ink.TextSoft else Ink.Text)
+    }
+}

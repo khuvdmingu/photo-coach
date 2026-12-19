@@ -78,6 +78,8 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
     implementation("androidx.camera:camera-view:$camerax")
+    // 삼성이 기본 카메라에 쓰는 처리(야간, 인물, HDR, 얼굴 보정, 자동)를 빌려 쓰는 확장 모드
+    implementation("androidx.camera:camera-extensions:$camerax")
 
     // 카메라 위 유리 패널(뒤 흐림): Haze (Apache-2.0, chrisbanes/haze).
     // 2.x 는 Kotlin 2.4, Compose 1.13 을 요구해서 지금 빌드 판(Kotlin 2.2)에 맞는 1.6.10 을 쓴다.
