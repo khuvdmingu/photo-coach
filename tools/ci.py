@@ -112,7 +112,8 @@ if __name__ == "__main__":
         import time
         sha = arg or subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         for _ in range(90):  # 최대 30분
-            mine = [r for r in runs(10) if r["head_sha"] == sha]
+            # 짧은 커밋 번호(7자리)로 불러도 맞게 앞부분으로 비교한다
+            mine = [r for r in runs(10) if r["head_sha"].startswith(sha)]
             # 같은 커밋을 여러 브랜치로 푸시하면 빌드도 여럿이다. 다 끝날 때까지 기다린다.
             if mine and all(r["status"] == "completed" for r in mine):
                 for r in mine:
