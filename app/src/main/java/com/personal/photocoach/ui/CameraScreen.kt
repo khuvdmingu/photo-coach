@@ -140,6 +140,8 @@ fun CameraScreen(
     var hintStep by remember { mutableIntStateOf(if (prefs.showCameraHints) 0 else -1) }
 
     val ev = (exposure?.step ?: 0f) * evIndex
+    // 이 카메라가 허용하는 배율만 칩으로
+    val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
 
     // 안내 고르기: 1초에 4번
     val inputsNow by rememberUpdatedState(Inputs(stats, info, m, scene, zoom, ev))
@@ -255,7 +257,6 @@ fun CameraScreen(
             }
 
             // 아래: 배율 칩
-            val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
             Row(
                 Modifier.fillMaxWidth().padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),

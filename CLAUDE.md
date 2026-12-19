@@ -17,4 +17,8 @@
 
 ## 지금 상태
 
-- 2026-12-19 1단계 코드 첫 판(feat/stage1). 컴파일과 폰 확인은 아직 못 했다 (GitHub 저장소가 아직 없음).
+- 2026-12-19 1단계 코드 첫 판(feat/stage1). 저장소 khuvdmingu/photo-coach(비공개), 서명 시크릿 등록함.
+
+## 빌드 기록 읽기
+
+`gh` 가 없어서 `python tools/ci.py runs | show | errors` 로 읽는다. 이 PC 의 khuvdmingu git 로그인을 쓰고 값은 출력하지 않는다(12-19 사용자 허락, 이 저장소 빌드 기록 읽기에만).
