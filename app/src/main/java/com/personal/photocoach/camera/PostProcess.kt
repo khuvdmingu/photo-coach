@@ -18,6 +18,7 @@ object PostProcess {
     /** 비트맵 하나가 이보다 크면 그리기에서 막히므로 줄여서 연다 (100MB 제한 아래) */
     private const val MAX_BYTES = 90_000_000L
 
+    @Suppress("DEPRECATION")
     private val exifTags = listOf(
         ExifInterface.TAG_DATETIME,
         ExifInterface.TAG_DATETIME_ORIGINAL,
@@ -28,7 +29,7 @@ object PostProcess {
         ExifInterface.TAG_MODEL,
         ExifInterface.TAG_F_NUMBER,
         ExifInterface.TAG_EXPOSURE_TIME,
-        ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
+        ExifInterface.TAG_ISO_SPEED_RATINGS,
         ExifInterface.TAG_FOCAL_LENGTH,
         ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM,
         ExifInterface.TAG_WHITE_BALANCE,
