@@ -39,7 +39,7 @@ import com.personal.photocoach.device.zoomLabel
 import kotlin.math.roundToInt
 
 /**
- * 색감 고르기 시트 내용. 시대(1550 옵스큐라 ~ 2011) 와 영화 두 묶음.
+ * 색감 고르기 시트 내용. 시대(1550 옵스큐라 ~ 2011), 필름(후지, 라이카), 영화 세 묶음.
  * 줄마다 왼쪽에 지금 카메라 화면에 그 색감을 입힌 썸네일([thumbs]). 아직 없으면 대표 색 셋.
  * 영화 장면 그림은 저작권이 있어 넣지 않고, 내가 찍으려는 장면이 그 색이 되면 어떤지 보여 준다.
  * 고른 색감은 펼쳐서 설명, 찍는 요령, 조리개 느낌, 추천 설정, 세기를 보여 준다.
@@ -110,7 +110,7 @@ fun ColumnScope.LooksContent(
         item { Spacer(Modifier.size(8.dp)) }
         item {
             Txt(
-                "영화 이름과 필름 이름은 어떤 색을 흉내 냈는지 알리려고 적었어요. 그 회사나 영화와는 관계없어요.",
+                "영화, 필름, 카메라 이름은 어떤 색을 흉내 냈는지 알리려고 적었어요. 그 회사나 영화와는 관계없어요.",
                 Type.Meta.copy(color = Ink.TextFaint),
             )
         }

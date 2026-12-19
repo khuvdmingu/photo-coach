@@ -6,6 +6,8 @@ import org.json.JSONObject
 /** 색감 묶음: 사진술 시대(연도) 와 영화 */
 enum class LookGroup(val id: String, val label: String) {
     ERA("era", "시대"),
+    /** 필름과 카메라 회사의 색 (후지, 라이카) */
+    STOCK("stock", "필름"),
     FILM("film", "영화"),
     ;
 
