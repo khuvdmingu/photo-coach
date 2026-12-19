@@ -65,7 +65,7 @@ class ProValues(
  * [boxed] 면 유리 상자 안에(틀 있는 화면), 아니면 상자 없이 카메라 화면 위에 바로 띄운다.
  */
 @Composable
-fun ProPanel(c: CameraController, v: ProValues, haze: HazeState, boxed: Boolean, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
+fun ProPanel(c: CameraController, v: ProValues, haze: HazeState?, boxed: Boolean, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
     var tab by remember { mutableStateOf(ProTab.ISO) }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     val ft: (TextStyle) -> TextStyle = { if (boxed) it else it.floating() }

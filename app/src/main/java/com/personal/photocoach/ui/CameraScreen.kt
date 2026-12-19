@@ -455,6 +455,8 @@ fun CameraScreen(
 
     // ---- 화면 조각 ----
     val open = layoutStyle != LayoutStyle.FRAMED
+    // 흐린 유리는 돌린 화면 안에서 흐림 자리가 어긋난다. 가로로 들면 흐림 없이 진한 반투명 바탕만
+    val hz = if (landscape) null else haze
     // 상자에 넣나: 틀 있는 화면만. 열린 화면과 섞은 화면은 단추를 상자 밖에 띄운다
     val boxed = layoutStyle == LayoutStyle.FRAMED
     val iconBg = if (boxed) Ink.Muted else Color.Transparent
@@ -510,7 +512,8 @@ fun CameraScreen(
                         tip = w,
                         term = content.term(w.term),
                         isNewTerm = w.term != null && w.term !in learned,
-                        haze = haze,
+                        haze = hz,
+                        compact = landscape,
                         onAction = ::onTipAction,
                         onTerm = { openTerm = it },
                         onSnooze = { coach.snooze(w.id) },
@@ -518,10 +521,10 @@ fun CameraScreen(
                 }
             }
             AnimatedVisibility(visible = coachOn && good && voiceState == VoiceState.Idle, enter = fadeIn(), exit = fadeOut()) {
-                GoodBadge(idle = pick.idle, haze = haze, onTerm = ::openTermById, onAction = ::onTipAction)
+                GoodBadge(idle = pick.idle, haze = hz, compact = landscape, onTerm = ::openTermById, onAction = ::onTipAction)
             }
             AnimatedVisibility(visible = voiceState != VoiceState.Idle, enter = fadeIn(), exit = fadeOut()) {
-                VoiceCard(voiceState, haze) { voice.stop() }
+                VoiceCard(voiceState, hz) { voice.stop() }
             }
         }
     }
@@ -535,7 +538,7 @@ fun CameraScreen(
             ProPanel(
                 c = controller,
                 v = ProValues(info, manual, manualOn, exposure, evIndex, wb, kelvin, focus, pro),
-                haze = haze,
+                haze = hz,
                 boxed = boxed,
                 modifier = Modifier.padding(horizontal = 12.dp),
                 onTerm = ::openTermById,
@@ -715,7 +718,7 @@ fun CameraScreen(
                     }
                     // 사람 눈 기준 아래: 안내 카드와 프로 패널
                     Column(
-                        Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp).fillMaxWidth()
+                        Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -734,7 +737,7 @@ fun CameraScreen(
             exit = fadeOut(),
         ) {
             Box(
-                Modifier.rotateLayout(quarter).widthIn(max = 360.dp).glass(haze, CircleShape)
+                Modifier.rotateLayout(quarter).widthIn(max = 360.dp).glass(hz, CircleShape)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) { Txt(toast ?: "", Type.Label) }
         }
@@ -762,7 +765,7 @@ fun CameraScreen(
         val listH = (LocalConfiguration.current.screenWidthDp - 190).coerceAtLeast(160).dp
         Box(Modifier.fillMaxSize().then(if (landscape) Modifier.systemBarsPadding().rotateLayout(quarter) else Modifier)) {
             // 색감 시트
-            Sheet(visible = showLooks, onDismiss = { showLooks = false }, haze = haze, side = sheetSide) {
+            Sheet(visible = showLooks, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
                 LooksContent(
                     looks = content.looks,
                     current = look,
@@ -787,7 +790,7 @@ fun CameraScreen(
                 if (mode != CaptureMode.PRO && (t?.tryKind == TryKind.ISO || t?.tryKind == TryKind.SHUTTER)) controller.clearManual()
                 openTerm = null
             }
-            Sheet(visible = t != null, onDismiss = closeTerm, haze = haze, side = sheetSide) {
+            Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide) {
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
                     val ex = exposure

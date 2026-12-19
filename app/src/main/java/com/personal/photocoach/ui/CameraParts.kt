@@ -312,19 +312,48 @@ fun FocusRing(at: Offset) {
     }
 }
 
-/** 고쳐 볼 것 하나 */
+/**
+ * 고쳐 볼 것 하나.
+ * [compact] 면 한 줄 카드 (폰을 가로로 들었을 때 화면을 덜 가리게): 문장 두 줄까지, (i), 단추, 닫기만.
+ * [haze] 가 null 이면 흐림 없이 진한 반투명 바탕 (돌린 화면 안에서는 흐림 자리가 어긋나서).
+ */
 @Composable
 fun TipCard(
     tip: Tip,
     term: Term?,
     isNewTerm: Boolean,
-    haze: HazeState,
+    haze: HazeState?,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onAction: (TipAction) -> Unit,
     onTerm: (Term) -> Unit,
     onSnooze: () -> Unit,
 ) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    if (compact) {
+        Row(
+            modifier.widthIn(max = 560.dp).fillMaxWidth().glass(haze, shape)
+                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Warn))
+            Spacer(Modifier.size(10.dp))
+            Txt(tip.text, Type.Body.copy(fontSize = 15.sp, lineHeight = 21.sp), modifier = Modifier.weight(1f), maxLines = 2)
+            if (term != null) {
+                Spacer(Modifier.size(8.dp))
+                InfoDot { onTerm(term) }
+            }
+            val a = tip.action
+            if (a != null) {
+                Spacer(Modifier.size(8.dp))
+                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 36.dp) { onAction(a) }
+            }
+            Box(Modifier.press(onSnooze).size(40.dp), contentAlignment = Alignment.Center) {
+                Icon(Ic.Close, tint = Ink.TextSoft, size = 18.dp)
+            }
+        }
+        return
+    }
     Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape).padding(16.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Box(Modifier.padding(top = 8.dp).size(8.dp).clip(CircleShape).background(Ink.Warn))
@@ -362,8 +391,39 @@ fun TipCard(
 
 /** 다 맞았을 때. 곁들인 한 줄에 단추가 있으면 같이 */
 @Composable
-fun GoodBadge(idle: Tip?, haze: HazeState, modifier: Modifier = Modifier, onTerm: (String) -> Unit, onAction: (TipAction) -> Unit) {
+fun GoodBadge(
+    idle: Tip?,
+    haze: HazeState?,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    onTerm: (String) -> Unit,
+    onAction: (TipAction) -> Unit,
+) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    if (compact) {
+        Row(
+            modifier.widthIn(max = 560.dp).glass(haze, shape).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Good))
+            Spacer(Modifier.size(10.dp))
+            Txt("좋아요, 찍으세요", Type.Label, color = Ink.Good, maxLines = 1)
+            if (idle != null) {
+                Spacer(Modifier.size(12.dp))
+                Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f, fill = false), maxLines = 2)
+                idle.term?.let { id ->
+                    Spacer(Modifier.size(8.dp))
+                    InfoDot { onTerm(id) }
+                }
+                val a = idle.action
+                if (a != null) {
+                    Spacer(Modifier.size(8.dp))
+                    PillButton(idle.actionLabel ?: "해 보기", tone = Tone.SECONDARY, height = 36.dp) { onAction(a) }
+                }
+            }
+        }
+        return
+    }
     Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Good))
@@ -552,7 +612,7 @@ private fun ZoomDial(zoom: Float, range: ClosedFloatingPointRange<Float>, stops:
 
 /** 음성으로 바꾸는 중 */
 @Composable
-fun VoiceCard(state: VoiceState, haze: HazeState, modifier: Modifier = Modifier, onStop: () -> Unit) {
+fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier, onStop: () -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     Column(
         modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape)
