@@ -113,10 +113,12 @@ if __name__ == "__main__":
         sha = arg or subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         for _ in range(90):  # 최대 30분
             mine = [r for r in runs(10) if r["head_sha"] == sha]
-            if mine and mine[0]["status"] == "completed":
-                show(mine[0])
-                if mine[0]["conclusion"] != "success":
-                    errors(mine[0])
+            # 같은 커밋을 여러 브랜치로 푸시하면 빌드도 여럿이다. 다 끝날 때까지 기다린다.
+            if mine and all(r["status"] == "completed" for r in mine):
+                for r in mine:
+                    show(r)
+                    if r["conclusion"] != "success":
+                        errors(r)
                 break
             time.sleep(20)
         else:

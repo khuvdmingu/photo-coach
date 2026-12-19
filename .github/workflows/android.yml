@@ -2,6 +2,7 @@
 # 서명 키는 저장소 Secrets 의 PC_KEYSTORE_B64 / PC_KEYSTORE_PASSWORD (원본: work/_keys/photo-coach, 아직 없음).
 # 키가 없으면 디버그 APK 를 만들어 Artifacts 에 7일 보관한다 (설치는 되지만 빌드마다 서명이 달라 덮어 설치가 안 됨).
 # 주의: paths-ignore 때문에 .md 만 바꾼 푸시로는 돌지 않는다. 다시 돌리려면 Actions 화면의 Run workflow.
+# 주의: 새 브랜치를 처음 푸시할 때 기본 브랜치와 내용이 같으면 바뀐 파일이 없어 돌지 않는다 (12-19 main 첫 푸시).
 name: Android APK
 
 on:
