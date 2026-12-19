@@ -6,6 +6,7 @@
   python tools/ci.py runs            최근 빌드 5개
   python tools/ci.py show [run_id]   빌드의 단계별 결과 (기본: 가장 최근)
   python tools/ci.py errors [run_id] 실패한 단계의 오류 줄만 (Kotlin e:, What went wrong 등)
+  python tools/ci.py wait [sha]      그 커밋 빌드가 끝날 때까지 기다렸다가 결과와 오류 (기본: 지금 HEAD)
 """
 import json
 import os
@@ -107,3 +108,16 @@ if __name__ == "__main__":
         show(pick(arg))
     elif cmd == "errors":
         errors(pick(arg))
+    elif cmd == "wait":
+        import time
+        sha = arg or subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        for _ in range(90):  # 최대 30분
+            mine = [r for r in runs(10) if r["head_sha"] == sha]
+            if mine and mine[0]["status"] == "completed":
+                show(mine[0])
+                if mine[0]["conclusion"] != "success":
+                    errors(mine[0])
+                break
+            time.sleep(20)
+        else:
+            print("30분 안에 끝나지 않았어요.")
