@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 임시 이름. 정식 이름은 나중에 정한다 -->
+    <string name="app_name">사진 코치</string>
+</resources>

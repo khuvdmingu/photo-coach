@@ -1,0 +1,20 @@
+# 사진 코치 (임시 이름)
+
+사진 용어를 모르는 사람을 위한 갤럭시 카메라 앱. 카메라를 대면 지금 고쳐 볼 것을 하나씩 알려 주고, 단추 하나로 고치고, 모르는 용어는 (i)로 풀어 준다.
+
+**먼저 읽을 것: [docs/지시서.md](docs/지시서.md)** (기능, 단계, 화면, 디자인, 구조, 폰에서 확인할 것)
+
+## 지킬 것
+
+- 기준 기기는 갤럭시 S25 Ultra (`device/DeviceProfile.kt`).
+- 빌드는 GitHub Actions 로만 한다. 이 PC 에 JDK, Android SDK 를 깔지 않는다. 컴파일 확인도 푸시해서 Actions 기록으로 한다.
+- 1단계는 INTERNET 권한이 없다. 넣어야 하면(4단계 AI 리뷰) 쓰는 사람에게 먼저 묻는다.
+- 디자인은 Duo 토큰(`ui/Tokens.kt`)에서만 색을 정한다. 간격 4dp 단위, 해요체, 왼쪽 정렬, 가운뎃점(·) 없이, 글자 단추. 카메라 위 패널은 Haze 유리(`ui/Glass.kt`).
+- 안내 문장과 용어는 코드가 아니라 `app/src/main/assets/coach/tips.json`, `terms.json` 에서 고친다. 코드는 '언제'(`coach/Coach.kt` 의 Signals)만 정한다.
+- 큰 기능은 `feat/<이름>` 브랜치에서 컴파일을 통과시킨 뒤 main 에 합친다.
+- 서명 키와 시크릿 값을 출력하지 않는다.
+- 이 PC 의 Git Bash 에서 `.bat`, `.jar` 파일을 복사하면 명령이 멈춘다. PowerShell 로 한다.
+
+## 지금 상태
+
+- 2026-12-19 1단계 코드 첫 판(feat/stage1). 컴파일과 폰 확인은 아직 못 했다 (GitHub 저장소가 아직 없음).

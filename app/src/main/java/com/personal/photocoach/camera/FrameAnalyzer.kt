@@ -1,0 +1,123 @@
+package com.personal.photocoach.camera
+
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
+
+/**
+ * 프레임 밝기 요약. 값은 모두 0..1.
+ * 위치(위, 가운데, 가장자리)는 화면에 보이는 방향 기준이다 (센서 방향을 돌려서 계산).
+ */
+data class FrameStats(
+    /** 전체 평균 밝기 */
+    val mean: Float,
+    /** 하얗게 날아간 점 비율 */
+    val clipHigh: Float,
+    /** 까맣게 뭉개진 점 비율 */
+    val clipLow: Float,
+    /** 화면 위 1/3 평균 (하늘) */
+    val topMean: Float,
+    /** 화면 위 1/3 에서 날아간 점 비율 */
+    val topClip: Float,
+    /** 가운데 영역 평균 (피사체가 있을 곳) */
+    val centerMean: Float,
+    /** 가장자리 평균 (역광 판단) */
+    val edgeMean: Float,
+)
+
+/**
+ * 밝기(Y) 판만 4칸마다 하나씩 훑어 요약한다. 1080p 기준 한 번에 약 13만 점.
+ * 너무 자주 돌 필요는 없어서 1초에 약 6번만 계산한다.
+ */
+class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.Analyzer {
+    private var lastMs = 0L
+
+    override fun analyze(image: ImageProxy) {
+        val now = System.currentTimeMillis()
+        if (now - lastMs < 160) {
+            image.close()
+            return
+        }
+        lastMs = now
+        try {
+            onStats(summarize(image))
+        } finally {
+            image.close()
+        }
+    }
+
+    private fun summarize(image: ImageProxy): FrameStats {
+        val plane = image.planes[0]
+        val buf = plane.buffer
+        val rowStride = plane.rowStride
+        val pixStride = plane.pixelStride
+        val w = image.width
+        val h = image.height
+        val rot = image.imageInfo.rotationDegrees
+        // 돌린 뒤(화면에 보이는) 크기
+        val dispH = if (rot == 90 || rot == 270) w else h
+        val dispW = if (rot == 90 || rot == 270) h else w
+
+        var sum = 0L
+        var n = 0
+        var high = 0
+        var low = 0
+        var topSum = 0L
+        var topN = 0
+        var topHigh = 0
+        var cenSum = 0L
+        var cenN = 0
+        var edgeSum = 0L
+        var edgeN = 0
+
+        val step = 4
+        var y = 0
+        while (y < h) {
+            var x = 0
+            val row = y * rowStride
+            while (x < w) {
+                val v = buf.get(row + x * pixStride).toInt() and 0xFF
+                sum += v
+                n++
+                if (v >= 245) high++
+                if (v <= 10) low++
+
+                // 센서 좌표 → 화면 좌표
+                val u: Int
+                val t: Int
+                when (rot) {
+                    90 -> { u = h - 1 - y; t = x }
+                    180 -> { u = w - 1 - x; t = h - 1 - y }
+                    270 -> { u = y; t = w - 1 - x }
+                    else -> { u = x; t = y }
+                }
+                val fx = u.toFloat() / dispW
+                val fy = t.toFloat() / dispH
+                if (fy < 1f / 3f) {
+                    topSum += v
+                    topN++
+                    if (v >= 245) topHigh++
+                }
+                if (fx in 0.3f..0.7f && fy in 0.3f..0.7f) {
+                    cenSum += v
+                    cenN++
+                } else if (fx < 0.15f || fx > 0.85f || fy < 0.15f || fy > 0.85f) {
+                    edgeSum += v
+                    edgeN++
+                }
+                x += step
+            }
+            y += step
+        }
+
+        fun avg(s: Long, c: Int) = if (c == 0) 0f else s.toFloat() / c / 255f
+        return FrameStats(
+            mean = avg(sum, n),
+            clipHigh = if (n == 0) 0f else high.toFloat() / n,
+            clipLow = if (n == 0) 0f else low.toFloat() / n,
+            topMean = avg(topSum, topN),
+            topClip = if (topN == 0) 0f else topHigh.toFloat() / topN,
+            centerMean = avg(cenSum, cenN),
+            edgeMean = avg(edgeSum, edgeN),
+        )
+    }
+}

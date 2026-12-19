@@ -1,0 +1,229 @@
+package com.personal.photocoach.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.personal.photocoach.camera.WbPreset
+import com.personal.photocoach.data.Term
+import com.personal.photocoach.data.TryKind
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.roundToInt
+
+/** 직접 해 보기에 필요한 지금 값과 바꾸는 함수. 카메라 밖(용어 모음)에서는 null */
+class TryControls(
+    val evIndex: Int,
+    val evMin: Int,
+    val evMax: Int,
+    val evStep: Float,
+    val onEvIndex: (Int) -> Unit,
+    /** null 이면 이 카메라는 ISO, 셔터를 직접 못 바꾼다 */
+    val isoRange: IntRange?,
+    val iso: Int?,
+    val onIso: (Int) -> Unit,
+    val shutterRangeNs: LongRange?,
+    val shutterNs: Long?,
+    val onShutter: (Long) -> Unit,
+    val wb: WbPreset,
+    val onWb: (WbPreset) -> Unit,
+    val zoom: Float,
+    val zoomStops: List<Float>,
+    val onZoom: (Float) -> Unit,
+    val zoomLabel: (Float) -> String,
+)
+
+/** 용어 카드 내용. 시트 안에서 부른다 */
+@Composable
+fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Txt(term.name, Type.Display.copy(fontSize = 22.sp))
+            if (term.plain.isNotBlank()) {
+                VGap(2.dp)
+                Txt("쉽게 말해 " + term.plain, Type.Soft, color = Ink.Primary)
+            }
+        }
+        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
+    }
+    VGap(12.dp)
+    Txt(term.oneLine, Type.Body)
+    if (term.up.isNotBlank() || term.down.isNotBlank()) {
+        VGap(12.dp)
+        if (term.up.isNotBlank()) Bullet(term.up)
+        if (term.down.isNotBlank()) Bullet(term.down)
+    }
+    if (term.whenToUse.isNotBlank()) {
+        VGap(12.dp)
+        Txt("언제 쓰나요", Type.Section)
+        VGap(4.dp)
+        Txt(term.whenToUse, Type.Soft)
+    }
+
+    if (controls != null && term.tryKind != TryKind.NONE) {
+        VGap(20.dp)
+        Hairline()
+        VGap(16.dp)
+        Txt("직접 해 보기", Type.Section)
+        VGap(4.dp)
+        Txt("지금 카메라 화면에서 바로 바뀌어요.", Type.Meta)
+        VGap(12.dp)
+        TryArea(term.tryKind, controls)
+    }
+}
+
+@Composable
+private fun Bullet(text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Box(Modifier.padding(top = 9.dp).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
+        HGap(10.dp)
+        Txt(text, Type.Soft, color = Ink.Text)
+    }
+}
+
+@Composable
+private fun TryArea(kind: TryKind, c: TryControls) {
+    when (kind) {
+        TryKind.EXPOSURE -> {
+            val ev = c.evIndex * c.evStep
+            Txt("밝기 " + signed(ev), Type.Label)
+            VGap(8.dp)
+            ValueSlider(
+                fraction = frac(c.evIndex.toFloat(), c.evMin.toFloat(), c.evMax.toFloat()),
+                onFraction = { f -> c.onEvIndex((c.evMin + f * (c.evMax - c.evMin)).roundToInt()) },
+            )
+            Ends("어둡게", "밝게")
+        }
+        TryKind.ISO -> {
+            val r = c.isoRange
+            if (r == null) {
+                Txt("이 카메라는 ISO를 직접 바꿀 수 없어요. 숫자는 위쪽에서 지켜볼 수 있어요.", Type.Soft)
+            } else {
+                val lo = r.first.coerceAtLeast(50).toFloat()
+                val hi = r.last.coerceAtMost(6400).toFloat()
+                val cur = (c.iso ?: 100).toFloat().coerceIn(lo, hi)
+                Txt("ISO " + cur.roundToInt(), Type.Label)
+                VGap(8.dp)
+                ValueSlider(
+                    fraction = logFrac(cur, lo, hi),
+                    onFraction = { f -> c.onIso(logValue(f, lo, hi).roundToInt()) },
+                )
+                Ends("깨끗하게", "밝게, 자글자글")
+                VGap(8.dp)
+                Txt("셔터는 지금 값에 붙잡아 둬요. 카드를 닫으면 자동으로 돌아가요.", Type.Meta)
+            }
+        }
+        TryKind.SHUTTER -> {
+            val r = c.shutterRangeNs
+            if (r == null) {
+                Txt("이 카메라는 셔터를 직접 바꿀 수 없어요.", Type.Soft)
+            } else {
+                val lo = r.first.coerceAtLeast(250_000L).toFloat() // 1/4000초
+                val hi = r.last.coerceAtMost(250_000_000L).toFloat() // 1/4초
+                val cur = (c.shutterNs ?: 10_000_000L).toFloat().coerceIn(lo, hi)
+                Txt("셔터 " + shutterLabel(cur.toLong()), Type.Label)
+                VGap(8.dp)
+                ValueSlider(
+                    fraction = logFrac(cur, lo, hi),
+                    onFraction = { f -> c.onShutter(logValue(f, lo, hi).toLong()) },
+                )
+                Ends("빠르게, 어둡게", "느리게, 밝게")
+                VGap(8.dp)
+                Txt("ISO는 지금 값에 붙잡아 둬요. 카드를 닫으면 자동으로 돌아가요.", Type.Meta)
+            }
+        }
+        TryKind.WB -> {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (p in WbPreset.entries) Chip(p.label, p == c.wb) { c.onWb(p) }
+            }
+        }
+        TryKind.ZOOM -> {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (z in c.zoomStops) Chip(c.zoomLabel(z), kotlin.math.abs(z - c.zoom) < 0.05f) { c.onZoom(z) }
+            }
+        }
+        TryKind.NONE -> Unit
+    }
+}
+
+@Composable
+private fun Ends(left: String, right: String) {
+    VGap(4.dp)
+    Row(Modifier.fillMaxWidth()) {
+        Txt(left, Type.Meta, modifier = Modifier.weight(1f))
+        Txt(right, Type.Meta)
+    }
+}
+
+/** 손가락으로 끌어 값을 고르는 막대. 0..1 */
+@Composable
+fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val set by rememberUpdatedState(onFraction)
+    val density = LocalDensity.current
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { o -> set((o.x / size.width).coerceIn(0f, 1f)) }
+            }
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ -> set((change.position.x / size.width).coerceIn(0f, 1f)) }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val w = maxWidth
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Ink.Muted))
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(Ink.Primary))
+        val knob = 20.dp
+        val x = with(density) { ((w - knob) * fraction.coerceIn(0f, 1f)).toPx().roundToInt() }
+        Box(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset(x, 0) }
+                .size(knob)
+                .clip(CircleShape)
+                .background(Ink.Text),
+        )
+    }
+}
+
+private fun frac(v: Float, lo: Float, hi: Float) = if (hi <= lo) 0f else ((v - lo) / (hi - lo)).coerceIn(0f, 1f)
+private fun logFrac(v: Float, lo: Float, hi: Float) = frac(ln(v), ln(lo), ln(hi))
+private fun logValue(f: Float, lo: Float, hi: Float) = exp(ln(lo) + f * (ln(hi) - ln(lo)))
+
+fun signed(v: Float): String {
+    val r = (v * 10).roundToInt() / 10f
+    return when {
+        r > 0f -> "+$r"
+        r < 0f -> "$r"
+        else -> "0"
+    }
+}
+
+/** 셔터 시간 글자: 1/120초, 0.5초 */
+fun shutterLabel(ns: Long): String =
+    if (ns >= 400_000_000L) String.format(java.util.Locale.US, "%.1f초", ns / 1e9)
+    else "1/" + (1e9 / ns).roundToInt() + "초"

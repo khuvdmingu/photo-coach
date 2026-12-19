@@ -1,0 +1,85 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "com.personal.photocoach"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.personal.photocoach"
+        // 기준 기기: 갤럭시 S25 Ultra (안드로이드 15+). 33 이상이면 사진 저장에 저장소 권한이 필요 없다.
+        minSdk = 33
+        targetSdk = 36
+        // GitHub Actions 빌드 번호로 올린다 (덮어 설치가 되려면 매번 커져야 함)
+        versionCode = (System.getenv("PC_VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("PC_VERSION_NAME") ?: "0.1.0"
+    }
+
+    // 서명 키는 저장소 밖(work/_keys/photo-coach)에 두고, Actions 에서는 시크릿으로 받는다.
+    val keystorePath: String? = System.getenv("PC_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storeType = "pkcs12"
+                storePassword = System.getenv("PC_KEYSTORE_PASSWORD")
+                keyAlias = "photocoach"
+                keyPassword = System.getenv("PC_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2025.08.00")
+    implementation(composeBom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.animation:animation")
+
+    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
+
+    // 카메라: CameraX (Apache-2.0). 수동 ISO, 셔터, 색은 Camera2Interop 으로 건드린다.
+    val camerax = "1.5.1"
+    implementation("androidx.camera:camera-core:$camerax")
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+
+    // 카메라 위 유리 패널(뒤 흐림): Haze (Apache-2.0, chrisbanes/haze).
+    // 2.x 는 Kotlin 2.4, Compose 1.13 을 요구해서 지금 빌드 판(Kotlin 2.2)에 맞는 1.6.10 을 쓴다.
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
+}

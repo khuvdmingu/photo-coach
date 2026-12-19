@@ -1,0 +1,82 @@
+package com.personal.photocoach.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import com.personal.photocoach.data.Content
+import com.personal.photocoach.data.Term
+
+/**
+ * 배운 용어 모음. 본 용어는 밝게, 아직 안 본 용어는 흐리게.
+ * 여기서는 카메라가 없어서 '직접 해 보기'는 빠진다.
+ */
+@Composable
+fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> Unit, onBack: () -> Unit) {
+    var open by remember { mutableStateOf<Term?>(null) }
+    val seen = content.terms.count { it.id in learned }
+
+    Box(Modifier.fillMaxSize().background(Ink.Bg)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LinkButton("카메라로", onClick = onBack)
+            }
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Txt("용어 모음", Type.Display)
+                VGap(4.dp)
+                Txt(content.terms.size.toString() + "개 가운데 " + seen + "개를 봤어요", Type.Soft)
+            }
+            VGap(16.dp)
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(content.terms, key = { it.id }) { t ->
+                    val got = t.id in learned
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .press { open = t }
+                            .padding(horizontal = 24.dp, vertical = 14.dp)
+                            .dim(!got),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Line))
+                        HGap(14.dp)
+                        Column(Modifier.weight(1f)) {
+                            Txt(t.name, Type.Title)
+                            VGap(2.dp)
+                            Txt(if (got) t.plain.ifBlank { t.oneLine } else "아직 안 봤어요", Type.Soft, maxLines = 1)
+                        }
+                    }
+                    Hairline(Modifier.padding(horizontal = 24.dp))
+                }
+                item { Spacer(Modifier.padding(24.dp)) }
+            }
+        }
+
+        val t = open
+        Sheet(visible = t != null, onDismiss = { open = null }) {
+            if (t != null) {
+                LaunchedEffect(t.id) { onLearn(t.id) }
+                TermCard(term = t, controls = null, onClose = { open = null })
+            }
+        }
+    }
+}

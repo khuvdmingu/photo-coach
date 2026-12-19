@@ -1,0 +1,130 @@
+package com.personal.photocoach.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** 장면. 1단계는 사용자가 위쪽 칩으로 고른다 (자동 판별은 3단계) */
+enum class Scene(val id: String, val label: String) {
+    LANDSCAPE("landscape", "풍경"),
+    PEOPLE("people", "사람"),
+    FOOD("food", "음식"),
+    TRAVEL("travel", "여행"),
+    ;
+
+    companion object {
+        fun of(id: String?): Scene = entries.firstOrNull { it.id == id } ?: LANDSCAPE
+    }
+}
+
+/** 안내 단추가 하는 일 */
+sealed interface TipAction {
+    /** 밝기(노출 보정)를 이 값(EV)으로 맞춘다 */
+    data class Exposure(val ev: Float) : TipAction
+
+    /** 배율을 이 값으로 바꾼다 */
+    data class Zoom(val ratio: Float) : TipAction
+}
+
+/**
+ * 안내 한 줄. 문장은 assets/coach/tips.json 에 있어서 코드를 안 건드리고 고칠 수 있다.
+ * [signal] 은 코드(coach/Signals.kt)가 켜고 끄는 상황 이름이다.
+ */
+data class Tip(
+    val id: String,
+    val signal: String,
+    val scenes: Set<Scene>,
+    /** 클수록 먼저. 50 이상은 '고쳐 볼 것', 50 미만은 '알아 두면 좋은 것' */
+    val priority: Int,
+    val text: String,
+    val why: String,
+    val action: TipAction?,
+    val actionLabel: String?,
+    val term: String?,
+) {
+    val isWarning: Boolean get() = priority >= 50
+}
+
+/** 직접 해 보기 종류 */
+enum class TryKind { EXPOSURE, ISO, SHUTTER, WB, ZOOM, NONE }
+
+/** 용어 카드. assets/coach/terms.json */
+data class Term(
+    val id: String,
+    val name: String,
+    val plain: String,
+    val oneLine: String,
+    val up: String,
+    val down: String,
+    val whenToUse: String,
+    val tryKind: TryKind,
+)
+
+class Content(val tips: List<Tip>, val terms: List<Term>) {
+    private val termById = terms.associateBy { it.id }
+    fun term(id: String?): Term? = id?.let { termById[it] }
+
+    companion object {
+        fun load(context: Context): Content {
+            val tips = parseTips(context.readAsset("coach/tips.json"))
+            val terms = parseTerms(context.readAsset("coach/terms.json"))
+            return Content(tips, terms)
+        }
+
+        private fun Context.readAsset(path: String): String =
+            assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+        private fun parseTips(json: String): List<Tip> {
+            val arr = JSONObject(json).getJSONArray("tips")
+            return (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val scenes = o.optJSONArray("scenes").strings()
+                val actionObj = o.optJSONObject("action")
+                val action: TipAction? = when (actionObj?.optString("type")) {
+                    "exposure" -> TipAction.Exposure(actionObj.getDouble("value").toFloat())
+                    "zoom" -> TipAction.Zoom(actionObj.getDouble("value").toFloat())
+                    else -> null
+                }
+                Tip(
+                    id = o.getString("id"),
+                    signal = o.getString("signal"),
+                    scenes = if (scenes.isEmpty() || "all" in scenes) Scene.entries.toSet()
+                    else scenes.map { Scene.of(it) }.toSet(),
+                    priority = o.optInt("priority", 50),
+                    text = o.getString("text"),
+                    why = o.optString("why", ""),
+                    action = action,
+                    actionLabel = actionObj?.optString("label")?.takeIf { it.isNotBlank() },
+                    term = o.optString("term", "").takeIf { it.isNotBlank() },
+                )
+            }
+        }
+
+        private fun parseTerms(json: String): List<Term> {
+            val arr = JSONObject(json).getJSONArray("terms")
+            return (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Term(
+                    id = o.getString("id"),
+                    name = o.getString("name"),
+                    plain = o.optString("plain", ""),
+                    oneLine = o.getString("oneLine"),
+                    up = o.optString("up", ""),
+                    down = o.optString("down", ""),
+                    whenToUse = o.optString("when", ""),
+                    tryKind = when (o.optString("try")) {
+                        "exposure" -> TryKind.EXPOSURE
+                        "iso" -> TryKind.ISO
+                        "shutter" -> TryKind.SHUTTER
+                        "wb" -> TryKind.WB
+                        "zoom" -> TryKind.ZOOM
+                        else -> TryKind.NONE
+                    },
+                )
+            }
+        }
+
+        private fun JSONArray?.strings(): List<String> =
+            if (this == null) emptyList() else (0 until length()).map { getString(it) }
+    }
+}

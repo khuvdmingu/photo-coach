@@ -1,0 +1,126 @@
+package com.personal.photocoach.coach
+
+import com.personal.photocoach.camera.CaptureInfo
+import com.personal.photocoach.camera.FrameStats
+import com.personal.photocoach.data.Scene
+import com.personal.photocoach.data.Tip
+import com.personal.photocoach.sensors.MotionState
+import kotlin.math.abs
+
+/** 안내를 고르는 데 쓰는 지금 상황 */
+data class Inputs(
+    val stats: FrameStats?,
+    val info: CaptureInfo,
+    val motion: MotionState,
+    val scene: Scene,
+    val zoom: Float,
+    /** 지금 걸어 둔 밝기(EV). 이미 낮췄는데 또 낮추라고 하지 않게 */
+    val ev: Float,
+)
+
+/**
+ * 상황 이름(signal)을 켜고 끈다. 문장은 tips.json 에 있고, 여기는 '언제'만 정한다.
+ * 기준값은 S25 Ultra 로 찍어 보며 고칠 자리다 (지시서 9절 확인 목록).
+ */
+object Signals {
+    /** 수평이 맞았다고 보는 범위(도) */
+    const val LEVEL_OK_DEG = 1.0f
+
+    fun active(i: Inputs): Set<String> {
+        val out = mutableSetOf<String>()
+        val s = i.stats
+        val iso = i.info.iso
+        val expNs = i.info.exposureNs
+        val m = i.motion
+        val flatShot = m.fromFlatDeg < 35f
+
+        // 수평: 폰을 세워 들었을 때만 (바닥을 내려다보면 수평선이 없다)
+        if (!flatShot && abs(m.tiltDeg) in LEVEL_OK_DEG..20f &&
+            (i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL)
+        ) out += "tilted"
+
+        // 어두워서 ISO 가 높음
+        if (iso != null && (iso >= 1600 || (s != null && s.mean < 0.25f && iso >= 800))) out += "dark_noisy"
+
+        // 셔터가 느린데 손이 흔들림
+        if (expNs != null && expNs >= 33_000_000L && m.shake > 0.15f) out += "slow_shaky"
+
+        if (s != null) {
+            // 하늘이 하얗게 날아감 (위 1/3)
+            if (s.topClip > 0.06f && s.topMean > 0.8f && i.ev > -1.4f) out += "sky_clipped"
+            // 전체에서 날아간 곳이 많음
+            if (s.clipHigh > 0.08f && i.ev > -1.4f) out += "highlights_clipped"
+            // 역광: 가장자리는 밝고 가운데는 어두움
+            if (s.edgeMean - s.centerMean > 0.28f && s.centerMean < 0.38f && i.ev < 1.4f) out += "backlit"
+            // 전체가 너무 어두운데 ISO 는 아직 낮음 (밝기만 올리면 되는 경우)
+            if (s.mean < 0.2f && (iso == null || iso < 800) && i.ev < 1.4f) out += "too_dark"
+        }
+
+        // 사람을 초광각으로 가까이
+        if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"
+        // 사람인데 1배: 배경 흐림 팁
+        if (i.scene == Scene.PEOPLE && i.zoom in 0.95f..1.5f) out += "people_bokeh"
+
+        // 음식: 위에서 찍으려다 덜 눕힘 / 다 눕힘
+        if (i.scene == Scene.FOOD) {
+            if (m.fromFlatDeg in 6f..30f) out += "food_almost_top"
+            if (m.fromFlatDeg < 6f) out += "food_top_ok"
+            if (m.fromFlatDeg in 30f..70f) out += "food_angle"
+        }
+
+        // 장면별 '알아 두면 좋은 것' (늘 켜져 있고 우선순위가 낮다)
+        out += "idle"
+        return out
+    }
+}
+
+/**
+ * 켜진 상황 가운데 지금 보여 줄 안내 하나를 고른다.
+ * 깜박이지 않게: 새 안내는 [holdTicks] 번 연속 켜져야 나오고, 한 번 나오면 [minShowMs] 동안은 그대로 둔다.
+ */
+class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private val minShowMs: Long = 2000) {
+    private val streak = mutableMapOf<String, Int>()
+    private var current: Tip? = null
+    private var shownAt = 0L
+    private val snoozedUntil = mutableMapOf<String, Long>()
+    private val idleSeen = mutableSetOf<String>()
+
+    /** '괜찮아요'를 누른 안내는 1분 동안 다시 안 띄운다 */
+    fun snooze(tipId: String, now: Long = System.currentTimeMillis()) {
+        snoozedUntil[tipId] = now + 60_000L
+        if (current?.id == tipId) current = null
+    }
+
+    data class Pick(
+        /** 고쳐 볼 것 (없으면 null) */
+        val warning: Tip?,
+        /** 고칠 것이 없을 때 곁들일 한 줄 */
+        val idle: Tip?,
+    )
+
+    fun update(signals: Set<String>, scene: Scene, now: Long = System.currentTimeMillis()): Pick {
+        val candidates = tips.filter { it.signal in signals && scene in it.scenes && (snoozedUntil[it.id] ?: 0L) < now }
+        for (t in tips) streak[t.id] = if (t in candidates) (streak[t.id] ?: 0) + 1 else 0
+
+        val ready = candidates.filter { it.isWarning && (streak[it.id] ?: 0) >= holdTicks }
+        val best = ready.maxByOrNull { it.priority }
+
+        val cur = current
+        val keepCur = cur != null && cur.isWarning && now - shownAt < minShowMs && scene in cur.scenes
+        val warning = when {
+            keepCur -> cur
+            best != null -> {
+                if (best.id != cur?.id) shownAt = now
+                best
+            }
+            else -> null
+        }
+        current = warning
+
+        // 곁들이는 한 줄: 이 장면에서 켜진 '알아 두면 좋은 것' 가운데 우선순위가 높은 것
+        val idle = if (warning == null) {
+            candidates.filter { !it.isWarning }.maxByOrNull { it.priority }?.also { idleSeen += it.id }
+        } else null
+        return Pick(warning, idle)
+    }
+}

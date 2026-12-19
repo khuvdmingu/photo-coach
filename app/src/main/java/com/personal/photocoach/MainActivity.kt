@@ -1,0 +1,82 @@
+package com.personal.photocoach
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.data.Content
+import com.personal.photocoach.data.Prefs
+import com.personal.photocoach.ui.CameraScreen
+import com.personal.photocoach.ui.GlossaryScreen
+import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.OnboardingScreen
+
+/** 화면은 셋: 처음 안내 → 카메라 ⇄ 배운 용어 모음 */
+private enum class Route { ONBOARDING, CAMERA, GLOSSARY }
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Ink.Bg.toArgb()),
+            navigationBarStyle = SystemBarStyle.dark(Ink.Bg.toArgb()),
+        )
+        super.onCreate(savedInstanceState)
+        val prefs = Prefs(this)
+        val content = Content.load(this)
+
+        setContent {
+            var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
+            // 배운 용어가 바뀌면 모음 화면이 다시 그려지게 상태로 들고 있는다
+            var learned by remember { mutableStateOf(prefs.learned) }
+            val learn: (String) -> Unit = { id ->
+                prefs.learn(id)
+                learned = prefs.learned
+            }
+
+            Box(Modifier.fillMaxSize().background(Ink.Bg)) {
+                when (route) {
+                    Route.ONBOARDING -> OnboardingScreen(
+                        initialScene = prefs.scene,
+                        onDone = { scene ->
+                            prefs.scene = scene
+                            prefs.onboarded = true
+                            route = Route.CAMERA
+                        },
+                    )
+                    Route.CAMERA -> CameraScreen(
+                        content = content,
+                        prefs = prefs,
+                        learned = learned,
+                        onLearn = learn,
+                        onOpenGlossary = { route = Route.GLOSSARY },
+                        onReplayOnboarding = {
+                            prefs.onboarded = false
+                            prefs.showCameraHints = true
+                            route = Route.ONBOARDING
+                        },
+                    )
+                    Route.GLOSSARY -> {
+                        BackHandler { route = Route.CAMERA }
+                        GlossaryScreen(
+                            content = content,
+                            learned = learned,
+                            onLearn = learn,
+                            onBack = { route = Route.CAMERA },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
