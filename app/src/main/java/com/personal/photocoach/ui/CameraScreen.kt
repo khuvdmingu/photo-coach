@@ -207,6 +207,7 @@ fun CameraScreen(
     var timer by remember { mutableIntStateOf(prefs.timer) }
     var look by remember { mutableStateOf(content.look(prefs.lookId)) }
     var amount by remember { mutableFloatStateOf(prefs.lookAmount) }
+    var texture by remember { mutableFloatStateOf(prefs.lookTexture) }
     var warmth by remember { mutableFloatStateOf(0f) }
 
     var pick by remember { mutableStateOf(Coach.Pick(null, null)) }
@@ -229,7 +230,7 @@ fun CameraScreen(
 
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
-    val params = LookParams(look, amount, warmth)
+    val params = LookParams(look, amount, warmth, texture)
     val landscape = m.holdDeg == 90 || m.holdDeg == 270
 
     // ---- 아이콘 돌리기: 가까운 쪽으로 돈다 (거꾸로 든 건 세로로 본다) ----
@@ -306,8 +307,9 @@ fun CameraScreen(
     }
     // 필름 알갱이가 움직이게
     var seed by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(look?.id, amount) {
-        if ((look?.grain ?: 0f) > 0f && amount > 0f) {
+    LaunchedEffect(look?.id, amount, texture) {
+        val moving = (look?.grain ?: 0f) > 0f || (look?.scratch ?: 0f) > 0f
+        if (moving && amount > 0f && texture > 0f) {
             while (true) {
                 delay(90)
                 seed = (seed + 7.31f) % 997f
@@ -370,7 +372,7 @@ fun CameraScreen(
     fun takeNow() {
         shutterFx.shot(feedback, soundLevel)
         val l = look
-        val p = LookParams(l, amount, warmth)
+        val p = LookParams(l, amount, warmth, texture)
         controller.takePhoto(
             look = p,
             cinema = l?.cinemaRatio?.takeIf { amount > 0f },
@@ -802,10 +804,15 @@ fun CameraScreen(
                         prefs.lookAmount = a
                     },
                     onWarmth = { w -> warmth = w },
+                    texture = texture,
+                    onTexture = { t ->
+                        texture = t
+                        prefs.lookTexture = t
+                    },
                     onApplySetup = ::applySetup,
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
-                thumbs = thumbs,
+                    thumbs = thumbs,
                     maxListHeight = if (landscape) listH else null,
                 )
             }

@@ -70,6 +70,26 @@ data class Look(
     /** 빨강만 남기기 (흑백 위) */
     val keepRed: Float,
 
+    // ---- 질감 (색 말고 표면과 렌즈, 모두 0~1) ----
+    /** 먼지와 짧은 털 자국 (인화지, 필름) */
+    val dust: Float,
+    /** 세로로 긁힌 자국 (영사기 필름). 미리보기에서는 깜빡인다 */
+    val scratch: Float,
+    /** 종이 결과 얼룩 (인화지, 즉석 사진) */
+    val paper: Float,
+    /** 옆에서 새어 든 주황 빛 (싼 카메라, 즉석 사진) */
+    val leak: Float,
+    /** 가장자리 색 번짐 (싼 렌즈, 옛 디지털) */
+    val chroma: Float,
+    /** 또렷하게 (디지털, 슬라이드). 흐림(soft)과 반대 */
+    val sharp: Float,
+    /** 판 사진 가장자리: 고르지 않은 테두리와 약품이 흐른 얼룩 */
+    val plate: Float,
+    /** 비네팅과 판 가장자리 색. 없으면 검정 */
+    val edge: List<Float>,
+    /** 질감 한 줄 설명 (색감 시트에 보인다) */
+    val texNote: String,
+
     // ---- 추천 설정 ----
     /** "1:1", "2.39:1" 같은 비율 */
     val ratio: String?,
@@ -160,6 +180,15 @@ object Looks {
                 soft = o.f("soft", 0f),
                 halation = o.f("halation", 0f),
                 keepRed = o.f("keepRed", 0f),
+                dust = o.f("dust", 0f),
+                scratch = o.f("scratch", 0f),
+                paper = o.f("paper", 0f),
+                leak = o.f("leak", 0f),
+                chroma = o.f("chroma", 0f),
+                sharp = o.f("sharp", 0f),
+                plate = o.f("plate", 0f),
+                edge = o.optJSONArray("edge")?.floats() ?: listOf(0f, 0f, 0f),
+                texNote = o.optString("texNote", ""),
                 ratio = o.optString("ratio", "").takeIf { it.isNotBlank() },
                 mode = o.optString("mode", "").takeIf { it.isNotBlank() },
                 zoom = if (o.has("zoom")) o.getDouble("zoom").toFloat() else null,

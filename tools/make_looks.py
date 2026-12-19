@@ -196,6 +196,44 @@ film = [
    split=0.6, vignette=0.5, grain=0.04, ratio="2.39:1"),
 ]
 
+# ---- 질감 (12-20 더함): 색 말고 표면과 렌즈. 숫자는 0~1, 뜻은 data/Looks.kt ----
+# dust 먼지, scratch 긁힘, paper 종이 결, leak 새어 든 빛, chroma 색 번짐, sharp 또렷하게,
+# plate 판 가장자리, edge 비네팅과 판 가장자리 색, texNote 시트에 보이는 한 줄
+TEXTURE = {
+ "y1550": dict(paper=0.55, edge=[0.10, 0.07, 0.04], texNote="벽에 비친 듯 거친 결, 갈색으로 어두워지는 가장자리"),
+ "y1839": dict(plate=0.7, dust=0.5, edge=[0.22, 0.2, 0.3], texNote="은판 둘레가 푸르스름하게 삭은 자국, 먼지"),
+ "y1851": dict(plate=0.9, dust=0.4, edge=[0.04, 0.035, 0.03], texNote="약품을 부어 고르지 않은 검은 테두리, 흘러내린 얼룩"),
+ "y1880": dict(paper=0.7, dust=0.35, edge=[0.24, 0.16, 0.09], texNote="인화지 결, 갈색으로 바랜 가장자리, 먼지"),
+ "y1900": dict(paper=0.3, dust=0.3, leak=0.25, texNote="먼지, 틈으로 새어 든 빛"),
+ "y1907": dict(plate=0.3, dust=0.3, edge=[0.08, 0.07, 0.05], texNote="녹말 색 알갱이, 유리판 가장자리"),
+ "y1930": dict(dust=0.25, scratch=0.15, texNote="굵은 알갱이, 먼지와 옅은 긁힘"),
+ "y1936": dict(dust=0.15, sharp=0.2, texNote="또렷한 결, 슬라이드에 앉은 먼지 조금"),
+ "y1972": dict(paper=0.35, leak=0.2, plate=0.25, edge=[0.82, 0.78, 0.62], texNote="약품이 고르지 않게 퍼진 옅은 가장자리, 얼룩"),
+ "y1978": dict(paper=0.5, dust=0.3, texNote="인화지 결, 먼지"),
+ "y1988": dict(leak=0.35, chroma=0.5, dust=0.15, texNote="싼 플라스틱 렌즈의 색 번짐, 새어 든 빛"),
+ "y1990": dict(sharp=0.3, texNote="또렷한 결, 고운 알갱이"),
+ "y1998": dict(texNote="고운 알갱이, 부드러운 결"),
+ "y2005": dict(sharp=0.5, chroma=0.35, texNote="디지털 날카로움, 가장자리 보라 번짐, 색 노이즈"),
+ "y2011": dict(leak=0.15, sharp=0.1, texNote="옅게 새어 든 빛"),
+ "f_wes": dict(sharp=0.1, texNote="고운 필름 알갱이, 깔끔한 결"),
+ "f_wkw": dict(chroma=0.2, scratch=0.1, texNote="굵은 알갱이, 흐르는 번짐"),
+ "f_iwai": dict(texNote="뽀얗게 퍼진 빛, 고운 알갱이"),
+ "f_matrix": dict(sharp=0.4, texNote="차갑고 날카로운 결"),
+ "f_amelie": dict(dust=0.1, texNote="따뜻한 필름 알갱이"),
+ "f_schindler": dict(dust=0.2, scratch=0.15, texNote="흑백 필름 알갱이, 먼지와 긁힘"),
+ "f_br2049": dict(texNote="안개처럼 퍼진 빛, 고운 알갱이"),
+ "f_fincher": dict(sharp=0.35, texNote="깨끗하고 날카로운 디지털"),
+ "f_lalaland": dict(grain=0.02, texNote="필름 알갱이, 밝은 곳 빛 번짐"),
+ "f_madmax": dict(sharp=0.4, texNote="또렷하고 거친 결"),
+ "f_godard": dict(dust=0.3, scratch=0.35, texNote="굵은 알갱이, 영사기 필름의 긁힌 자국과 먼지"),
+ "f_technicolor": dict(dust=0.2, scratch=0.15, texNote="오래된 필름의 먼지와 긁힌 자국"),
+ "f_kubrick": dict(texNote="고운 알갱이"),
+ "f_bong": dict(sharp=0.25, texNote="깨끗한 디지털 결"),
+ "f_parkcw": dict(chroma=0.15, texNote="거친 알갱이, 가장자리 번짐"),
+}
+for l in era + film:
+    l.update(TEXTURE[l["id"]])
+
 out = {"version": 1,
        "_설명": "색감 목록. 숫자는 camera/LookShader.kt 가 미리보기와 저장에 똑같이 쓴다. 이름의 필름, 영화, 감독은 어떤 색을 흉내 냈는지 알려 주는 설명일 뿐이다.",
        "looks": era + film}

@@ -101,6 +101,11 @@ class Prefs(context: Context) {
         set(v) = str("look", v)
 
     /** 색감 세기 0..1 */
+    /** 색감의 질감 세기 (알갱이, 먼지, 긁힘, 종이 결) */
+    var lookTexture: Float
+        get() = sp.getFloat("look_texture", 1f)
+        set(v) = sp.edit().putFloat("look_texture", v).apply()
+
     var lookAmount: Float
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()

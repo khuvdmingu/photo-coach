@@ -11,8 +11,8 @@ import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import com.personal.photocoach.data.Look
 
-/** 지금 입힐 색: 색감 + 세기 + 따뜻하게/차갑게 */
-data class LookParams(val look: Look?, val amount: Float, val warmth: Float) {
+/** 지금 입힐 색: 색감 + 세기 + 따뜻하게/차갑게 + 질감 세기(알갱이, 먼지, 긁힘, 종이 결 같은 것만 줄인다) */
+data class LookParams(val look: Look?, val amount: Float, val warmth: Float, val texture: Float = 1f) {
     /** 아무것도 안 바꾸면 셰이더를 끈다 */
     val isIdentity: Boolean get() = (look == null || amount <= 0.001f) && kotlin.math.abs(warmth) < 0.001f
 }
@@ -22,8 +22,10 @@ data class LookParams(val look: Look?, val amount: Float, val warmth: Float) {
  * 미리보기는 Compose graphicsLayer 의 RenderEffect 로, 저장할 사진은 같은 셰이더를 HardwareRenderer 로 한 번 더 돌린다.
  * 그래서 화면에서 본 색과 저장된 색이 같다. 크기에 따라 달라지는 값(알갱이, 흐림)은 높이 1000 픽셀 기준으로 맞춘다.
  *
- * 순서: 부드럽게(흐림) → 붉은 번짐 → 색 행렬(채도, 흑백, 색 씌우기) → 빨강만 남기기 → 따뜻하게 → 대비
- *       → 밝은 곳, 어두운 곳 색 → 바랜 검정, 눌린 흰색 → 비네팅 → 알갱이 → 세기만큼 섞기
+ * 순서: 색 번짐 → 부드럽게(흐림) → 또렷하게 → 붉은 번짐 → 색 행렬(채도, 흑백, 색 씌우기) → 빨강만 남기기
+ *       → 따뜻하게 → 대비 → 밝은 곳, 어두운 곳 색 → 바랜 검정, 눌린 흰색 → 종이 결 → 새어 든 빛
+ *       → 비네팅(색 있는) → 판 가장자리 → 먼지 → 긁힘 → 알갱이 → 세기만큼 섞기
+ * 질감(먼지, 긁힘, 종이, 빛, 판)은 그림 없이 숫자로 만든다. 위치는 높이 1000 기준 좌표(u)라 미리보기와 저장이 같다.
  */
 object LookShader {
     private const val SRC = """
@@ -37,6 +39,9 @@ uniform float4 shadowT;
 uniform float4 highT;
 uniform float4 fx;
 uniform float4 fx2;
+uniform float4 tex;
+uniform float4 tex2;
+uniform float4 edgeC;
 
 float hash(float2 p) {
     float3 p3 = fract(float3(p.xyx) * 0.1031);
@@ -48,9 +53,45 @@ float luma(float3 c) {
     return dot(c, float3(0.299, 0.587, 0.114));
 }
 
+float vnoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + float2(1.0, 0.0));
+    float c = hash(i + float2(0.0, 1.0));
+    float d = hash(i + float2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float2 dustLayer(float2 u, float cell, float density, float rmax, float salt) {
+    float2 id = floor(u / cell);
+    if (hash(id + salt) < 1.0 - density) {
+        return float2(0.0, 0.0);
+    }
+    float2 p = (id + 0.15 + 0.7 * float2(hash(id + salt + 11.0), hash(id + salt + 29.0))) * cell;
+    float r = rmax * (0.3 + 0.7 * hash(id + salt + 47.0));
+    float ang = hash(id + salt + 61.0) * 6.2832;
+    float2 dir = float2(cos(ang), sin(ang));
+    float2 d = u - p;
+    float stretch = 1.0 + 4.0 * step(0.8, hash(id + salt + 83.0));
+    float dist = length(float2(dot(d, dir) / stretch, dot(d, float2(-dir.y, dir.x))));
+    float m = 1.0 - smoothstep(r * 0.5, r, dist);
+    return float2(m, step(0.7, hash(id + salt + 97.0)));
+}
+
 half4 main(float2 xy) {
     float3 orig = float3(content.eval(xy).rgb);
     float3 c = orig;
+    float unit = size.y / 1000.0;
+    float2 u = xy / unit;
+
+    if (tex2.x > 0.001) {
+        float2 dir = (xy - size * 0.5) / size.y;
+        float2 off = dir * tex2.x * 6.0 * unit;
+        c.r = float(content.eval(xy + off).r);
+        c.b = float(content.eval(xy - off).b);
+    }
 
     if (fx2.x > 0.5) {
         float3 acc = c * 2.0;
@@ -59,6 +100,13 @@ half4 main(float2 xy) {
             acc += float3(content.eval(xy + float2(cos(a), sin(a)) * fx2.x).rgb);
         }
         c = acc / 10.0;
+    }
+
+    if (tex2.y > 0.001) {
+        float sr = max(1.2 * unit, 1.0);
+        float3 nb = float3(content.eval(xy + float2(sr, 0.0)).rgb) + float3(content.eval(xy - float2(sr, 0.0)).rgb)
+            + float3(content.eval(xy + float2(0.0, sr)).rgb) + float3(content.eval(xy - float2(0.0, sr)).rgb);
+        c += (c - nb * 0.25) * tex2.y * 1.6;
     }
 
     if (fx2.y > 0.01) {
@@ -88,10 +136,58 @@ half4 main(float2 xy) {
     c += shadowT.rgb * (1.0 - l) * shadowT.a + highT.rgb * l * shadowT.a;
     c = mix(float3(tone.y), float3(1.0 - tone.z), clamp(c, 0.0, 1.0));
 
+    if (tex.z > 0.001) {
+        float pm = vnoise(u / 70.0) * 0.5 + vnoise(u / 16.0) * 0.3 + vnoise(u / 2.5) * 0.2 - 0.5;
+        float fiber = vnoise(float2(u.x / 1.2, u.y / 30.0)) - 0.5;
+        c *= 1.0 + (pm * 0.3 + fiber * 0.08) * tex.z;
+    }
+
+    float2 q = xy / size;
+    if (tex.w > 0.001) {
+        float la = exp(-q.x * 6.0) * (0.55 + 0.45 * sin(q.y * 4.0 + 0.8));
+        float lb = exp(-length((q - float2(0.0, 0.2)) * float2(2.5, 1.4)) * 3.0);
+        float3 lk = float3(1.0, 0.42, 0.12) * la * 0.8 + float3(1.0, 0.22, 0.08) * lb * 0.7;
+        c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - clamp(lk * tex.w, 0.0, 1.0));
+    }
+
     float2 asp = float2(size.x / size.y, 1.0);
-    float2 uv = (xy / size - 0.5) * asp;
+    float2 uv = (q - 0.5) * asp;
     float d = length(uv) / length(0.5 * asp);
-    c *= 1.0 - fx.x * smoothstep(0.35, 1.05, d);
+    c = mix(c, edgeC.rgb, fx.x * smoothstep(0.35, 1.05, d));
+
+    if (tex2.z > 0.001) {
+        float ed = min(min(q.x, 1.0 - q.x) * size.x / size.y, min(q.y, 1.0 - q.y));
+        float pn = vnoise(u / 30.0) * 0.65 + vnoise(u / 7.0) * 0.35;
+        float rim = 1.0 - smoothstep(0.0, 0.03 + pn * 0.09, ed);
+        float streak = vnoise(float2(u.x / 9.0, u.y / 180.0)) - 0.5;
+        c *= 1.0 + streak * 0.22 * tex2.z;
+        c = mix(c, edgeC.rgb, rim * tex2.z);
+    }
+
+    if (tex.x > 0.001) {
+        float2 d1 = dustLayer(u, 38.0, 0.16 * tex.x, 2.6, 3.7);
+        float2 d2 = dustLayer(u, 140.0, 0.35 * tex.x, 6.0, 17.3);
+        float dm = max(d1.x, d2.x);
+        float light = mix(d2.y, d1.y, step(d2.x, d1.x));
+        c = mix(c, mix(float3(0.06), float3(0.9, 0.88, 0.84), light), dm * 0.85);
+    }
+
+    if (tex.y > 0.001) {
+        float t = floor(fx2.w / 22.0);
+        float wide = size.x / unit;
+        for (int k = 0; k < 4; k++) {
+            float fk = float(k);
+            float on = step(hash(float2(fk * 7.1, t + 1.3)), tex.y * 0.8);
+            float x0 = hash(float2(fk * 3.3 + 1.0, t + 5.7)) * wide;
+            float xw = x0 + sin(u.y * 0.012 + fk * 2.1 + t) * 3.0;
+            float sw = 0.4 + hash(float2(fk + 2.0, t + 9.1)) * 0.8;
+            float y0 = hash(float2(fk + 5.0, t + 2.2)) * 1000.0 - 300.0;
+            float len = 400.0 + hash(float2(fk + 8.0, t + 4.4)) * 900.0;
+            float inY = step(y0, u.y) * step(u.y, y0 + len);
+            float line = (1.0 - smoothstep(sw * 0.5, sw, abs(u.x - xw))) * inY * on;
+            c = mix(c, float3(0.9), line * 0.6);
+        }
+    }
 
     if (fx.y > 0.001) {
         float2 gp = floor(xy / max(fx.z, 1.0));
@@ -123,6 +219,8 @@ half4 main(float2 xy) {
         setFloatUniform("mg", m[4], m[5], m[6], m[7])
         setFloatUniform("mb", m[8], m[9], m[10], m[11])
         val amount = if (look == null) 1f else p.amount.coerceIn(0f, 1f)
+        // 질감 세기: 알갱이, 먼지, 긁힘, 종이 결, 새는 빛, 색 번짐, 또렷하게, 판 가장자리에만 곱한다
+        val t = p.texture.coerceIn(0f, 1f)
         setFloatUniform("tone", look?.contrast ?: 1f, look?.lift ?: 0f, look?.roll ?: 0f, amount)
         val sh = look?.shadow ?: listOf(0f, 0f, 0f)
         val hi = look?.highlight ?: listOf(0f, 0f, 0f)
@@ -131,11 +229,15 @@ half4 main(float2 xy) {
         setFloatUniform(
             "fx",
             look?.vignette ?: 0f,
-            look?.grain ?: 0f,
+            (look?.grain ?: 0f) * t,
             ((look?.grainSize ?: 1f) * unit).coerceAtLeast(1f),
             look?.grainColor ?: 0f,
         )
         setFloatUniform("fx2", (look?.soft ?: 0f) * unit, look?.halation ?: 0f, look?.keepRed ?: 0f, seed)
+        setFloatUniform("tex", (look?.dust ?: 0f) * t, (look?.scratch ?: 0f) * t, (look?.paper ?: 0f) * t, (look?.leak ?: 0f) * t)
+        setFloatUniform("tex2", (look?.chroma ?: 0f) * t, (look?.sharp ?: 0f) * t, (look?.plate ?: 0f) * t, 0f)
+        val e = look?.edge ?: listOf(0f, 0f, 0f)
+        setFloatUniform("edgeC", e[0], e[1], e[2], 0f)
     }
 
     /** 미리보기용. [seed] 를 조금씩 바꾸면 알갱이가 필름처럼 움직인다 */

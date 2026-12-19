@@ -53,6 +53,8 @@ fun ColumnScope.LooksContent(
     onPick: (Look?) -> Unit,
     onAmount: (Float) -> Unit,
     onWarmth: (Float) -> Unit,
+    texture: Float,
+    onTexture: (Float) -> Unit,
     onApplySetup: (Look) -> Unit,
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
@@ -76,7 +78,7 @@ fun ColumnScope.LooksContent(
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     Spacer(Modifier.size(4.dp))
-    Txt("그 해, 그 영화의 필름과 색을 흉내 내요. 찍을 때도 같은 색으로 저장돼요.", Type.Meta)
+    Txt("그 해, 그 영화의 색과 질감(알갱이, 먼지, 종이 결)을 흉내 내요. 찍을 때도 같은 모습으로 저장돼요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
@@ -99,6 +101,8 @@ fun ColumnScope.LooksContent(
                 onPick = { onPick(if (l.id == current?.id) null else l) },
                 onAmount = onAmount,
                 onWarmth = onWarmth,
+                texture = texture,
+                onTexture = onTexture,
                 onApplySetup = { onApplySetup(l) },
                 onTerm = onTerm,
             )
@@ -123,6 +127,8 @@ private fun LookRow(
     onPick: () -> Unit,
     onAmount: (Float) -> Unit,
     onWarmth: (Float) -> Unit,
+    texture: Float,
+    onTexture: (Float) -> Unit,
     onApplySetup: () -> Unit,
     onTerm: (String) -> Unit,
 ) {
@@ -165,6 +171,12 @@ private fun LookRow(
                         }
                     }
                 }
+                if (look.texNote.isNotBlank()) {
+                    Spacer(Modifier.size(8.dp))
+                    Txt("질감", Type.Section)
+                    Spacer(Modifier.size(2.dp))
+                    Txt(look.texNote, Type.Soft)
+                }
                 if (look.aperture.isNotBlank()) {
                     Spacer(Modifier.size(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -194,6 +206,11 @@ private fun LookRow(
                 Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
                 ValueSlider(fraction = amount, onFraction = onAmount)
                 Spacer(Modifier.size(4.dp))
+                if (hasTexture(look)) {
+                    Txt("질감 " + (texture * 100).roundToInt() + "%", Type.Label)
+                    ValueSlider(fraction = texture, onFraction = onTexture)
+                    Spacer(Modifier.size(4.dp))
+                }
                 Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
                 ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) })
                 Row(Modifier.fillMaxWidth()) {
@@ -214,6 +231,10 @@ private fun Swatch(colors: List<Long>) {
         }
     }
 }
+
+/** 알갱이나 먼지처럼 질감 세기로 줄일 것이 있나 */
+private fun hasTexture(l: Look): Boolean =
+    l.grain + l.dust + l.scratch + l.paper + l.leak + l.chroma + l.sharp + l.plate > 0f
 
 private fun warmthLabel(w: Float): String = when {
     w > 0.02f -> "따뜻하게 " + (w * 100).roundToInt()
