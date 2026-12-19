@@ -48,7 +48,7 @@ jobs:
         env:
           PC_KEYSTORE_PASSWORD: ${{ secrets.PC_KEYSTORE_PASSWORD }}
           PC_VERSION_CODE: ${{ github.run_number }}
-          PC_VERSION_NAME: 0.1.${{ github.run_number }}
+          PC_VERSION_NAME: 0.2.${{ github.run_number }}
         run: |
           chmod +x gradlew
           if [ "$SIGNED" = "1" ]; then
@@ -71,7 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v0.1.${{ github.run_number }}"
+          TAG="v0.2.${{ github.run_number }}"
           gh release create "$TAG" "$RUNNER_TEMP/photo-coach.apk" \
             --repo "$GITHUB_REPOSITORY" \
             --title "사진 코치 $TAG" \
