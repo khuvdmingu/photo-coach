@@ -38,6 +38,12 @@ object Ink {
 
     /** 카메라 위 유리 패널. 뒤가 흐려지지 않는 기기에서도 글이 읽히게 진하게 */
     val Glass = Color(0xFF0F1115).copy(alpha = 0.62f)
+
+    /** 흐림을 못 쓰는 자리(폰을 가로로 들어 돌린 화면)의 유리. 뒤 단추가 비치지 않게 더 진하게 */
+    val GlassSolid = Color(0xFF0F1115).copy(alpha = 0.9f)
+
+    /** 상자 없는 단추: 고르지 않은 것은 조금 흐리게 */
+    val TextIdle = Color(0xFFECEEF2).copy(alpha = 0.72f)
     val GlassLine = Color.White.copy(alpha = 0.08f)
 
     /** 3분할 격자 */
@@ -45,7 +51,7 @@ object Ink {
 }
 
 /** 카메라 화면 위에 상자 없이 띄우는 글자. 밝은 장면에서도 읽히게 그림자를 깐다 */
-val FloatShadow = Shadow(color = Color.Black.copy(alpha = 0.75f), offset = Offset(0f, 1.5f), blurRadius = 8f)
+val FloatShadow = Shadow(color = Color.Black.copy(alpha = 0.3f), offset = Offset(0f, 0.5f), blurRadius = 3f)
 
 fun TextStyle.floating(): TextStyle = copy(shadow = FloatShadow)
 

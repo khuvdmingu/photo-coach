@@ -43,6 +43,11 @@ class Prefs(context: Context) {
         set(v) = str("feedback", v.id)
 
     /** 셔터 소리 크기 (처음은 작게) */
+    /** 카메라 단추 글자 (처음은 아이콘과 글자) */
+    var labelStyle: LabelStyle
+        get() = LabelStyle.of(sp.getInt("label_style", 1))
+        set(v) = sp.edit().putInt("label_style", v.id).apply()
+
     var soundLevel: SoundLevel
         get() = SoundLevel.of(sp.getInt("sound_level", 0))
         set(v) = sp.edit().putInt("sound_level", v.id).apply()

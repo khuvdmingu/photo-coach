@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,7 +51,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -74,6 +77,7 @@ import com.personal.photocoach.coach.Inputs
 import com.personal.photocoach.coach.Signals
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Flash
+import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.data.Look
 import com.personal.photocoach.data.Prefs
@@ -92,9 +96,11 @@ import com.personal.photocoach.voice.VoiceParser
 import com.personal.photocoach.voice.VoiceState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 핀치 배율: 손가락을 떼고 잠깐 지나면 지금 배율에서 다시 시작 */
 private class Pinch {
@@ -157,6 +163,7 @@ fun CameraScreen(
 
     // 설정 화면에서 바꾸는 것 (이 화면에 들어올 때 한 번 읽는다)
     val layoutStyle = remember { prefs.layout }
+    val labelStyle = remember { prefs.labelStyle }
     val feedback = remember { prefs.feedback }
     val soundLevel = remember { prefs.soundLevel }
     val showGrid = remember { prefs.grid }
@@ -205,6 +212,8 @@ fun CameraScreen(
     var pick by remember { mutableStateOf(Coach.Pick(null, null)) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
     var showLooks by remember { mutableStateOf(false) }
+    // 색감 목록 썸네일: 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
+    val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     var toast by remember { mutableStateOf<String?>(null) }
     var hintStep by remember { mutableIntStateOf(if (prefs.showCameraHints) 0 else -1) }
     var countdown by remember { mutableIntStateOf(0) }
@@ -552,12 +561,27 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, boxed = boxed, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, boxed = boxed, labels = labelStyle, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
             ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 IconBtn(Ic.Mic, rot, bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
             }
+        }
+    }
+
+    LaunchedEffect(showLooks, quarter) {
+        if (!showLooks) return@LaunchedEffect
+        val frame = previewView?.bitmap ?: return@LaunchedEffect
+        // 시트는 가로로 들면 돌려 그리니, 썸네일은 그만큼 거꾸로 돌려 둬야 세상이 바로 보인다
+        val src = withContext(Dispatchers.Default) { thumbSource(frame, -quarter * 90f) }
+        frame.recycle()
+        thumbs.clear()
+        for (l in content.looks) {
+            val b = withContext(Dispatchers.Default) {
+                runCatching { LookShader.render(src, LookParams(l, 1f, 0f)) }.getOrNull()
+            } ?: continue
+            thumbs[l.id] = b.asImageBitmap()
         }
     }
 
@@ -636,17 +660,18 @@ fun CameraScreen(
             Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .then(
-                        if (layoutStyle == LayoutStyle.MIXED) {
-                            Modifier.glass(haze, RectangleShape)
-                        } else {
-                            Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent)))
+                        when {
+                            // 가로로 들면 위아래 띠가 양옆 검은 띠처럼 보여서 깔지 않는다
+                            landscape -> Modifier
+                            layoutStyle == LayoutStyle.MIXED -> Modifier.glass(haze, RectangleShape)
+                            else -> Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent)))
                         },
                     )
                     .statusBarsPadding(),
             ) {
                 topIcons()
                 if (!landscape) {
-                    SceneChips(scene, boxed, onScene = ::setScene)
+                    SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
                     readouts()
                 }
             }
@@ -660,10 +685,10 @@ fun CameraScreen(
                     Modifier.fillMaxWidth()
                         .onGloballyPositioned { bottomEdge = it.boundsInRoot().top }
                         .then(
-                            if (layoutStyle == LayoutStyle.MIXED) {
-                                Modifier.glass(haze, RectangleShape)
-                            } else {
-                                Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                            when {
+                                landscape -> Modifier
+                                layoutStyle == LayoutStyle.MIXED -> Modifier.glass(haze, RectangleShape)
+                                else -> Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f))))
                             },
                         )
                         .navigationBarsPadding()
@@ -672,7 +697,7 @@ fun CameraScreen(
                     // 프로 패널도 아래 어두운 띠 안에 둬서 상자 없이도 읽히게
                     if (!landscape) proPanel()
                     zoomBar()
-                    ModeBar(mode, boxed, quarter, onMode = ::setMode)
+                    ModeBar(mode, boxed, labelStyle, quarter, onMode = ::setMode)
                     bottomRow()
                 }
             }
@@ -681,7 +706,7 @@ fun CameraScreen(
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 topIcons()
                 if (!landscape) {
-                    SceneChips(scene, boxed, onScene = ::setScene)
+                    SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
                     readouts()
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -695,7 +720,7 @@ fun CameraScreen(
                 Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
                     Spacer(Modifier.height(4.dp))
                     zoomBar()
-                    ModeBar(mode, boxed, quarter, onMode = ::setMode)
+                    ModeBar(mode, boxed, labelStyle, quarter, onMode = ::setMode)
                     bottomRow()
                 }
             }
@@ -713,7 +738,7 @@ fun CameraScreen(
                 Box(Modifier.fillMaxSize().rotateLayout(quarter)) {
                     // 사람 눈 기준 위: 장면과 지금 값
                     Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
-                        SceneChips(scene, boxed, onScene = ::setScene)
+                        SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
                         readouts()
                     }
                     // 사람 눈 기준 아래: 안내 카드와 프로 패널
@@ -780,6 +805,7 @@ fun CameraScreen(
                     onApplySetup = ::applySetup,
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
+                thumbs = thumbs,
                     maxListHeight = if (landscape) listH else null,
                 )
             }
@@ -827,23 +853,19 @@ fun CameraScreen(
     }
 }
 
-/** 왼쪽 아래 색감 단추: 팔레트 + 지금 색감 해. [boxed] 가 아니면 상자 없이 */
+/** 왼쪽 아래 색감 단추: 팔레트와 지금 색감 해. 글자는 [labels] 설정대로, [boxed] 면 알약 상자 */
 @Composable
-private fun LookButton(look: Look?, active: Boolean, boxed: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val color = if (active) Ink.Primary else Ink.Text
-    Row(
-        modifier.press(onClick)
-            .then(if (boxed) Modifier.clip(CircleShape).background(if (active) Ink.Secondary else Ink.Muted) else Modifier)
-            .padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(if (boxed) Modifier else Modifier.halo()) { Icon(Ic.Palette, tint = color, size = 22.dp) }
-        Spacer(Modifier.size(6.dp))
-        Txt(
-            if (look != null && active) look.year.toString() else "색감",
-            if (boxed) Type.Label else Type.Label.floating(),
-            color = color,
-            maxLines = 1,
-        )
-    }
+private fun LookButton(look: Look?, active: Boolean, boxed: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val name = if (look != null && active) look.year.toString() else "색감"
+    FloatChoice(name, active, modifier, icon = Ic.Palette, labels = labels, boxed = boxed, onClick = onClick)
+}
+
+/** 썸네일 재료: 가운데를 정사각형으로 잘라 작게 줄이고 [deg] 만큼 돌린다 */
+private fun thumbSource(src: android.graphics.Bitmap, deg: Float): android.graphics.Bitmap {
+    val side = minOf(src.width, src.height)
+    val m = android.graphics.Matrix()
+    val scale = 160f / side
+    m.postScale(scale, scale)
+    if (deg != 0f) m.postRotate(deg)
+    return android.graphics.Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side, m, true)
 }

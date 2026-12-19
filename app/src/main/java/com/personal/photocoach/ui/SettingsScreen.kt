@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
+import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.SoundLevel
@@ -55,6 +56,7 @@ fun SettingsScreen(
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
+    var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
     // 소리 크기를 고르면 그 크기로 한 번 들려준다
     val context = LocalContext.current
     val sample = remember { ShutterFeedback(context) }
@@ -76,6 +78,20 @@ fun SettingsScreen(
                     ChoiceRow(icon, s.label, s.desc, s == layout) {
                         layout = s
                         prefs.layout = s
+                    }
+                }
+            }
+
+            Section("단추 글자") {
+                for (s in LabelStyle.entries) {
+                    val icon = when (s) {
+                        LabelStyle.ICON -> Ic.Apps
+                        LabelStyle.BOTH -> Ic.Label
+                        LabelStyle.FEW -> Ic.ShortText
+                    }
+                    ChoiceRow(icon, s.label, s.desc, s == labelStyle) {
+                        labelStyle = s
+                        prefs.labelStyle = s
                     }
                 }
             }

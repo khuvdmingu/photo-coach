@@ -1,5 +1,6 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +40,8 @@ import kotlin.math.roundToInt
 
 /**
  * 색감 고르기 시트 내용. 시대(1550 옵스큐라 ~ 2011) 와 영화 두 묶음.
+ * 줄마다 왼쪽에 지금 카메라 화면에 그 색감을 입힌 썸네일([thumbs]). 아직 없으면 대표 색 셋.
+ * 영화 장면 그림은 저작권이 있어 넣지 않고, 내가 찍으려는 장면이 그 색이 되면 어떤지 보여 준다.
  * 고른 색감은 펼쳐서 설명, 찍는 요령, 조리개 느낌, 추천 설정, 세기를 보여 준다.
  */
 @Composable
@@ -53,6 +58,7 @@ fun ColumnScope.LooksContent(
     onClose: () -> Unit,
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
+    thumbs: Map<String, ImageBitmap> = emptyMap(),
 ) {
     var group by remember { mutableStateOf(current?.group ?: LookGroup.ERA) }
     val list = remember(group, looks) { looks.filter { it.group == group }.sortedBy { it.year } }
@@ -86,6 +92,7 @@ fun ColumnScope.LooksContent(
         items(list, key = { it.id }) { l ->
             LookRow(
                 look = l,
+                thumb = thumbs[l.id],
                 selected = l.id == current?.id,
                 amount = amount,
                 warmth = warmth,
@@ -109,6 +116,7 @@ fun ColumnScope.LooksContent(
 @Composable
 private fun LookRow(
     look: Look,
+    thumb: ImageBitmap?,
     selected: Boolean,
     amount: Float,
     warmth: Float,
@@ -119,13 +127,24 @@ private fun LookRow(
     onTerm: (String) -> Unit,
 ) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    // 미니멀: 고르지 않은 줄은 상자 없이, 고른 줄만 옅은 바탕
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(if (selected) Ink.Secondary else Color.White.copy(alpha = 0.04f))
-            .border(1.dp, if (selected) Ink.Primary else Ink.GlassLine, shape),
+            .background(if (selected) Color.White.copy(alpha = 0.07f) else Color.Transparent),
     ) {
-        Row(Modifier.fillMaxWidth().press(onPick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Swatch(look.swatch)
+        Row(Modifier.fillMaxWidth().press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val tshape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+            Box(
+                Modifier.size(56.dp).clip(tshape).background(Ink.Muted)
+                    .then(if (selected) Modifier.border(2.dp, Ink.Primary, tshape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (thumb != null) {
+                    Image(thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(56.dp))
+                } else {
+                    Swatch(look.swatch)
+                }
+            }
             Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
                 Txt(look.title, Type.Label, maxLines = 1)
@@ -134,7 +153,7 @@ private fun LookRow(
             if (selected) Icon(Ic.Check, tint = Ink.Primary, size = 20.dp)
         }
         if (selected) {
-            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
                 Txt(look.desc, Type.Soft, color = Ink.Text)
                 if (look.tips.isNotEmpty()) {
                     Spacer(Modifier.size(8.dp))

@@ -53,6 +53,18 @@ enum class Flash(val id: String, val label: String) {
     }
 }
 
+/** 카메라 단추(장면, 모드, 색감)의 글자를 얼마나 보일지 */
+enum class LabelStyle(val id: Int, val label: String, val desc: String) {
+    ICON(0, "아이콘만", "글자 없이 아이콘만 띄워요. 화면이 가장 넓게 보여요."),
+    BOTH(1, "아이콘과 글자", "아이콘 아래에 이름을 같이 적어요. 처음 쓸 때 편해요."),
+    FEW(2, "글자 조금만", "아이콘만 두고 지금 고른 것 하나만 이름을 적어요."),
+    ;
+
+    companion object {
+        fun of(id: Int): LabelStyle = entries.firstOrNull { it.id == id } ?: BOTH
+    }
+}
+
 /** 셔터 소리 크기 (소리를 골랐을 때) */
 enum class SoundLevel(val id: Int, val label: String, val volume: Float) {
     LOW(0, "작게", 0.12f),

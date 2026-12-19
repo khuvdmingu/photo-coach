@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CameraController
@@ -143,7 +144,7 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState?, boxed: Boolean
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (p in WbPreset.entries) {
                         val on = v.kelvin == null && p == v.wb
-                        if (boxed) Chip(p.label, on) { c.setWb(p) } else FloatChoice(p.label, on) { c.setWb(p) }
+                        FloatChoice(p.label, on, boxed = boxed) { c.setWb(p) }
                     }
                 }
                 val kr = v.caps.kelvin
@@ -188,11 +189,15 @@ private fun Ends(left: String, right: String, ft: (TextStyle) -> TextStyle) {
 /** 상자 없는 프로 값 칸: 위에 이름, 아래에 지금 값. 고른 칸은 보라에 밑줄 */
 @Composable
 private fun ProTabItem(label: String, value: String, on: Boolean, onClick: () -> Unit) {
+    // 고른 칸은 흰 글자 굵게, 나머지는 조금 흐리게 (장면, 모드 줄과 같은 규칙)
     Column(Modifier.press(onClick).padding(horizontal = 10.dp, vertical = 4.dp)) {
-        Txt(label, Type.Meta.floating(), color = if (on) Ink.Primary else Ink.TextSoft, maxLines = 1)
-        Txt(value, Type.Label.copy(fontSize = 14.sp).floating(), color = if (on) Ink.Primary else Ink.Text, maxLines = 1)
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.size(width = 16.dp, height = 3.dp).clip(CircleShape).background(if (on) Ink.Primary else Color.Transparent))
+        Txt(label, Type.Meta.floating(), color = if (on) Ink.Text else Ink.TextSoft, maxLines = 1)
+        Txt(
+            value,
+            Type.Label.copy(fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium).floating(),
+            color = if (on) Ink.Text else Ink.TextIdle,
+            maxLines = 1,
+        )
     }
 }
 

@@ -30,7 +30,7 @@ fun Modifier.glass(haze: HazeState?, shape: Shape, solid: Boolean = false): Modi
     val filled = when {
         solid -> base.background(Ink.Card)
         haze != null -> base.hazeEffect(state = haze, style = GlassStyle)
-        else -> base.background(Ink.Glass)
+        else -> base.background(Ink.GlassSolid)
     }
     return filled.border(1.dp, Ink.GlassLine, shape)
 }

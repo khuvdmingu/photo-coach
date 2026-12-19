@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.coach.Signals
 import com.personal.photocoach.data.Scene
 import com.personal.photocoach.data.Term
@@ -85,11 +87,11 @@ fun Modifier.rotateLayout(quarter: Int): Modifier = layout { measurable, constra
     }
 }
 
-/** 상자 없이 띄운 아이콘 뒤에 까는 옅은 그림자 (밝은 장면에서도 보이게) */
+/** 상자 없이 띄운 아이콘 뒤에 까는 아주 옅은 그림자 (흰 벽 앞에서도 겨우 보일 만큼만) */
 fun Modifier.halo(): Modifier = drawBehind {
     val r = size.maxDimension * 0.7f
     drawCircle(
-        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent), center = center, radius = r),
+        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent), center = center, radius = r),
         radius = r,
         center = center,
     )
@@ -165,39 +167,91 @@ fun sceneIcon(s: Scene): ImageVector = when (s) {
     Scene.OBJECT -> Ic.Category
 }
 
+fun modeIcon(m: CaptureMode): ImageVector = when (m) {
+    CaptureMode.PHOTO -> Ic.PhotoCamera
+    CaptureMode.NIGHT -> Ic.Bedtime
+    CaptureMode.PORTRAIT -> Ic.Portrait
+    CaptureMode.HDR -> Ic.HdrOn
+    CaptureMode.RETOUCH -> Ic.FaceRetouchingNatural
+    CaptureMode.PRO -> Ic.Aperture
+}
+
 /**
- * 장면 고르기. [boxed] 면 알약 칩(틀 있는 화면), 아니면 상자 없이 아이콘과 글자만 띄운다(카메라 앱처럼).
+ * 장면 고르기. [boxed] 면 알약 칩(틀 있는 화면), 아니면 상자 없이 띄운다(카메라 앱처럼).
+ * 글자는 [labels] 설정대로 (아이콘만, 아이콘과 글자, 고른 것만 글자).
  */
 @Composable
-fun SceneChips(scene: Scene, boxed: Boolean, modifier: Modifier = Modifier, onScene: (Scene) -> Unit) {
+fun SceneChips(scene: Scene, boxed: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onScene: (Scene) -> Unit) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-            .padding(horizontal = if (boxed) 16.dp else 6.dp, vertical = 4.dp),
+            .padding(horizontal = if (boxed) 16.dp else 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(if (boxed) 8.dp else 0.dp),
+        verticalAlignment = Alignment.Top,
     ) {
         for (s in Scene.entries) {
-            if (boxed) Chip(s.label, s == scene) { onScene(s) } else FloatChoice(s.label, s == scene, icon = sceneIcon(s)) { onScene(s) }
+            FloatChoice(s.label, s == scene, icon = sceneIcon(s), labels = labels, boxed = boxed) { onScene(s) }
         }
     }
 }
 
-/** 상자 없는 고르기 한 칸: 아이콘과 글자, 고른 것은 보라 글자에 밑줄 */
+/**
+ * 고르기 한 칸 (삼성 기본 카메라처럼 단순하게).
+ * 상자 없으면: 아이콘 위, 글자 아래. 고른 것은 흰 글자 굵게와 옅은 동그라미, 나머지는 조금 흐리게.
+ * [boxed] 면 알약 상자 안에 아이콘과 글자를 옆으로.
+ */
 @Composable
-fun FloatChoice(label: String, on: Boolean, modifier: Modifier = Modifier, icon: ImageVector? = null, onClick: () -> Unit) {
-    val color = if (on) Ink.Primary else Ink.Text
+fun FloatChoice(
+    label: String,
+    on: Boolean,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    labels: LabelStyle = LabelStyle.BOTH,
+    boxed: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val showText = icon == null || when (labels) {
+        LabelStyle.ICON -> false
+        LabelStyle.BOTH -> true
+        LabelStyle.FEW -> on
+    }
+    if (boxed) {
+        Row(
+            modifier.press(onClick).clip(CircleShape)
+                .background(if (on) Ink.Primary else Ink.Glass)
+                .padding(horizontal = if (showText) 14.dp else 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val c = if (on) Ink.OnPrimary else Ink.Text
+            if (icon != null) Icon(icon, tint = c, size = 18.dp)
+            if (icon != null && showText) Spacer(Modifier.size(6.dp))
+            if (showText) Txt(label, Type.Label.copy(fontSize = 14.sp), color = c, maxLines = 1)
+        }
+        return
+    }
+    val color = if (on) Ink.Text else Ink.TextIdle
     Column(
-        modifier.press(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.press(onClick).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Box(Modifier.halo()) { Icon(icon, tint = color, size = 18.dp) }
-                Spacer(Modifier.size(4.dp))
-            }
-            Txt(label, Type.Label.copy(fontSize = 14.sp).floating(), color = color, maxLines = 1)
+        if (icon != null) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(if (on) Color.White.copy(alpha = 0.16f) else Color.Transparent),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, tint = color, size = 22.dp) }
         }
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.size(width = 16.dp, height = 3.dp).clip(CircleShape).background(if (on) Ink.Primary else Color.Transparent))
+        if (showText) {
+            if (icon != null) Spacer(Modifier.height(2.dp))
+            Txt(
+                label,
+                Type.Label.copy(
+                    fontSize = if (icon != null) 12.sp else 14.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                ).floating(),
+                color = color,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -226,13 +280,15 @@ fun Guides(
         val h = size.height
         val stroke = 1.dp.toPx()
 
-        // 영화 비율: 가로로 든 사진만 위아래(폰 기준 양옆)를 잘라 저장한다
+        // 영화 비율: 가로로 든 사진만 위아래(폰 기준 양옆)를 잘라 저장한다.
+        // 검은 띠로 가리면 화면이 좁아 보여서, 잘리는 자리에 가는 점선만 긋는다
         if (cinema != null && landscape) {
             val keep = h / cinema
             if (keep < w) {
                 val bar = (w - keep) / 2f
-                drawRect(Color.Black.copy(alpha = 0.55f), Offset(0f, 0f), androidx.compose.ui.geometry.Size(bar, h))
-                drawRect(Color.Black.copy(alpha = 0.55f), Offset(w - bar, 0f), androidx.compose.ui.geometry.Size(bar, h))
+                val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
+                drawLine(Color.White.copy(alpha = 0.4f), Offset(bar, 0f), Offset(bar, h), stroke, pathEffect = dash)
+                drawLine(Color.White.copy(alpha = 0.4f), Offset(w - bar, 0f), Offset(w - bar, h), stroke, pathEffect = dash)
             }
         }
 
@@ -266,8 +322,8 @@ fun Guides(
 
         // 맞춤 모서리 (네 귀퉁이)
         val pad = 16.dp.toPx()
-        val len = 28.dp.toPx()
-        val cw = 3.dp.toPx()
+        val len = 24.dp.toPx()
+        val cw = 2.dp.toPx()
         val cs = listOf(
             Triple(Offset(pad, pad), 1f, 1f),
             Triple(Offset(w - pad, pad), -1f, 1f),
@@ -473,29 +529,18 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f,
 }
 
 /**
- * 촬영 모드 줄 (글자). [boxed] 가 아니면 상자 없이 글자만.
- * 폰을 가로로 들면([quarter] 1, 3) 글자 하나하나를 바로 세운다. 줄은 그대로라 폰 기준 자리는 안 바뀐다.
+ * 촬영 모드 줄. 글자는 [labels] 설정대로.
+ * 폰을 가로로 들면([quarter] 1, 3) 한 칸 한 칸을 바로 세운다. 줄은 그대로라 폰 기준 자리는 안 바뀐다.
  */
 @Composable
-fun ModeBar(mode: CaptureMode, boxed: Boolean, quarter: Int, modifier: Modifier = Modifier, onMode: (CaptureMode) -> Unit) {
+fun ModeBar(mode: CaptureMode, boxed: Boolean, labels: LabelStyle, quarter: Int, modifier: Modifier = Modifier, onMode: (CaptureMode) -> Unit) {
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (boxed) 4.dp else 0.dp, Alignment.CenterHorizontally),
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (m in CaptureMode.entries) {
-            val on = m == mode
-            if (!boxed) {
-                FloatChoice(m.label, on, Modifier.rotateLayout(quarter)) { onMode(m) }
-            } else {
-                Box(
-                    Modifier.rotateLayout(quarter).press { onMode(m) }.clip(CircleShape)
-                        .background(if (on) Color.White.copy(alpha = 0.14f) else Color.Transparent)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Txt(m.label, Type.Label.copy(fontSize = 14.sp), color = if (on) Ink.Primary else Ink.Text, maxLines = 1)
-                }
-            }
+            FloatChoice(m.label, m == mode, Modifier.rotateLayout(quarter), icon = modeIcon(m), labels = labels, boxed = boxed) { onMode(m) }
         }
     }
 }
@@ -563,8 +608,8 @@ fun ZoomBar(
                         Modifier.press { onZoom(z) }.size(if (on) 44.dp else 36.dp).clip(CircleShape)
                             .background(
                                 when {
-                                    on -> Color.Black.copy(alpha = 0.5f)
-                                    boxed -> Color.Black.copy(alpha = 0.3f)
+                                    on -> Color.Black.copy(alpha = 0.32f)
+                                    boxed -> Color.Black.copy(alpha = 0.24f)
                                     else -> Color.Transparent
                                 },
                             )
@@ -573,8 +618,8 @@ fun ZoomBar(
                     ) {
                         Txt(
                             label,
-                            Type.Label.copy(fontSize = if (on) 13.sp else 13.sp).floating(),
-                            color = if (on) Ink.Primary else Ink.Text,
+                            Type.Label.copy(fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium).floating(),
+                            color = if (on) Ink.Text else Ink.TextIdle,
                             maxLines = 1,
                         )
                     }
