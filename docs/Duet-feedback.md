@@ -317,7 +317,7 @@
 
 ### P8 [P2] 릴리스 빌드가 줄이기(R8) 없이 나감 (확인함)
 - 위치: `app/build.gradle.kts:37` `isMinifyEnabled = false`, `proguard-rules.pro` 는 주석 한 줄
-- 문제: Compose, CameraX, Haze 를 줄이지 않고 넣어서 APK 가 크고(대략 15MB 넘게 예상, Actions Artifacts 에서 크기 확인), 시작과 첫 그리기가 느리다. Compose 는 R8 이 있어야 제 속도가 난다.
+- 문제: Compose, CameraX, Haze 를 줄이지 않고 넣어서 APK 가 크고(Releases 의 v0.2.24 APK 가 21.2MB, v0.2.16 이 21.0MB. GitHub API 로 확인), 시작과 첫 그리기가 느리다. Compose 는 R8 이 있어야 제 속도가 난다. 이런 구성은 R8 을 켜면 보통 절반 아래로 준다(추정, 켜고 나서 잰다).
 - 고칠 방법: `release { isMinifyEnabled = true; isShrinkResources = true }`. org.json, CameraX, Compose 는 자체 규칙이 있어 따로 넣을 것이 거의 없다. `feat/` 브랜치에서 서명 APK 를 받아 폰에서 모든 화면(색감 셰이더, 음성, 기기 점검)을 한 번씩 연다. 깨지면 `-keep` 을 그때 더한다. 크기 전후를 지시서 7절에 적는다.
 
 ### P9 [P3] 첫 실행이 느릴 수 있음: Baseline Profile 없음 (확인함)
