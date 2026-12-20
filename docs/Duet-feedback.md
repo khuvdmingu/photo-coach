@@ -36,7 +36,7 @@
 | 결과 | ID |
 |---|---|
 | 고쳐짐 | B1, B2, B3, B4, B5, B6, B7, B8, B9(확장 모드에서 수동 막대 막음), B10, B11, B12, B13, B15, B16(용어 모음 돌아가기, 온보딩 뒤로), B17(온보딩 새로 씀), B18, B19, B20, B23(지원 안 하면 단추 숨김), B24, B25, P2, W1, W2(문구를 '양쪽 선'으로), W4, W5, W6, W10, W12 일부, W13, U1, U2(누르는 순간부터 상태 줄 "사진을 저장하고 있어요"와 셔터 아이콘), U3, U6, U7, U8(알림을 안내 칸의 상태 줄로), U10 |
-| 남음 (P1~P2) | **R10 구도 추적이 배율 바꾸거나 찍을 때 주인공을 잃음(P1)**, R11 추적 비트맵 메인 스레드, B14 음성 `ERROR_CLIENT` 넘기기, B22 "이 초점" 타이머, B27 가로 질감 방향, P1 `info`/`stats` 맨 위 구독(R3), P3 썸네일 셰이더 재사용, P8 R8, W7 음성 인터넷 문구, U4 48dp(7곳만 넓힘), U5 상자 없는 회색 글자(`TextSoft`) |
+| 남음 (P1~P2) | **R10 구도 추적이 찍을 때, 배율이나 방향을 바꿀 때 주인공을 잃음(P2)**, R11 추적 비트맵 메인 스레드, B14 음성 `ERROR_CLIENT` 넘기기, B22 "이 초점" 타이머, B27 가로 질감 방향, P1 `info`/`stats` 맨 위 구독(R3), P3 썸네일 셰이더 재사용, P8 R8, W7 음성 인터넷 문구, U4 48dp(7곳만 넓힘), U5 상자 없는 회색 글자(`TextSoft`) |
 | 남음 (P3) | R12 추적 무늬 갱신, R13 구도 문구 검사, W17 새 문장, R7 첫 실행 안내가 빠짐, R8 색감 사진 이름, R9 토글 역할, B16 `route` rememberSaveable, B21, B26, B28, P4, P7, P9, W3 '꽉', W8 켈빈 문장, W9 angle 카드, W11 색감 단추 이름, W12 묶음 이름 '필름', W14 코드에 박힌 문장, W15 모드 설명, W16 주석, U9 숨은 조작 안내, U11 뒤로 단추 모양과 셔터 범위, U12 토큰과 간격, R2, R4, R5, R6 |
 | 폰 확인 | B5, P5, P6 와 7절 22~30 |
 
@@ -566,14 +566,17 @@
 
 ### `feat/photo-practice` `67f1271` 검토 (구도 추적, 색감 나란히 보기). 12-20 12:53 UTC 에 main 에 합쳐짐, 아래 R10~R13 은 main 에 그대로 있다
 
-### R10 [P1] 배율을 바꾸면 고른 주인공을 잃고 가운데의 다른 것을 다시 잡음
-- 위치: `ui/FramingGuide.kt` `TrackSubject` 의 `LaunchedEffect(view, quarter, travel, session.revision, zoom, owner)`, `coach/Framing.kt` `SpotTracker`
-- 문제: 키에 `zoom` 이 있어서 배율이 0.1배만 바뀌어도(핀치, 칩, '2.4배 적용') 추적을 처음부터 다시 한다. 다시 시작할 때 `tap` 은 이미 지워져 있어서(`session.tapped = null`) 사용자가 눌러 고른 주인공이 아니라 가운데 근처에서 대비가 가장 큰 곳을 새로 잡는다. 이 기능의 흐름이 "맞추기 → 배율 적용"이라 바로 그 순간에 주인공이 바뀐다. `quarter` 도 키라 폰을 돌리면 같은 일이 생긴다(추적은 그림 좌표라 돌리기와 상관없고, `upright` 는 읽을 때만 하면 된다).
+### R10 [P2] 찍거나, 배율을 만지거나, 폰을 돌리면 눌러 고른 주인공을 잃고 가운데의 다른 것을 다시 잡음 (12:58 UTC 고침: 처음 쓴 "적용을 누를 때" 는 틀렸다. 적용하면 추적을 멈추므로 그때는 괜찮다)
+- 위치: `ui/FramingGuide.kt` `TrackSubject` 의 `LaunchedEffect(view, quarter, travel, session.revision, zoom, owner)`, `ui/CameraScreen.kt` 의 `if (guideVisible && !framing.applied && trackingView != null && bound.ready && !busy) TrackSubject(...)`, `coach/Framing.kt` `SpotTracker`
+- 문제: 추적 상태(`SpotTracker`)가 이 효과 안에서 새로 만들어지고, 다시 시작할 때 `tap` 은 이미 지워져 있다(`session.tapped = null`). 그래서 효과가 다시 시작되면 사용자가 눌러 고른 주인공이 아니라 가운데 근처에서 대비가 가장 큰 곳을 새로 잡는다. 다시 시작되는 때:
+  1. 한 장 찍을 때마다: 저장하는 동안 `!busy` 가 거짓이 되어 `TrackSubject` 가 빠졌다가 다시 들어온다. 구도 안내를 켜고 여러 장 찍는 흐름에서 매번 생긴다.
+  2. 적용 전에 핀치, 배율 칩, 음성으로 배율을 바꿀 때(`zoom` 이 키).
+  3. 폰을 가로, 세로로 돌릴 때(`quarter` 가 키. 추적은 그림 좌표라 돌리기와 상관없고 `upright` 는 읽을 때만 하면 된다).
 - 고칠 방법:
-  1. 키에서 `zoom`, `quarter` 를 뺀다. `quarter` 는 `rememberUpdatedState` 로 읽어 `upright(quarterNow)`.
-  2. 배율이 바뀌면 `SpotTracker.rescale(old, new)` 로 지금 점을 가운데 기준으로 옮긴다: `p' = 0.5 + (p - 0.5) * new / old`. 그 자리에서 탭처럼 좁게(±2칸) 다시 찾아 무늬(`anchor`)를 새로 뜬다.
-  3. `GuideTest` 에 "2배 적용 뒤에도 같은 점" 시험을 더한다(합성 그림에 점 두 개, 하나를 탭).
-- 같은 일이 한 장 찍을 때마다도 생긴다: `CameraScreen` 이 `!busy` 일 때만 `TrackSubject(...)` 를 그려서, 저장하는 동안 빠졌다가 다시 들어오면서 추적을 새로 시작한다. 추적 상태(`SpotTracker`)를 `GuideSession` 안으로 옮겨 composable 밖에서 살게 하고, busy 동안은 루프만 쉬게 한다(`if (busy) { delay(300); continue }`).
+  1. `SpotTracker` 와 마지막 탭 자리를 `GuideSession` 안으로 옮겨 composable 밖에서 살게 한다. `TrackSubject` 는 늘 그리고, busy 동안은 루프만 쉰다(`if (busy) { delay(300); continue }`).
+  2. 키에서 `zoom`, `quarter` 를 뺀다. `quarter` 는 `rememberUpdatedState` 로 읽어 `upright(quarterNow)`.
+  3. 배율이 바뀌면 `SpotTracker.rescale(old, new)` 로 지금 점을 가운데 기준으로 옮긴다: `p' = 0.5 + (p - 0.5) * new / old`. 그 자리에서 탭처럼 좁게(±2칸) 다시 찾아 무늬를 새로 뜬다.
+  4. `GuideTest` 에 "탭한 점이 다시 시작 뒤에도 같은 점" 시험(합성 그림에 점 두 개, 하나를 탭)을 더한다.
 
 ### R11 [P2] 추적이 미리보기 전체 크기 비트맵을 0.3초마다 메인 스레드에서 뜸
 - 위치: `ui/FramingGuide.kt` `val bitmap = runCatching { view.bitmap }.getOrNull()` (메인), 그 뒤 64x80 으로 줄임
