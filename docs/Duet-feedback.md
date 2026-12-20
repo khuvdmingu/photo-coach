@@ -37,7 +37,7 @@
 |---|---|
 | 고쳐짐 | B1, B2, B3, B4, B5, B6, B7, B8, B9(확장 모드에서 수동 막대 막음), B10, B11, B12, B13, B15, B16(용어 모음 돌아가기, 온보딩 뒤로), B17(온보딩 새로 씀), B18, B19, B20, B23(지원 안 하면 단추 숨김), B24, B25, P2, W1, W2(문구를 '양쪽 선'으로), W4, W5, W6, W10, W12 일부, W13, U1, U3, U6, U7, U8(알림을 안내 칸의 상태 줄로), U10 |
 | 남음 (P1~P2) | B14 음성 `ERROR_CLIENT` 넘기기, B22 "이 초점" 타이머, B27 가로 질감 방향, P1 `info`/`stats` 맨 위 구독(R3), P3 썸네일 셰이더 재사용, P8 R8, W7 음성 인터넷 문구, U4 48dp(7곳만 넓힘), U5 상자 없는 회색 글자(`TextSoft`) |
-| 남음 (P3) | R7 첫 실행 안내가 빠짐, B16 `route` rememberSaveable, B21, B26, B28, P4, P7, P9, W3 '꽉', W8 켈빈 문장, W9 angle 카드, W11 색감 단추 이름, W12 묶음 이름 '필름', W14 코드에 박힌 문장, W15 모드 설명, W16 주석, U9 숨은 조작 안내, U11 뒤로 단추 모양과 셔터 범위, U12 토큰과 간격, R2, R4, R5, R6 |
+| 남음 (P3) | R7 첫 실행 안내가 빠짐, R8 색감 사진 이름, R9 토글 역할, B16 `route` rememberSaveable, B21, B26, B28, P4, P7, P9, W3 '꽉', W8 켈빈 문장, W9 angle 카드, W11 색감 단추 이름, W12 묶음 이름 '필름', W14 코드에 박힌 문장, W15 모드 설명, W16 주석, U9 숨은 조작 안내, U11 뒤로 단추 모양과 셔터 범위, U12 토큰과 간격, R2, R4, R5, R6 |
 | 폰 확인 | B5, P5, P6 와 7절 22~30 |
 
 - R1(저장 중 셔터 무반응)은 main 에서 상태 줄 "사진을 저장하고 있어요"가 떠서 P3 로 낮춘다. 남은 것은 눌렀을 때 한 번 짧게 흔들기 정도.
@@ -549,6 +549,15 @@
 - 위치: main `ui/CameraParts.kt` 에서 `CameraHints` 와 `CAMERA_HINT_COUNT` 가 지워졌다. 온보딩은 수평 연습과 장면 고르기만 남았다.
 - 문제: 말풍선이 화면을 가리는 문제는 풀렸지만, 왼쪽 아래 팔레트가 '색감'이라는 것, 마이크로 "1970년대"처럼 말할 수 있다는 것, 배율 칩을 옆으로 끌 수 있다는 것(U9)을 알 길이 없다. 음성과 색감은 이 앱의 큰 차별점이다.
 - 고칠 방법: 화면을 가리지 않는 한 줄 안내를 `StatusBar` 로 한 번씩만 보여 준다. 예: 세 번째 사진을 찍은 뒤 "왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요" [열어 보기], 다섯 번째 뒤 "마이크를 누르고 \"두 배\"처럼 말해도 돼요". 본 안내는 Prefs 에 적어 다시 띄우지 않는다(main 에서 `showCameraHints` 는 지워졌으니 `seenHints: Set<String>` 처럼 새로).
+
+### R8 [P3] 색감 사진 파일 이름이 원본, RAW 와 달라짐
+- 위치: main `camera/PostProcess.kt` 새 항목 이름 `"PhotoCoach_" + System.currentTimeMillis() + "_" + label + ".jpg"`, 원본은 `CameraController.takePhoto` 의 `PhotoCoach_yyyyMMdd_HHmmss`
+- 문제: 원본 남기기를 끈 기본 설정에서도 색감 사진은 이제 늘 새 항목이라 이름이 `PhotoCoach_1797...._y1970.jpg` 처럼 숫자가 된다. RAW 를 같이 남기면 DNG 는 `PhotoCoach_20261220_213000.dng` 라 짝이 깨진다(라이트룸 같은 앱은 이름으로 RAW, JPEG 을 묶는다). 갤러리에서 사진 이름만 봐서는 언제 찍었는지 모른다.
+- 고칠 방법: `apply()` 에 원본 이름(`name`)을 넘겨 `name + "_" + label + ".jpg"`. 원본을 지우는 경우는 `name + ".jpg"` 그대로 써도 된다(원본을 지우기 전이라 MediaStore 가 " (1)" 을 붙일 수 있으니, 지운 뒤 `DISPLAY_NAME` 을 한 번 더 update).
+
+### R9 [P3] 설정 토글이 TalkBack 에서 '단추'로 읽힘
+- 위치: main `ui/SettingsScreen.kt` `ToggleRow` (`stateDescription = 켬/끔` + `press` 의 `Role.Button`)
+- 고칠 방법: `Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange)` 로 바꾸면 "켬, 스위치" 로 읽고 두 번 눌러 바꾸기도 맞게 안내한다. 누름 효과는 `indication = null` 로 지금처럼.
 
 ## 7. 폰에서 확인할 것 (지시서 10절에 이어 붙일 것)
 
