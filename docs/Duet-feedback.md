@@ -502,6 +502,27 @@
 | B24, B23 일부 | 고치기 단추를 누르면 바꾼 것을 알림으로. 밝기를 못 바꾸는 모드면 "이 모드에서는 밝기를 바꿀 수 없어요" (HDR, 야간으로 대신 바꾸기는 아직) | `ui/CameraScreen.kt` |
 
 
+## R. `feat/coach-ux` 검토 (작업 세션 변경을 읽고 남김)
+
+기준: `feat/coach-ux` `7746b02` (Actions run 23 통과). 코드를 읽고 적은 것이고 폰 확인은 아니다.
+
+### R1 [P2] 저장 중에 셔터를 누르면 아무 반응이 없음
+- 위치: `ui/CameraScreen.kt` `takeNow()` 와 `shoot()` 의 `if (controller.busy.value) return`
+- 문제: 색감 사진은 저장에 1~2초 걸린다. 그동안 셔터를 누르면 소리도 알림도 없이 무시된다. 사용자는 셔터가 고장 났다고 느끼거나 여러 번 누른다.
+- 고칠 방법: 무시하지 말고 알림 한 줄 "앞 사진을 저장하고 있어요". 셔터 테두리가 이미 busy 색이면 그것과 짝이 맞는다.
+
+### R2 [P3] 배율 안내 단추가 최소 배율과 딱 맞지 않으면 사라질 수 있음
+- 위치: `ui/CameraScreen.kt` `available()` 의 `action.ratio in zoomRange`
+- 문제: 기기가 최소 배율을 0.6 이 아니라 0.6000001 이나 0.61 로 주면 '0.6배로' 단추가 빠진다(칩 줄은 `±0.01` 여유를 둔다: `stops` 계산).
+- 고칠 방법: `action.ratio >= zoomRange.start - 0.01f && action.ratio <= zoomRange.endInclusive + 0.01f`, 적용은 `coerceIn` 그대로.
+
+### R3 [P2] 화면 맨 위 `info`, `stats` 구독은 그대로 (P1 남은 부분)
+- 위치: `ui/CameraScreen.kt` `val info by controller.info.collectAsState()`, `val stats by ...`
+- 근거: 센서는 `derivedStateOf { holdDeg }` 로 내렸지만, `info` 는 프레임마다(30Hz) 새 값이 와서 CameraScreen 전체가 여전히 다시 그려진다. `captureCallback` 에서 값이 바뀔 때만 내보내기(ISO, 셔터 그대로면 같은 객체), 초점 디옵터 반올림, `Readouts` 안에서 collect 하기가 남았다.
+
+### R4 [P3] 문서 두 곳이 같은 일을 적음
+- `docs/coach-ux.md`(작업 기록)와 이 문서의 6절(이미 고친 것)이 겹친다. 작업 세션이 이 문서의 항목을 고치면 항목 제목 끝에 `(feat/coach-ux 에서 고침)` 을 붙이거나, `coach-ux.md` 에 ID(B1, U1...)를 같이 적어 주면 다음 검토에서 다시 보지 않는다.
+
 ## 7. 폰에서 확인할 것 (지시서 10절에 이어 붙일 것)
 
 22. 음식 장면에서 폰을 식탁에 눕혀 1분: 아이콘이 돌지 않는지, 찍은 사진 방향이 맞는지 (B1)
