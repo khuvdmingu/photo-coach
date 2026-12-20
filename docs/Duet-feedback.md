@@ -32,6 +32,8 @@
 | 12 | W1 | P1 | 온보딩이 용어 모음 단추를 '왼쪽 아래'라고 함 (실제로는 오른쪽 위) |
 | 13 | P2 | P2 | 확장 모드에서 미리보기 전체 해상도 비트맵을 메인 스레드에서 0.35초마다 뜸 |
 | 14 | B8 | P2 | 색감 입혀 덮어쓰기 중 실패하면 원본이 지워질 수 있는데 알림은 "원래 사진은 저장했어요" |
+| 15 | B23 | P1 | 사진 모드(삼성 확장)에서 '밝기' 고치기 단추가 아무 일도 안 할 수 있음 (폰 확인) |
+| 16 | P8 | P2 | 릴리스 빌드에 R8 줄이기가 꺼져 있음 |
 | 이후 | 나머지 | P2, P3 | 아래 절 순서대로 |
 
 ## 2. 디버그 (B)
@@ -197,6 +199,26 @@
 - 예: "이 초록 색감" → `norm` 으로 "이초록색감" → 타이머 2초. "초록"이 드문 말이 아니다.
 - 고칠 방법: 뒤 글자가 "록", "광", "점" 이 아니고 앞이 숫자 말의 시작일 때만 받는다. 간단히 `Regex("(삼|세|오|다섯|십|열|이|두)초(?!록|광|점)")`.
 
+### B23 [P1] 기본 '사진' 모드에서 '밝기' 고치기 단추가 아무 일도 안 할 수 있음 (폰 확인)
+- 위치: `camera/CameraController.kt:345-353`(`readCapabilities` 가 노출 보정을 못 하면 `_exposure = null`), `:402-405`(`setExposureEv` 가 그때 그냥 return), tips.json `sky_clipped`, `highlights_clipped`, `backlit`, `too_dark` 의 `밝기 ±` 단추
+- 문제: 사진 모드는 삼성 확장(AUTO)이다. 확장 세션은 노출 보정을 안 주는 기기가 많다(`isExposureCompensationSupported == false`). 그러면 가장 자주 뜨는 안내('하늘이 날아가요')의 단추를 눌러도 아무 변화가 없고 알림도 없다. 사용자는 앱이 고장 났다고 느낀다.
+- 확인: 사진 모드에서 하늘을 보고 '밝기 -0.7'을 눌러 화면이 어두워지는지, 위 숫자 줄 밝기 값이 바뀌는지.
+- 고칠 방법: `onTipAction` 에서 `TipAction.Exposure` 인데 `controller.exposure.value == null` 이면 대신 할 일을 고른다. 하늘, 밝은 곳은 HDR 모드로(`setMode(HDR)` + 알림 "이 모드에서는 밝기를 못 바꿔서 HDR 모드로 바꿨어요"), 어두운 곳은 야간 모드로. TipCard 는 그때 단추 이름도 바꿔 보여 준다(`actionLabelFor(tip, canExposure)`). 확장 모드에서 노출 보정이 되는지는 기기 점검 화면에 한 줄로 보여 준다.
+
+### B24 [P2] 고치기 단추를 눌러도 무엇이 바뀌었는지 알림이 없음 (확인함)
+- 위치: `ui/CameraScreen.kt` `onTipAction`
+- 문제: 배율, 모드는 화면에서 바로 보이지만 밝기는 숫자 줄 한 칸만 바뀐다. 안내가 2초(`minShowMs`) 동안 그대로 떠 있어서 눌렸는지 모른다.
+- 고칠 방법: 누르면 알림 "밝기를 -0.7로 낮췄어요", "2배로 바꿨어요", "야간 모드로 바꿨어요". 그리고 `coach.snooze(tip.id)` 처럼 그 안내를 바로 내린다(같은 안내가 다시 필요하면 3번 연속 조건으로 다시 뜬다).
+
+### B25 [P3] 타이머가 도는 중에 앱을 내리면 뒤에서 찍으려 함 (확인함)
+- 위치: `ui/CameraScreen.kt` `shoot()` 의 `timerJob = scope.launch { ... takeNow() }`
+- 문제: `rememberCoroutineScope` 는 화면이 안 보여도 살아 있다. 10초 타이머 중 홈으로 나가면 카메라는 닫혔는데 `takePhoto` 를 불러 "저장하지 못했어요"가 남거나, 돌아왔을 때 갑자기 찍힌다. 음성 "찍어"(700ms 뒤 `shoot`)도 같다.
+- 고칠 방법: ON_STOP 에서 `timerJob?.cancel(); countdown = 0`. 지금 `DisposableEffect` 가 `timerJob` 선언보다 위에 있으니, 관찰자를 `timerJob` 선언 아래로 옮기거나 `timerJob` 선언을 위로 올린다.
+
+### B26 [P3] RAW 를 켜도 삼성 처리 모드에서는 말없이 JPEG 만 (확인함)
+- 위치: `camera/CameraController.kt:281-287`(확장 셀렉터가 RAW_JPEG 를 안 주면 JPEG), 설정 문구는 "삼성 처리 모드에서는 안 될 수 있어요"
+- 고칠 방법: `cfg.raw && bound.format != OUTPUT_FORMAT_RAW_JPEG` 이면 모드를 바꿀 때 한 번 알림 "이 모드에서는 RAW를 같이 못 남겨요. 프로 모드에서 돼요". Ultra HDR 도 같은 방식.
+
 ## 3. 최적화 (P)
 
 ### P1 [P1] 화면 맨 위에서 빠른 값을 읽어 CameraScreen 전체가 1초에 50번 넘게 다시 그려짐 (확인함)
@@ -237,6 +259,15 @@
 - 문제: 큰 문제는 아니지만 6Hz x 약 2만 점마다 `when(rot)` 과 나눗셈 둘. 주석은 "1080p 기준 약 13만 점"인데 ImageAnalysis 기본 크기는 640x480 이라 실제로는 약 2만 점이다.
 - 고칠 방법: 화면 좌표 경계(1/3, 0.3~0.7, 0.15/0.85)를 센서 좌표로 미리 바꿔 두고 정수 비교만. 주석 고침. B2 를 고칠 때 같이.
 
+### P8 [P2] 릴리스 빌드가 줄이기(R8) 없이 나감 (확인함)
+- 위치: `app/build.gradle.kts:37` `isMinifyEnabled = false`, `proguard-rules.pro` 는 주석 한 줄
+- 문제: Compose, CameraX, Haze 를 줄이지 않고 넣어서 APK 가 크고(대략 15MB 넘게 예상, Actions Artifacts 에서 크기 확인), 시작과 첫 그리기가 느리다. Compose 는 R8 이 있어야 제 속도가 난다.
+- 고칠 방법: `release { isMinifyEnabled = true; isShrinkResources = true }`. org.json, CameraX, Compose 는 자체 규칙이 있어 따로 넣을 것이 거의 없다. `feat/` 브랜치에서 서명 APK 를 받아 폰에서 모든 화면(색감 셰이더, 음성, 기기 점검)을 한 번씩 연다. 깨지면 `-keep` 을 그때 더한다. 크기 전후를 지시서 7절에 적는다.
+
+### P9 [P3] 첫 실행이 느릴 수 있음: Baseline Profile 없음 (확인함)
+- 문제: Compose 앱은 처음 몇 번 JIT 로 돌아 카메라 화면 첫 열기가 버벅인다.
+- 고칠 방법: `implementation("androidx.profileinstaller:profileinstaller:1.4.1")` 만 넣어도 라이브러리(Compose, CameraX)가 들고 오는 프로필이 설치된다. 앱 전용 프로필은 나중에.
+
 ## 4. 윤문 (W)
 
 이 절의 '지금 글'과 '바꿀 글'은 그대로 복사해서 쓴다. json 문장은 json 에서, 코드에 박힌 문장은 코드에서 고친다.
@@ -258,8 +289,8 @@
 - 음성 별명 "꽉채워", "화면꽉" 은 그대로 둔다.
 
 ### W4 [P2] "주는지", "안 줘요" 같은 말 (확인함)
-- `ui/DeviceCheckScreen.kt:130` "이 폰의 카메라가 이 앱에 주는 것이에요. 안 되는 것은 기본 처리로 대신 찍어요." → "이 폰 카메라에서 이 앱이 쓸 수 있는 기능이에요. 안 되는 것은 기본 처리로 대신 찍어요."
-- `ui/DeviceCheckScreen.kt:149` "안 줘요, 기본 처리로 찍어요" → "안 돼요. 기본 처리로 찍어요"
+- `ui/DeviceCheckScreen.kt:48` "이 폰의 카메라가 이 앱에 주는 것이에요. 안 되는 것은 기본 처리로 대신 찍어요." → "이 폰 카메라에서 이 앱이 쓸 수 있는 기능이에요. 안 되는 것은 기본 처리로 대신 찍어요."
+- `ui/DeviceCheckScreen.kt:67` "안 줘요, 기본 처리로 찍어요" → "안 돼요. 기본 처리로 찍어요"
 - `ui/SettingsScreen.kt:192` "이 폰이 야간, 인물, HDR 처리와 RAW, 켈빈을 주는지 봐요." → "이 폰에서 야간, 인물, HDR 처리와 RAW, 켈빈을 쓸 수 있는지 봐요."
 - `ui/ProPanel.kt:160` "켈빈 숫자로 정하는 건 이 폰이 아직 안 줘요. 위 프리셋으로 골라요." → "이 폰은 켈빈 숫자로 정할 수 없어요. 위에서 비슷한 빛을 골라요."
 - `ui/CameraScreen.kt:268` "이 폰이 " + label + " 처리를 주지 않아서 기본 처리로 찍어요" → "이 폰에서는 " + label + " 처리를 쓸 수 없어서 기본 처리로 찍어요"
@@ -405,7 +436,22 @@
 
 아래는 이 브랜치에 코드로 넣었다. 아직 Actions 컴파일 기록이 없으면 그렇게 적는다. 작업 세션은 cherry-pick 하거나 같은 내용을 다시 넣는다.
 
-(다음 커밋에서 채운다)
+커밋 `efd7460`. 컴파일: Actions run 17(workflow_dispatch, Duet-feedback) 통과, 2026-12-20. 폰 확인은 아직 안 했다. 이 run 이 빌드 번호 17 을 썼으니 main 의 다음 APK 는 0.2.18 부터다.
+
+| ID | 고친 것 | 파일 |
+|---|---|---|
+| B1 | 눕히면(바닥에서 25도 안) 든 방향과 기울기를 그대로 둔다. 방향은 지금 방향에서 55도 넘게 돌려야 바뀐다 | `sensors/Motion.kt` |
+| P1 일부 | 기울기 0.1도, 바닥 각도와 렌즈 각도 0.5도로 반올림해서 내보낸다(같은 값이면 StateFlow 가 거름). 화면 쪽 읽기 내리기는 아직 | `sensors/Motion.kt` |
+| B4 일부 | 센서를 ON_START 에 켜고 ON_STOP 에 끈다. ON_STOP 에서 음성 듣기도 멈춘다. 250ms 안내 루프는 `repeatOnLifecycle(STARTED)` 안에서. 알갱이 90ms 루프는 아직 | `ui/CameraScreen.kt`, `sensors/Motion.kt`(start 두 번 막기) |
+| B3 | 용어 카드를 닫을 때 WB 해 보기도 자동(켈빈 null, WB AUTO)으로 돌린다. TermCard 문구 한 줄은 아직 | `ui/CameraScreen.kt` |
+| B11 일부 | 알림이 사라지는 동안 마지막 글을 보여 준다(빈 알약 없음). 같은 글 두 번은 아직 | `ui/CameraScreen.kt` |
+| B13 | '맞춤' 진동은 고쳐 볼 것이 한 번이라도 떴던 뒤에만 | `ui/CameraScreen.kt` |
+| P2 | 확장 모드 밝기 재기를 TextureView 에서 72x96 으로 바로 뜬다. 안 되면 예전처럼 | `camera/CameraController.kt` |
+| B18 | `lensFor` 가 `lastOrNull ?: lenses.first()` | `device/DeviceProfile.kt` |
+| B19 | 시트 모양 `remember(side)` | `ui/Components.kt` |
+| W1, W4, W5, W6, W12(일부), W13 | 문구. 플래시, 타이머 알림도 문장으로. 묶음 이름 '필름과 카메라'(탭 폭 확인 필요), 따뜻하게 %는 아직 | 여러 곳, `tips.json`, `terms.json` |
+| B24, B23 일부 | 고치기 단추를 누르면 바꾼 것을 알림으로. 밝기를 못 바꾸는 모드면 "이 모드에서는 밝기를 바꿀 수 없어요" (HDR, 야간으로 대신 바꾸기는 아직) | `ui/CameraScreen.kt` |
+
 
 ## 7. 폰에서 확인할 것 (지시서 10절에 이어 붙일 것)
 
@@ -417,3 +463,4 @@
 27. 기기 안 한국어 음성 팩을 지운 상태에서 음성 명령, 마이크 단추로 멈춘 뒤 다시 듣지 않는지 (B14)
 28. 글자 크기를 가장 크게 하고 온보딩 2쪽, 색온도 용어 카드가 잘리지 않는지 (U3)
 29. TalkBack 을 켜고 셔터, 설정, 장면 칩을 고를 수 있는지 (U1)
+30. 사진 모드에서 하늘을 보고 '밝기 -0.7' 을 눌러 화면이 어두워지는지, 안 되면 "이 모드에서는 밝기를 바꿀 수 없어요" 알림이 뜨는지 (B23)

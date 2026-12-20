@@ -182,7 +182,11 @@ fun CameraScreen(
         val obs = LifecycleEventObserver { _, e ->
             when (e) {
                 Lifecycle.Event.ON_START -> motion.start()
-                Lifecycle.Event.ON_STOP -> motion.stop()
+                Lifecycle.Event.ON_STOP -> {
+                    motion.stop()
+                    // 화면을 떠나면 듣기도 멈춘다 (안드로이드 11+ 는 뒤에서 마이크를 막는다)
+                    voice.cancel()
+                }
                 else -> Unit
             }
         }
@@ -380,11 +384,26 @@ fun CameraScreen(
         toast = "추천대로 바꿨어요"
     }
 
+    // 고치기 단추: 바꾼 것을 알림으로 알려 준다 (밝기는 숫자 한 칸만 바뀌어 눌렸는지 모르기 쉽다)
     fun onTipAction(a: TipAction) {
         when (a) {
-            is TipAction.Exposure -> controller.setExposureEv(a.ev)
-            is TipAction.Zoom -> controller.setZoom(a.ratio)
-            is TipAction.Mode -> setMode(CaptureMode.of(a.id))
+            is TipAction.Exposure -> {
+                if (controller.exposure.value == null) {
+                    toast = "이 모드에서는 밝기를 바꿀 수 없어요"
+                } else {
+                    controller.setExposureEv(a.ev)
+                    toast = "밝기를 " + (if (a.ev > 0f) "+" else "") + String.format(java.util.Locale.US, "%.1f", a.ev) + "로 맞췄어요"
+                }
+            }
+            is TipAction.Zoom -> {
+                controller.setZoom(a.ratio)
+                toast = zoomLabel(a.ratio) + "로 바꿨어요"
+            }
+            is TipAction.Mode -> {
+                val next = CaptureMode.of(a.id)
+                setMode(next)
+                toast = next.label + " 모드로 바꿨어요"
+            }
         }
     }
 
@@ -508,11 +527,15 @@ fun CameraScreen(
                 rot, bg = iconBg, active = flash != Flash.OFF,
             ) {
                 flash = flash.next()
-                toast = "플래시 " + flash.label
+                toast = when (flash) {
+                    Flash.OFF -> "플래시를 껐어요"
+                    Flash.AUTO -> "플래시 자동이에요"
+                    Flash.ON -> "플래시를 켰어요"
+                }
             }
             IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, bg = iconBg, active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
                 setTimer(TimerSteps.firstOrNull { it > timer } ?: 0)
-                toast = if (timer == 0) "타이머 끔" else "타이머 " + timer + "초"
+                toast = if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요"
             }
             IconBtn(null, rot, bg = iconBg, text = ratio.label) {
                 setRatio(ratio.next())
