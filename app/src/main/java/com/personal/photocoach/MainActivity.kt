@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
+            var glossaryFromSettings by remember { mutableStateOf(false) }
             // 배운 용어가 바뀌면 모음 화면이 다시 그려지게 상태로 들고 있는다
             var learned by remember { mutableStateOf(prefs.learned) }
             val learn: (String) -> Unit = { id ->
@@ -61,16 +62,17 @@ class MainActivity : ComponentActivity() {
                         prefs = prefs,
                         learned = learned,
                         onLearn = learn,
-                        onOpenGlossary = { route = Route.GLOSSARY },
+                        onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
                         onOpenSettings = { route = Route.SETTINGS },
                     )
                     Route.GLOSSARY -> {
-                        BackHandler { route = Route.CAMERA }
+                        val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
+                        BackHandler(onBack = back)
                         GlossaryScreen(
                             content = content,
                             learned = learned,
                             onLearn = learn,
-                            onBack = { route = Route.CAMERA },
+                            onBack = back,
                         )
                     }
                     Route.SETTINGS -> {
@@ -79,10 +81,9 @@ class MainActivity : ComponentActivity() {
                             prefs = prefs,
                             onBack = { route = Route.CAMERA },
                             onDeviceCheck = { route = Route.DEVICE },
-                            onGlossary = { route = Route.GLOSSARY },
+                            onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
                             onReplayOnboarding = {
                                 prefs.onboarded = false
-                                prefs.showCameraHints = true
                                 route = Route.ONBOARDING
                             },
                         )

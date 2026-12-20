@@ -28,6 +28,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,11 +89,11 @@ fun Modifier.rotateLayout(quarter: Int): Modifier = layout { measurable, constra
     }
 }
 
-/** 상자 없이 띄운 아이콘 뒤에 까는 아주 옅은 그림자 (흰 벽 앞에서도 겨우 보일 만큼만) */
+/** 상자 없이 띄운 아이콘 뒤에 까는 부드러운 그림자 */
 fun Modifier.halo(): Modifier = drawBehind {
     val r = size.maxDimension * 0.7f
     drawCircle(
-        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent), center = center, radius = r),
+        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent), center = center, radius = r),
         radius = r,
         center = center,
     )
@@ -102,18 +104,20 @@ fun Modifier.halo(): Modifier = drawBehind {
 fun IconBtn(
     icon: ImageVector?,
     rot: Float,
+    description: String,
     modifier: Modifier = Modifier,
     active: Boolean = false,
     bg: Color = Color.Black.copy(alpha = 0.28f),
     text: String? = null,
     badge: String? = null,
-    size: androidx.compose.ui.unit.Dp = 44.dp,
+    size: androidx.compose.ui.unit.Dp = 48.dp,
     onClick: () -> Unit,
 ) {
     val tint = if (active) Ink.Primary else Ink.Text
     val bare = bg.alpha == 0f
     Box(
         modifier
+            .semantics { contentDescription = description }
             .press(onClick)
             .size(size)
             .then(if (bare) Modifier.halo() else Modifier.clip(CircleShape).background(bg))
@@ -137,14 +141,13 @@ fun IconBtn(
 @Composable
 fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ReadoutItem("ISO", iso?.toString() ?: "-") { onTerm("iso") }
         ReadoutItem("셔터", exposureNs?.let { shutterLabel(it) } ?: "-") { onTerm("shutter") }
         ReadoutItem("밝기", signed(ev)) { onTerm("exposure") }
-        Spacer(Modifier.weight(1f))
         Box(Modifier.press { onTerm("lens") }.padding(vertical = 8.dp)) { Txt(lensName, Type.Meta.floating(), color = Ink.Text) }
     }
 }
@@ -214,9 +217,13 @@ fun FloatChoice(
         LabelStyle.BOTH -> true
         LabelStyle.FEW -> on
     }
+    val choice = modifier.semantics {
+        selected = on
+        if (!showText) contentDescription = label
+    }.press(onClick)
     if (boxed) {
         Row(
-            modifier.press(onClick).clip(CircleShape)
+            choice.clip(CircleShape)
                 .background(if (on) Ink.Primary else Ink.Glass)
                 .padding(horizontal = if (showText) 14.dp else 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -230,14 +237,14 @@ fun FloatChoice(
     }
     val color = if (on) Ink.Text else Ink.TextIdle
     Column(
-        modifier.press(onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        choice.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (icon != null) {
             Box(
-                Modifier.size(36.dp).clip(CircleShape).background(if (on) Color.White.copy(alpha = 0.16f) else Color.Transparent),
+                Modifier.size(36.dp).halo().clip(CircleShape).background(if (on) Ink.Primary else Color.Transparent),
                 contentAlignment = Alignment.Center,
-            ) { Icon(icon, tint = color, size = 22.dp) }
+            ) { Icon(icon, tint = if (on) Ink.OnPrimary else color, size = 22.dp) }
         }
         if (showText) {
             if (icon != null) Spacer(Modifier.height(2.dp))
@@ -344,6 +351,9 @@ fun Guides(
                 drawLine(Color.White.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
             }
             rotate(tiltDeg - holdDeg, c) {
+                for (sign in listOf(-1f, 1f)) {
+                    drawLine(Ink.GuideShadow, Offset(c.x + sign * half, c.y), Offset(c.x + sign * half * 0.3f, c.y), 4.dp.toPx())
+                }
                 drawLine(color, Offset(c.x - half, c.y), Offset(c.x - half * 0.3f, c.y), 2.dp.toPx())
                 drawLine(color, Offset(c.x + half * 0.3f, c.y), Offset(c.x + half, c.y), 2.dp.toPx())
             }
@@ -404,42 +414,36 @@ fun TipCard(
                 Spacer(Modifier.size(8.dp))
                 PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 36.dp) { onAction(a) }
             }
-            Box(Modifier.press(onSnooze).size(40.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.semantics { contentDescription = "이 안내 1분간 숨기기" }.press(onSnooze).size(48.dp), contentAlignment = Alignment.Center) {
                 Icon(Ic.Close, tint = Ink.TextSoft, size = 18.dp)
             }
         }
         return
     }
-    Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(Modifier.padding(top = 8.dp).size(8.dp).clip(CircleShape).background(Ink.Warn))
-            Spacer(Modifier.size(10.dp))
-            Txt(tip.text, Type.Body, modifier = Modifier.weight(1f))
-        }
-        if (tip.why.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Txt(tip.why, Type.Meta, modifier = Modifier.padding(start = 18.dp))
-        }
-        Spacer(Modifier.height(10.dp))
+    var expanded by remember(tip.id) { mutableStateOf(false) }
+    Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape)
+        .padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Txt(tip.text, Type.Label, Modifier.weight(1f))
+            Box(Modifier.semantics { contentDescription = "이 안내 1분간 숨기기" }
+                .press(onSnooze).size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp)
+            }
+        }
+        if (expanded) Txt(tip.why, Type.Soft, Modifier.padding(end = 12.dp, bottom = 8.dp), color = Ink.Text)
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically) {
             if (term != null) {
-                Row(
-                    Modifier.weight(1f, fill = false).press { onTerm(term) }.clip(CircleShape)
-                        .border(1.dp, if (isNewTerm) Ink.Primary else Ink.GlassLine, CircleShape)
-                        .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Ic.Info, tint = if (isNewTerm) Ink.Primary else Ink.TextSoft, size = 16.dp)
-                    Spacer(Modifier.size(4.dp))
-                    Txt(if (isNewTerm) term.name + " 새 용어" else term.name, Type.Meta, color = Ink.Text, maxLines = 1)
+                Row(Modifier.press { onTerm(term) }.padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Ic.Info, tint = if (isNewTerm) Ink.Primary else Ink.TextSoft, size = 20.dp)
+                    HGap(4.dp)
+                    Txt(term.name, Type.Meta, color = Ink.Text)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            LinkButton("괜찮아요", color = Ink.TextSoft, onClick = onSnooze)
-            val a = tip.action
-            if (a != null) {
-                Spacer(Modifier.size(4.dp))
-                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 40.dp) { onAction(a) }
+            if (tip.why.isNotBlank()) LinkButton(if (expanded) "접기" else "왜요?") { expanded = !expanded }
+            tip.action?.let { action ->
+                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 40.dp) { onAction(action) }
             }
         }
     }
@@ -518,11 +522,20 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f,
         label = "ring",
     )
     Box(
-        Modifier.press(onClick).size(76.dp).clip(CircleShape).border(4.dp, ring, CircleShape).padding(8.dp)
+        Modifier.semantics {
+            contentDescription = when {
+                busy -> "사진 저장 중"
+                countdown > 0 -> "타이머 취소"
+                else -> "사진 찍기"
+            }
+            if (busy) disabled()
+        }.press(onClick).size(76.dp).clip(CircleShape).border(4.dp, ring, CircleShape).padding(8.dp)
             .clip(CircleShape).background(Color.White),
         contentAlignment = Alignment.Center,
     ) {
-        if (countdown > 0) {
+        if (busy) {
+            Icon(Ic.PhotoCamera, tint = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot })
+        } else if (countdown > 0) {
             Txt(countdown.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot })
         }
     }
@@ -605,7 +618,7 @@ fun ZoomBar(
                     val label = if (!exact && z == nearest) zoomLabel(round1(zoom)) else zoomLabel(z).removeSuffix("배")
                     val on = exact || z == nearest && abs(z - zoom) >= 0.05f
                     Box(
-                        Modifier.press { onZoom(z) }.size(if (on) 44.dp else 36.dp).clip(CircleShape)
+                        Modifier.semantics { selected = on; contentDescription = zoomLabel(z) }.press { onZoom(z) }.size(if (on) 44.dp else 40.dp).clip(CircleShape)
                             .background(
                                 when {
                                     on -> Color.Black.copy(alpha = 0.32f)
@@ -686,32 +699,15 @@ fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier
     }
 }
 
-/** 첫 실행 말풍선. 아무 데나 누르면 다음 */
+/** 피사체 한가운데를 가리지 않고 기존 안내 한 칸을 쓴다. */
 @Composable
-fun CameraHints(step: Int, onNext: () -> Unit) {
-    val texts = listOf(
-        "위에서 장면을 골라요. 풍경, 인물, 전신, 음식, 여행, 오브제마다 알려 주는 것이 달라요.",
-        "안내는 아래에 하나씩 떠요. 따라 하다가 네 모서리가 초록이 되면 찍으세요. (i)를 누르면 용어 뜻이 나와요.",
-        "셔터 위에서 야간, 인물, HDR 같은 모드를 골라요. 갤럭시 기본 카메라의 처리를 빌려 써요.",
-        "왼쪽 아래 색감 단추로 옛 은판 사진부터 영화 색까지 입혀요. 오른쪽 마이크를 누르고 \"1970년대\" 처럼 말해도 바뀌어요.",
-    )
-    val i = step.coerceIn(0, texts.size - 1)
-    Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
-            .pointerInput(step) { detectTapGestures { onNext() } }
-            .safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            Modifier.padding(horizontal = 16.dp)
-                .clip(remember { SquircleShape(Radii.Field, Radii.SMOOTHING) })
-                .background(Ink.Primary).padding(16.dp),
-        ) {
-            Txt(texts[i], Type.Body, color = Ink.OnPrimary)
-            Spacer(Modifier.height(8.dp))
-            Txt("눌러서 다음 (" + (i + 1) + "/" + texts.size + ")", Type.Meta, color = Ink.OnPrimary.copy(alpha = 0.7f))
-        }
+fun StatusBar(text: String, haze: HazeState?, label: String? = null, action: () -> Unit = {}) {
+    val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape)
+        .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Txt(text, Type.Label, Modifier.weight(1f).padding(vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite })
+        if (label != null) LinkButton(label, onClick = action)
     }
 }
-
-const val CAMERA_HINT_COUNT = 4

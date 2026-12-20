@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
@@ -38,7 +40,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LinkButton("카메라로", onClick = onBack)
+                LinkButton("뒤로", onClick = onBack)
             }
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Txt("용어 모음", Type.Display)
@@ -54,15 +56,15 @@ fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> 
                             .fillMaxWidth()
                             .press { open = t }
                             .padding(horizontal = 24.dp, vertical = 14.dp)
-                            .dim(!got),
+                            .semantics { stateDescription = if (got) "읽음" else "새 용어" },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Line))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Primary))
                         HGap(14.dp)
                         Column(Modifier.weight(1f)) {
                             Txt(t.title, Type.Title)
                             VGap(2.dp)
-                            Txt(if (got) t.plain.ifBlank { t.oneLine } else "아직 안 봤어요", Type.Soft, maxLines = 1)
+                            Txt(t.plain.ifBlank { t.oneLine }, Type.Soft, maxLines = 1)
                         }
                     }
                     Hairline(Modifier.padding(horizontal = 24.dp))

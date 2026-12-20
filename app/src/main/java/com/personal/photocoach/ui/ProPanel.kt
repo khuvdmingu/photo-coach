@@ -39,7 +39,7 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
-private enum class ProTab(val label: String, val termId: String) {
+enum class ProTab(val label: String, val termId: String) {
     ISO("ISO", "iso"),
     SHUTTER("셔터", "shutter"),
     FOCUS("초점", "focus"),
@@ -66,8 +66,7 @@ class ProValues(
  * [boxed] 면 유리 상자 안에(틀 있는 화면), 아니면 상자 없이 카메라 화면 위에 바로 띄운다.
  */
 @Composable
-fun ProPanel(c: CameraController, v: ProValues, haze: HazeState?, boxed: Boolean, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
-    var tab by remember { mutableStateOf(ProTab.ISO) }
+fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, boxed: Boolean, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     val ft: (TextStyle) -> TextStyle = { if (boxed) it else it.floating() }
     Column(
@@ -79,7 +78,7 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState?, boxed: Boolean
             horizontalArrangement = Arrangement.spacedBy(if (boxed) 6.dp else 0.dp),
         ) {
             for (t in ProTab.entries) {
-                if (boxed) Chip(t.label + " " + valueOf(t, v), t == tab) { tab = t } else ProTabItem(t.label, valueOf(t, v), t == tab) { tab = t }
+                if (boxed) Chip(t.label + " " + valueOf(t, v), t == tab) { onTab(t) } else ProTabItem(t.label, valueOf(t, v), t == tab) { onTab(t) }
             }
         }
         Spacer(Modifier.size(8.dp))

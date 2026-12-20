@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -60,6 +62,10 @@ fun Modifier.press(onClick: () -> Unit): Modifier {
     val scope = rememberCoroutineScope()
     val click by rememberUpdatedState(onClick)
     return this
+        .semantics(mergeDescendants = true) {
+            role = Role.Button
+            this.onClick { click(); true }
+        }
         .graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value
@@ -150,6 +156,7 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
         modifier
             .press(onClick)
             .clip(CircleShape)
+            .semantics { this.selected = selected }
             .background(if (selected) Ink.Primary else Ink.Glass)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -165,6 +172,8 @@ fun InfoDot(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier
             .press(onClick)
+            .semantics { contentDescription = "용어 설명 열기" }
+            .padding(8.dp)
             .size(24.dp)
             .clip(CircleShape)
             .border(1.5.dp, Ink.TextSoft, CircleShape),
@@ -220,10 +229,12 @@ fun BoxScope.Sheet(
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .statusBarsPadding()
                     .glass(haze, shape, solid = haze == null)
                     // 시트 안 빈 곳을 눌러도 닫히지 않게 누름을 삼킨다
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                     .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
                 content = content,
             )

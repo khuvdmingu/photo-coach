@@ -21,7 +21,7 @@ object Ink {
 
     val Text = Color(0xFFECEEF2)
     val TextSoft = Color(0xFF9AA1AD)
-    val TextFaint = Color(0xFF687080)
+    val TextFaint = Color(0xFF9098A7)
 
     /** 화면에서 가장 중요한 단추 하나, 고른 칩 */
     val Primary = Color(0xFF8C9EFF)
@@ -43,15 +43,16 @@ object Ink {
     val GlassSolid = Color(0xFF0F1115).copy(alpha = 0.9f)
 
     /** 상자 없는 단추: 고르지 않은 것은 조금 흐리게 */
-    val TextIdle = Color(0xFFECEEF2).copy(alpha = 0.72f)
+    val TextIdle = Color(0xFFECEEF2).copy(alpha = 0.9f)
     val GlassLine = Color.White.copy(alpha = 0.08f)
 
     /** 3분할 격자 */
+    val GuideShadow = Color.Black.copy(alpha = 0.45f)
     val Grid = Color.White.copy(alpha = 0.28f)
 }
 
 /** 카메라 화면 위에 상자 없이 띄우는 글자. 밝은 장면에서도 읽히게 그림자를 깐다 */
-val FloatShadow = Shadow(color = Color.Black.copy(alpha = 0.3f), offset = Offset(0f, 0.5f), blurRadius = 3f)
+val FloatShadow = Shadow(color = Color.Black.copy(alpha = 0.8f), offset = Offset(0f, 1f), blurRadius = 5f)
 
 fun TextStyle.floating(): TextStyle = copy(shadow = FloatShadow)
 

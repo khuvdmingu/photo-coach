@@ -18,11 +18,6 @@ class Prefs(context: Context) {
         get() = Scene.of(sp.getString("scene", null))
         set(v) = str("scene", v.id)
 
-    /** 카메라 첫 화면 말풍선 안내를 아직 안 봤나 */
-    var showCameraHints: Boolean
-        get() = sp.getBoolean("camera_hints", true)
-        set(v) = bool("camera_hints", v)
-
     /** 한 번이라도 카드를 본 용어 (배운 용어 모음) */
     val learned: Set<String>
         get() = sp.getStringSet("learned", emptySet())?.toSet() ?: emptySet()

@@ -49,13 +49,13 @@ object Signals {
 
         if (s != null) {
             // 하늘이 하얗게 날아감 (위 1/3)
-            if (s.topClip > 0.06f && s.topMean > 0.8f && i.ev > -1.4f) out += "sky_clipped"
+            if (s.topClip > 0.06f && s.topMean > 0.8f && i.ev > -0.5f) out += "sky_clipped"
             // 전체에서 날아간 곳이 많음
-            if (s.clipHigh > 0.08f && i.ev > -1.4f) out += "highlights_clipped"
+            if (s.clipHigh > 0.08f && i.ev > -0.5f) out += "highlights_clipped"
             // 역광: 가장자리는 밝고 가운데는 어두움
-            if (s.edgeMean - s.centerMean > 0.28f && s.centerMean < 0.38f && i.ev < 1.4f) out += "backlit"
+            if (s.edgeMean - s.centerMean > 0.28f && s.centerMean < 0.38f && i.ev < (if (i.scene == Scene.PEOPLE || i.scene == Scene.TRAVEL || i.scene == Scene.FULLBODY) 0.85f else 0.5f)) out += "backlit"
             // 전체가 너무 어두운데 ISO 는 아직 낮음 (밝기만 올리면 되는 경우)
-            if (s.mean < 0.2f && (iso == null || iso < 800) && i.ev < 1.4f) out += "too_dark"
+            if (s.mean < 0.2f && (iso == null || iso < 800) && i.ev < 0.5f) out += "too_dark"
         }
 
         // 어두움: 야간 모드가 아니면 야간 모드를 권한다
@@ -82,7 +82,7 @@ object Signals {
         // 사람을 초광각으로 가까이
         if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"
         // 사람인데 1배: 배경 흐림 팁
-        if (i.scene == Scene.PEOPLE && i.zoom in 0.95f..1.5f) out += "people_bokeh"
+        if (i.scene == Scene.PEOPLE && i.mode != "portrait" && i.zoom in 0.95f..1.5f) out += "people_bokeh"
 
         // 음식: 위에서 찍으려다 덜 눕힘 / 다 눕힘
         if (i.scene == Scene.FOOD) {
@@ -97,7 +97,7 @@ object Signals {
             if (i.zoom in 0.95f..1.5f && upright) out += "obj_one_x"
             if (m.fromFlatDeg in 6f..25f) out += "obj_almost_top"
             if (m.fromFlatDeg < 6f) out += "obj_top_ok"
-            if (s != null && s.clipHigh in 0.015f..0.08f && i.ev > -1.4f) out += "obj_glare"
+            if (s != null && s.clipHigh in 0.015f..0.08f && i.ev > -0.15f) out += "obj_glare"
         }
 
         // 장면별 '알아 두면 좋은 것' (늘 켜져 있고 우선순위가 낮다)

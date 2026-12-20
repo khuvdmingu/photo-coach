@@ -1,7 +1,7 @@
 package com.personal.photocoach.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -88,6 +89,12 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
         Txt(term.whenToUse, Type.Soft)
     }
 
+    if (term.id == "horizon") {
+        VGap(16.dp)
+        Txt("막대를 움직여 수평을 맞춰 보세요.", Type.Label)
+        VGap(12.dp)
+        HorizonLesson()
+    }
     if (controls != null && term.tryKind != TryKind.NONE) {
         VGap(20.dp)
         Hairline()
@@ -205,12 +212,16 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(48.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                setProgress { set(it.coerceIn(0f, 1f)); true }
+            }
             .pointerInput(Unit) {
                 detectTapGestures { o -> set((o.x / size.width).coerceIn(0f, 1f)) }
             }
             .pointerInput(Unit) {
-                detectDragGestures { change, _ -> set((change.position.x / size.width).coerceIn(0f, 1f)) }
+                detectHorizontalDragGestures { change, _ -> set((change.position.x / size.width).coerceIn(0f, 1f)) }
             },
         contentAlignment = Alignment.CenterStart,
     ) {

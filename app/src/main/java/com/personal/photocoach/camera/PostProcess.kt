@@ -93,32 +93,34 @@ object PostProcess {
         // 5) 색 입히기 (GPU)
         val out = if (params.isIdentity) bmp else LookShader.render(bmp, params).also { bmp.recycle() }
 
-        // 6) 저장할 곳: 같은 자리에 덮어쓰거나 새 자리
-        val target = if (keepOriginal) {
+        // 완성본을 공개할 때까지 원본은 그대로 둔다. 실패 시 미완성 항목만 정리한다.
+        var pending: Uri? = null
+        try {
             val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, "PhotoCoach_" + System.currentTimeMillis() + "_" + label)
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "PhotoCoach_" + System.currentTimeMillis() + "_" + label + ".jpg")
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-        } else {
-            uri
-        }
-        cr.openOutputStream(target, "wt")?.use { out.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-        out.recycle()
-
-        // 7) EXIF 옮겨 적기 (방향은 이미 바로 세웠으니 '그대로')
-        try {
+            val target = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+            pending = target
+            val written = cr.openOutputStream(target, "w")?.use { out.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            if (written != true) return null
             cr.openFileDescriptor(target, "rw")?.use { pfd ->
                 val exif = ExifInterface(pfd.fileDescriptor)
                 for ((k, v) in tags) exif.setAttribute(k, v)
                 exif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
                 exif.setAttribute(ExifInterface.TAG_SOFTWARE, "PhotoCoach $label")
                 exif.saveAttributes()
-            }
-        } catch (_: Exception) {
-            // EXIF 를 못 적어도 사진은 남는다
+            } ?: return null
+            val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            if (cr.update(target, publish, null, null) != 1) return null
+            pending = null
+            if (!keepOriginal) runCatching { cr.delete(uri, null, null) }
+            return target
+        } finally {
+            out.recycle()
+            pending?.let { runCatching { cr.delete(it, null, null) } }
         }
-        return target
     }
 }

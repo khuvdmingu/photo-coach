@@ -1,6 +1,11 @@
 package com.personal.photocoach.ui
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.derivedStateOf
 import android.content.pm.PackageManager
 import android.view.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -106,6 +111,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private class Notice(val text: String, val label: String? = null, val action: (() -> Unit)? = null)
+
 /** 핀치 배율: 손가락을 떼고 잠깐 지나면 지금 배율에서 다시 시작 */
 private class Pinch {
     var target = 1f
@@ -138,6 +145,19 @@ fun CameraScreen(
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
+    val owner = LocalLifecycleOwner.current
+    fun appSettings() {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+    }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
 
     if (!granted) {
@@ -146,16 +166,17 @@ fun CameraScreen(
             VGap(16.dp)
             Txt("카메라를 허용해 주세요", Type.Display)
             VGap(12.dp)
-            Txt("화면에 비친 장면을 보고 안내해요. 사진은 폰 밖으로 나가지 않아요.", Type.Body, color = Ink.TextSoft)
+            Txt("촬영하려면 카메라 권한이 필요해요. 허용 창이 뜨지 않으면 앱 설정의 권한에서 카메라를 켜 주세요.", Type.Body, color = Ink.TextSoft)
             VGap(24.dp)
             PillButton("카메라 허용하기", Modifier.fillMaxWidth(), tone = Tone.PRIMARY) {
                 ask.launch(Manifest.permission.CAMERA)
             }
+            VGap(8.dp)
+            LinkButton("앱 설정 열기") { appSettings() }
         }
         return
     }
 
-    val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val controller = remember { CameraController(context) }
     val motion = remember { Motion(context) }
@@ -177,12 +198,23 @@ fun CameraScreen(
     val raw = remember { prefs.raw }
     val keepOriginal = remember { prefs.keepOriginal }
 
+    var countdown by remember { mutableIntStateOf(0) }
+    var timerJob by remember { mutableStateOf<Job?>(null) }
+    var voiceJob by remember { mutableStateOf<Job?>(null) }
+    fun cancelTimer() {
+        voiceJob?.cancel()
+        timerJob?.cancel()
+        countdown = 0
+    }
+    BackHandler(countdown > 0) { cancelTimer() }
+
     // 센서는 화면이 보일 때만 (홈으로 나가면 끈다: 50Hz 로 계속 돌면 배터리를 먹는다)
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
             when (e) {
                 Lifecycle.Event.ON_START -> motion.start()
                 Lifecycle.Event.ON_STOP -> {
+                    cancelTimer()
                     motion.stop()
                     // 화면을 떠나면 듣기도 멈춘다 (안드로이드 11+ 는 뒤에서 마이크를 막는다)
                     voice.cancel()
@@ -215,7 +247,8 @@ fun CameraScreen(
     val bound by controller.bound.collectAsState()
     val busy by controller.busy.collectAsState()
     val voiceState by voice.state.collectAsState()
-    val m by motion.state.collectAsState()
+    val motionState = motion.state.collectAsState()
+    val hold by remember { derivedStateOf { motionState.value.holdDeg } }
 
     var scene by remember { mutableStateOf(prefs.scene) }
     var mode by remember { mutableStateOf(CaptureMode.of(prefs.mode)) }
@@ -232,10 +265,9 @@ fun CameraScreen(
     var showLooks by remember { mutableStateOf(false) }
     // 색감 목록 썸네일: 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
-    var toast by remember { mutableStateOf<String?>(null) }
-    var hintStep by remember { mutableIntStateOf(if (prefs.showCameraHints) 0 else -1) }
-    var countdown by remember { mutableIntStateOf(0) }
-    var timerJob by remember { mutableStateOf<Job?>(null) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    fun notifyUser(text: String) { notice = Notice(text) }
+    var proTab by remember { mutableStateOf(ProTab.ISO) }
     var focusAt by remember { mutableStateOf<Offset?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var voiceAsk by remember { mutableIntStateOf(0) }
@@ -248,12 +280,12 @@ fun CameraScreen(
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
     val params = LookParams(look, amount, warmth, texture)
-    val landscape = m.holdDeg == 90 || m.holdDeg == 270
+    val landscape = hold == 90 || hold == 270
 
     // ---- 아이콘 돌리기: 가까운 쪽으로 돈다 (거꾸로 든 건 세로로 본다) ----
     var rotTarget by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(m.holdDeg) {
-        val want = when (m.holdDeg) {
+    LaunchedEffect(hold) {
+        val want = when (hold) {
             90 -> -90f
             270 -> 90f
             else -> 0f
@@ -264,7 +296,7 @@ fun CameraScreen(
         rotTarget += d
     }
     val rot by animateFloatAsState(rotTarget, label = "rot")
-    val quarter = when (m.holdDeg) {
+    val quarter = when (hold) {
         90 -> 3
         270 -> 1
         else -> 0
@@ -282,26 +314,28 @@ fun CameraScreen(
     LaunchedEffect(bound) {
         val b = bound
         if (b.ready && b.mode.ext != ExtensionMode.NONE && b.mode != CaptureMode.PHOTO && !b.usingExtension) {
-            toast = "이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요"
+            notifyUser("이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요")
         }
     }
 
     // ---- 안내 고르기: 1초에 4번 ----
-    val inputsNow by rememberUpdatedState(Inputs(stats, info, m, scene, zoom, ev, mode.id))
+    val inputsNow by rememberUpdatedState {
+        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id)
+    }
     val sceneNow by rememberUpdatedState(scene)
     LaunchedEffect(owner) {
         // 화면이 보일 때만 돈다 (delay 루프는 백그라운드에서도 돌기 때문)
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 delay(250)
-                pick = coach.update(Signals.active(inputsNow), sceneNow)
+                pick = coach.update(Signals.active(inputsNow()), sceneNow)
             }
         }
     }
 
     // 폰을 가로로 들면 사진도 가로로 저장
-    LaunchedEffect(m.holdDeg) {
-        val r = when (m.holdDeg) {
+    LaunchedEffect(hold) {
+        val r = when (hold) {
             90 -> Surface.ROTATION_270
             180 -> Surface.ROTATION_180
             270 -> Surface.ROTATION_90
@@ -310,17 +344,16 @@ fun CameraScreen(
         controller.setTargetRotation(r)
     }
 
-    val good = pick.warning == null && stats != null
+    val good = pick.warning == null && stats != null && bound.ready
     // '맞춤' 진동은 고쳐 볼 것이 있다가 사라질 때만 (카메라를 열자마자 울리지 않게)
     var goodArmed by remember { mutableStateOf(false) }
     LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
-    LaunchedEffect(good) { if (good && coachOn && goodArmed) shutterFx.good(feedback) }
+    LaunchedEffect(good) { if (good && coachOn && goodArmed) { goodArmed = false; shutterFx.good(feedback) } }
 
-    LaunchedEffect(toast) {
-        if (toast != null) {
-            delay(2200)
-            toast = null
-        }
+    LaunchedEffect(notice) {
+        val current = notice ?: return@LaunchedEffect
+        delay(if (current.action == null) 2400L else 5500L)
+        if (notice === current) notice = null
     }
     LaunchedEffect(focusAt) {
         if (focusAt != null) {
@@ -333,21 +366,25 @@ fun CameraScreen(
     LaunchedEffect(look?.id, amount, texture) {
         val moving = (look?.grain ?: 0f) > 0f || (look?.scratch ?: 0f) > 0f
         if (moving && amount > 0f && texture > 0f) {
-            while (true) {
-                delay(90)
-                seed = (seed + 7.31f) % 997f
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(90)
+                    seed = (seed + 7.31f) % 997f
+                }
             }
         }
     }
 
     // ---- 바꾸기 ----
     fun setScene(s: Scene) {
+        notice = null
         scene = s
         prefs.scene = s
     }
 
     fun setMode(next: CaptureMode) {
         if (mode == CaptureMode.PRO && next != CaptureMode.PRO) controller.resetPro()
+        notice = null
         mode = next
         prefs.mode = next.id
     }
@@ -369,8 +406,7 @@ fun CameraScreen(
             amount = 1f
             prefs.lookAmount = 1f
         }
-        // 정사각형 필름은 비율이 곧 그 시대 느낌이라 같이 바꾼다
-        if (l?.ratio == "1:1") setRatio(Ratio.R1_1)
+        // 비율은 사용자가 추천 설정을 명시적으로 적용할 때만 바꾼다.
     }
 
     fun applySetup(l: Look) {
@@ -381,33 +417,60 @@ fun CameraScreen(
             "3:4" -> setRatio(Ratio.R3_4)
             "9:16" -> setRatio(Ratio.R9_16)
         }
-        toast = "추천대로 바꿨어요"
+        notifyUser("추천대로 바꿨어요")
     }
 
-    // 고치기 단추: 바꾼 것을 알림으로 알려 준다 (밝기는 숫자 한 칸만 바뀌어 눌렸는지 모르기 쉽다)
+    // 조정 전 값을 기억해서 결과를 비교하고 한 번에 되돌릴 수 있게 한다.
     fun onTipAction(a: TipAction) {
         when (a) {
             is TipAction.Exposure -> {
-                if (controller.exposure.value == null) {
-                    toast = "이 모드에서는 밝기를 바꿀 수 없어요"
-                } else {
-                    controller.setExposureEv(a.ev)
-                    toast = "밝기를 " + (if (a.ev > 0f) "+" else "") + String.format(java.util.Locale.US, "%.1f", a.ev) + "로 맞췄어요"
+                val range = controller.exposure.value
+                if (range == null || controller.manualOn.value) {
+                    notifyUser("지금은 밝기를 자동으로 조절할 수 없어요")
+                    return
+                }
+                val before = controller.exposureIndex.value
+                val after = range.indexFor(a.ev)
+                controller.setExposureIndex(after)
+                notice = Notice("밝기 " + signed(range.evOf(before)) + " → " + signed(range.evOf(after)), "되돌리기") {
+                    if (controller.exposureIndex.value == after) controller.setExposureIndex(before)
                 }
             }
             is TipAction.Zoom -> {
-                controller.setZoom(a.ratio)
-                toast = zoomLabel(a.ratio) + "로 바꿨어요"
+                val before = controller.zoom.value
+                val after = a.ratio.coerceIn(controller.zoomRange.value)
+                controller.setZoom(after)
+                notice = Notice(zoomLabel(before) + " → " + zoomLabel(after), "되돌리기") {
+                    if (kotlin.math.abs(controller.zoom.value - after) < 0.05f) controller.setZoom(before)
+                }
             }
             is TipAction.Mode -> {
                 val next = CaptureMode.of(a.id)
                 setMode(next)
-                toast = next.label + " 모드로 바꿨어요"
+                notifyUser(next.label + " 모드로 바꿨어요")
             }
         }
     }
 
+    // 지원하지 않거나 이미 적용한 값은 다시 권하지 않는다.
+    fun available(tip: com.personal.photocoach.data.Tip): com.personal.photocoach.data.Tip {
+        val action = tip.action
+        val enabled = when (action) {
+            is TipAction.Exposure -> !manualOn && exposure?.let { it.indexFor(action.ev) != evIndex } == true
+            is TipAction.Zoom -> action.ratio in zoomRange && kotlin.math.abs(zoom - action.ratio) >= 0.05f
+            is TipAction.Mode -> action.id != mode.id
+            null -> true
+        }
+        return if (enabled) tip else tip.copy(action = null)
+    }
+
     fun takeNow() {
+        if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || controller.busy.value) return
+        if (!controller.bound.value.ready) {
+            notifyUser("카메라를 준비하고 있어요")
+            return
+        }
+        notice = null
         shutterFx.shot(feedback, soundLevel)
         val l = look
         val p = LookParams(l, amount, warmth, texture)
@@ -416,12 +479,21 @@ fun CameraScreen(
             cinema = l?.cinemaRatio?.takeIf { amount > 0f },
             keepOriginal = keepOriginal,
             label = l?.id ?: "",
-            onSaved = { toast = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요" },
-            onFail = { msg -> toast = msg },
+            onSaved = { uri ->
+                val text = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요"
+                notice = if (uri == null) Notice(text) else Notice(text, "사진 보기") {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "image/jpeg")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
+                }
+            },
+            onFail = { msg -> notifyUser(msg) },
         )
     }
 
     fun shoot() {
+        if (controller.busy.value) return
         val running = timerJob
         if (running != null && running.isActive) {
             running.cancel()
@@ -446,7 +518,7 @@ fun CameraScreen(
     fun runVoice(candidates: List<String>) {
         val cmds = candidates.asSequence().map { parser.parse(it) }.firstOrNull { it.isNotEmpty() }
         if (cmds == null) {
-            toast = "아직 모르는 말이에요: \"" + candidates.first() + "\""
+            notifyUser("아직 모르는 말이에요: \"" + candidates.first() + "\"")
             return
         }
         for (c in cmds) {
@@ -459,7 +531,7 @@ fun CameraScreen(
                 is VoiceCmd.Mode -> setMode(c.mode)
                 is VoiceCmd.Zoom -> controller.setZoom(c.ratio)
                 is VoiceCmd.Warm -> warmth = (warmth + 0.35f * c.dir).coerceIn(-1f, 1f)
-                is VoiceCmd.Bright -> controller.setExposureEv(ev + 0.7f * c.dir)
+                is VoiceCmd.Bright -> controller.setExposureEv((controller.exposure.value?.evOf(controller.exposureIndex.value) ?: 0f) + 0.7f * c.dir)
                 is VoiceCmd.Timer -> setTimer(c.seconds)
                 is VoiceCmd.SetFlash -> flash = c.flash
                 is VoiceCmd.SetRatio -> setRatio(c.ratio)
@@ -467,9 +539,10 @@ fun CameraScreen(
                 VoiceCmd.Shoot -> Unit
             }
         }
-        toast = parser.describe(cmds)
+        notifyUser(parser.describe(cmds))
         if (cmds.any { it is VoiceCmd.Shoot }) {
-            scope.launch {
+            voiceJob?.cancel()
+            voiceJob = scope.launch {
                 delay(700)
                 shoot()
             }
@@ -477,7 +550,7 @@ fun CameraScreen(
     }
 
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) voiceAsk += 1 else toast = "마이크를 허용하면 말로 바꿀 수 있어요"
+        if (ok) voiceAsk += 1 else notice = Notice("음성 명령에는 마이크 권한이 필요해요", "앱 설정") { appSettings() }
     }
     LaunchedEffect(voiceAsk) {
         if (voiceAsk > 0) voice.start { runVoice(it) }
@@ -517,31 +590,31 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBtn(Ic.Settings, rot, bg = iconBg, onClick = onOpenSettings)
+            IconBtn(Ic.Settings, rot, "설정", bg = iconBg, onClick = onOpenSettings)
             IconBtn(
                 when (flash) {
                     Flash.OFF -> Ic.FlashOff
                     Flash.AUTO -> Ic.FlashAuto
                     Flash.ON -> Ic.FlashOn
                 },
-                rot, bg = iconBg, active = flash != Flash.OFF,
+                rot, "플래시 " + flash.label, bg = iconBg, active = flash != Flash.OFF,
             ) {
                 flash = flash.next()
-                toast = when (flash) {
+                notifyUser(when (flash) {
                     Flash.OFF -> "플래시를 껐어요"
                     Flash.AUTO -> "플래시 자동이에요"
                     Flash.ON -> "플래시를 켰어요"
-                }
+                })
             }
-            IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, bg = iconBg, active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
+            IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, if (timer == 0) "타이머 꺼짐" else "타이머 ${timer}초", bg = iconBg, active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
                 setTimer(TimerSteps.firstOrNull { it > timer } ?: 0)
-                toast = if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요"
+                notifyUser(if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요")
             }
-            IconBtn(null, rot, bg = iconBg, text = ratio.label) {
+            IconBtn(null, rot, "사진 비율 " + ratio.label, bg = iconBg, text = ratio.label) {
                 setRatio(ratio.next())
-                toast = "비율 " + ratio.label
+                notifyUser("비율 " + ratio.label)
             }
-            IconBtn(Ic.MenuBook, rot, bg = iconBg, badge = learned.size.toString(), onClick = onOpenGlossary)
+            IconBtn(Ic.MenuBook, rot, "용어 모음", bg = iconBg, badge = learned.size.toString(), onClick = onOpenGlossary)
         }
     }
 
@@ -559,25 +632,25 @@ fun CameraScreen(
     val tipArea: @Composable (Modifier) -> Unit = { mod ->
         Column(mod) {
             val w = pick.warning
-            AnimatedVisibility(visible = coachOn && w != null && voiceState == VoiceState.Idle, enter = fadeIn(), exit = fadeOut()) {
-                if (w != null) {
-                    TipCard(
-                        tip = w,
-                        term = content.term(w.term),
-                        isNewTerm = w.term != null && w.term !in learned,
-                        haze = hz,
-                        compact = landscape,
-                        onAction = ::onTipAction,
-                        onTerm = { openTerm = it },
-                        onSnooze = { coach.snooze(w.id) },
-                    )
+            val message = notice
+            when {
+                bound.failed -> StatusBar("카메라를 열지 못했어요", hz, "다시 시도") {
+                    previewView?.let { controller.bind(owner, it, cfg) }
                 }
-            }
-            AnimatedVisibility(visible = coachOn && good && voiceState == VoiceState.Idle, enter = fadeIn(), exit = fadeOut()) {
-                GoodBadge(idle = pick.idle, haze = hz, compact = landscape, onTerm = ::openTermById, onAction = ::onTipAction)
-            }
-            AnimatedVisibility(visible = voiceState != VoiceState.Idle, enter = fadeIn(), exit = fadeOut()) {
-                VoiceCard(voiceState, hz) { voice.stop() }
+                busy -> StatusBar("사진을 저장하고 있어요", hz)
+                countdown > 0 -> StatusBar("${countdown}초 후 촬영", hz, "취소") { cancelTimer() }
+                voiceState != VoiceState.Idle -> VoiceCard(voiceState, hz) { voice.cancel() }
+                message != null -> StatusBar(message.text, hz, message.label) {
+                    notice = null
+                    message.action?.invoke()
+                }
+                coachOn && w != null -> TipCard(
+                    tip = available(w), term = content.term(w.term),
+                    isNewTerm = w.term != null && w.term !in learned, haze = hz, compact = landscape,
+                    onAction = ::onTipAction, onTerm = { openTerm = it }, onSnooze = { coach.snooze(w.id) },
+                )
+                coachOn && good -> GoodBadge(idle = pick.idle?.let { available(it) }, haze = hz,
+                    compact = landscape, onTerm = ::openTermById, onAction = ::onTipAction)
             }
         }
     }
@@ -590,6 +663,8 @@ fun CameraScreen(
         AnimatedVisibility(visible = mode == CaptureMode.PRO, enter = fadeIn(), exit = fadeOut()) {
             ProPanel(
                 c = controller,
+                tab = proTab,
+                onTab = { proTab = it },
                 v = ProValues(info, manual, manualOn, exposure, evIndex, wb, kelvin, focus, pro),
                 haze = hz,
                 boxed = boxed,
@@ -609,7 +684,7 @@ fun CameraScreen(
             }
             ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                IconBtn(Ic.Mic, rot, bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
+                IconBtn(Ic.Mic, rot, if (voiceState is VoiceState.Listening) "듣기 종료" else "음성 명령", bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
             }
         }
     }
@@ -670,10 +745,11 @@ fun CameraScreen(
                     },
             )
             Guides(
-                scene = scene,
-                tiltDeg = m.tiltDeg,
-                fromFlatDeg = m.fromFlatDeg,
-                holdDeg = m.holdDeg,
+                notice = null
+        scene = scene,
+                tiltDeg = motionState.value.tiltDeg,
+                fromFlatDeg = motionState.value.fromFlatDeg,
+                holdDeg = hold,
                 good = good && coachOn,
                 grid = showGrid,
                 level = showLevel,
@@ -798,35 +874,6 @@ fun CameraScreen(
             }
         }
 
-        // 알림 한 줄 (사라지는 동안에도 마지막 글을 보여 준다)
-        var lastToast by remember { mutableStateOf("") }
-        toast?.let { lastToast = it }
-        AnimatedVisibility(
-            visible = toast != null,
-            modifier = Modifier.align(Alignment.Center),
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Box(
-                Modifier.rotateLayout(quarter).widthIn(max = 360.dp).glass(hz, CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) { Txt(lastToast, Type.Label) }
-        }
-
-        // 첫 실행 말풍선
-        if (hintStep >= 0) {
-            Box(Modifier.fillMaxSize().rotateLayout(quarter)) {
-                CameraHints(hintStep) {
-                    if (hintStep >= CAMERA_HINT_COUNT - 1) {
-                        hintStep = -1
-                        prefs.showCameraHints = false
-                    } else {
-                        hintStep += 1
-                    }
-                }
-            }
-        }
-
         // 시트 자리: 세로면 아래에서, 가로로 들면 셔터 쪽 옆에서 나온다
         val sheetSide = when {
             !landscape -> 0
@@ -853,7 +900,7 @@ fun CameraScreen(
                         texture = t
                         prefs.lookTexture = t
                     },
-                    onApplySetup = ::applySetup,
+                    onApplySetup = { applySetup(it); showLooks = false },
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
                     thumbs = thumbs,
@@ -917,7 +964,7 @@ fun CameraScreen(
 /** 왼쪽 아래 색감 단추: 팔레트와 지금 색감 해. 글자는 [labels] 설정대로, [boxed] 면 알약 상자 */
 @Composable
 private fun LookButton(look: Look?, active: Boolean, boxed: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val name = if (look != null && active) look.year.toString() else "색감"
+    val name = if (look != null && active) look.title else "색감"
     FloatChoice(name, active, modifier, icon = Ic.Palette, labels = labels, boxed = boxed, onClick = onClick)
 }
 

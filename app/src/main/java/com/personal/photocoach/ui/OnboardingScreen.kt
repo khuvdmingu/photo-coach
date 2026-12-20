@@ -2,203 +2,154 @@ package com.personal.photocoach.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.personal.photocoach.R
+import com.personal.photocoach.coach.Signals
 import com.personal.photocoach.data.Scene
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/**
- * 처음 안내 세 화면. 모두 건너뛸 수 있다.
- * 1. 이 앱이 하는 일 + 카메라 권한
- * 2. 주로 뭘 찍어요? (카메라를 열 때 처음 장면)
- * 3. 첫 한 장 따라 찍기 (카메라 화면에서 말풍선 안내가 이어진다)
- */
+/** 권한 없이 예시를 먼저 만져 보고 실제로 카메라를 열 때만 허용을 요청한다. */
 @Composable
 fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
     val context = LocalContext.current
-    var page by remember { mutableIntStateOf(0) }
-    var scene by remember { mutableStateOf(initialScene) }
-    var denied by remember { mutableStateOf(false) }
-
-    val hasCamera = {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var scene by rememberSaveable { mutableStateOf(initialScene) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // 거절하면 카메라 화면에서 다시 요청하거나 앱 설정을 열 수 있다.
+        onDone(scene)
     }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) {
-            denied = false
-            page = 1
-        } else {
-            denied = true
-        }
+    val openCamera = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            onDone(scene)
+        } else ask.launch(Manifest.permission.CAMERA)
     }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-    ) {
-        // 위: 쪽 점 + 건너뛰기
+    BackHandler(page > 0) { page-- }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Dots(page)
+            if (page == 0) {
+                Icon(Ic.PhotoCamera, tint = Ink.Primary)
+                HGap(8.dp)
+                Txt("사진 코치", Type.Label)
+            } else LinkButton("이전") { page-- }
             Spacer(Modifier.weight(1f))
-            LinkButton("건너뛰기", color = Ink.TextSoft) {
-                if (hasCamera()) onDone(scene) else ask.launch(Manifest.permission.CAMERA)
-            }
+            if (page == 0) LinkButton("건너뛰기", color = Ink.TextSoft, onClick = openCamera)
+            else Txt("2 / 2", Type.Label, color = Ink.TextSoft)
         }
-        VGap(32.dp)
-
+        VGap(16.dp)
         AnimatedContent(targetState = page, modifier = Modifier.weight(1f), label = "onboarding") { p ->
-            Column(Modifier.fillMaxWidth()) {
-                when (p) {
-                    0 -> {
-                        Txt("사진 용어를 몰라도 괜찮아요", Type.Display)
-                        VGap(16.dp)
-                        Txt(
-                            "카메라를 대면 지금 고쳐 볼 것을 하나씩 알려 줘요. 밝기, 수평, 배율처럼 단추 하나로 바로 고칠 수 있어요.",
-                            Type.Body, color = Ink.TextSoft,
-                        )
-                        VGap(24.dp)
-                        Feature("하나씩", "한 번에 하나만 알려 줘요. 다 맞으면 초록으로 바뀌어요.")
-                        Feature("눌러서 고치기", "안내 옆 단추를 누르면 설정이 바로 바뀌어요.")
-                        Feature("(i)", "모르는 용어는 (i)를 누르면 쉬운 말로 풀어 줘요.")
-                        if (denied) {
-                            VGap(16.dp)
-                            Txt("카메라를 허용해야 쓸 수 있어요. 설정 앱에서도 켤 수 있어요.", Type.Soft, color = Ink.Warn)
-                        }
-                    }
-                    1 -> {
-                        Txt("주로 뭘 찍어요?", Type.Display)
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                if (p == 0) {
+                    Txt("수평부터 맞춰 볼까요?", Type.Display)
+                    VGap(8.dp)
+                    Txt("아래 막대를 움직여서 기울어진 바다를 똑바로 맞춰 보세요.", Type.Body, color = Ink.TextSoft)
+                    VGap(24.dp)
+                    HorizonLesson()
+                    VGap(24.dp)
+                    Txt("실제로 찍을 때는 폰을 살짝 돌려요. 밝기나 배율은 안내에 있는 단추로 바꿀 수 있어요.", Type.Soft)
+                } else {
+                    Txt("무엇을 자주 찍으세요?", Type.Display)
+                    VGap(8.dp)
+                    Txt("선택한 장면에 맞춰 한 번에 하나씩 알려 드려요. 카메라 위쪽에서 언제든 바꿀 수 있어요.", Type.Soft)
+                    VGap(20.dp)
+                    for (s in Scene.entries) {
+                        SceneOption(s, s == scene) { scene = s }
                         VGap(8.dp)
-                        Txt("고른 장면의 안내부터 보여 줘요. 카메라 위쪽에서 언제든 바꿀 수 있어요.", Type.Body, color = Ink.TextSoft)
-                        VGap(24.dp)
-                        for (s in Scene.entries) {
-                            SceneOption(s, s == scene) { scene = s }
-                            VGap(12.dp)
-                        }
-                    }
-                    else -> {
-                        Txt("첫 한 장 따라 찍기", Type.Display)
-                        VGap(16.dp)
-                        Txt(
-                            "카메라가 열리면 아래쪽에 안내가 하나 떠요. 그대로 따라 해 보세요. 맞추면 모서리가 초록으로 바뀌어요. 그때 찍으면 돼요.",
-                            Type.Body, color = Ink.TextSoft,
-                        )
-                        VGap(24.dp)
-                        Feature("위쪽 칩", "장면을 바꿔요: 풍경, 인물, 전신, 음식, 여행, 오브제")
-                        Feature("ISO, 셔터 숫자", "카메라가 지금 쓰는 값이에요. 눌러 보면 뜻이 나와요.")
-                        Feature("용어 모음", "본 용어는 모아 둬요. 오른쪽 위 책 단추예요.")
                     }
                 }
+                VGap(12.dp)
             }
         }
-
-        // 아래: 큰 단추 하나 (오른손 엄지 자리)
-        val label = when (page) {
-            0 -> "카메라 허용하기"
-            1 -> "다음"
-            else -> "카메라 열기"
-        }
-        PillButton(label, Modifier.fillMaxWidth(), tone = Tone.PRIMARY) {
-            when (page) {
-                0 -> if (hasCamera()) page = 1 else ask.launch(Manifest.permission.CAMERA)
-                1 -> page = 2
-                else -> onDone(scene)
-            }
+        VGap(12.dp)
+        PillButton(if (page == 0) "다음" else "카메라 열기", Modifier.fillMaxWidth(), tone = Tone.PRIMARY) {
+            if (page == 0) page++ else openCamera()
         }
     }
 }
 
+/** 실제 촬영 화면과 같은 선과 같은 1도 기준을 쓴다. 연습은 기기 설정에 영향을 주지 않는다. */
 @Composable
-private fun Dots(page: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (i in 0..2) {
-            Box(
-                Modifier
-                    .height(8.dp)
-                    .width(if (i == page) 24.dp else 8.dp)
-                    .clip(CircleShape)
-                    .background(if (i == page) Ink.Primary else Ink.Muted),
-            )
-        }
+fun HorizonLesson() {
+    var angle by rememberSaveable { mutableFloatStateOf(6f) }
+    val ok = abs(angle) < Signals.LEVEL_OK_DEG
+    val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
+    Box(Modifier.fillMaxWidth().aspectRatio(1.78f).clip(shape)) {
+        Image(
+            painterResource(R.drawable.horizon_lesson), contentDescription = "바다 위의 주황색 돛단배",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                rotationZ = angle
+                scaleX = 1.26f
+                scaleY = 1.26f
+                translationY = -size.height * 0.045f
+            },
+        )
+        Guides(Scene.LANDSCAPE, angle, 90f, 0, ok, true, true, null, null)
+    }
+    VGap(12.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val tint = if (ok) Ink.Good else Ink.Warn
+        Icon(if (ok) Ic.Check else Ic.Straighten, tint = tint)
+        HGap(8.dp)
+        Txt(if (ok) "수평이 맞았어요" else "기울기 " + abs(angle).roundToInt() + "°",
+            Type.Label, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = tint)
+        LinkButton(if (ok) "다시 연습" else "맞춘 모습 보기") { angle = if (ok) 6f else 0f }
+    }
+    ValueSlider((angle + 8f) / 16f, { angle = (it * 16f - 8f).roundToInt().toFloat() },
+        Modifier.semantics { contentDescription = "사진 기울기" })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Txt("왼쪽", Type.Meta)
+        Txt("수평", Type.Label, color = if (ok) Ink.Good else Ink.TextSoft)
+        Txt("오른쪽", Type.Meta)
     }
 }
 
 @Composable
-private fun Feature(title: String, body: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Box(Modifier.padding(top = 8.dp).size(8.dp).clip(CircleShape).background(Ink.Good))
-        HGap(12.dp)
-        Column {
-            Txt(title, Type.Label)
-            VGap(4.dp)
-            Txt(body, Type.Soft)
-        }
-    }
-}
-
-@Composable
-private fun SceneOption(scene: Scene, selected: Boolean, onClick: () -> Unit) {
+private fun SceneOption(scene: Scene, chosen: Boolean, onClick: () -> Unit) {
     val desc = when (scene) {
-        Scene.LANDSCAPE -> "수평, 하늘 밝기, 1/3 구도"
-        Scene.PEOPLE -> "얼굴 밝기, 배율, 배경 흐림"
-        Scene.FULLBODY -> "다리 길어 보이는 각도, 발끝, 자르는 자리"
-        Scene.FOOD -> "바로 위 각도, 그림자, 빛"
-        Scene.TRAVEL -> "사람과 장소를 같이 담기"
-        Scene.OBJECT -> "배경 정리, 옆에서 드는 빛, 2배로 모양 그대로"
+        Scene.LANDSCAPE -> "수평과 하늘 밝기"
+        Scene.PEOPLE -> "얼굴 밝기와 배경 흐림"
+        Scene.FULLBODY -> "카메라 높이와 발끝 위치"
+        Scene.FOOD -> "그릇 위에서 찍는 각도"
+        Scene.TRAVEL -> "사람과 풍경을 함께 담는 구도"
+        Scene.OBJECT -> "소품의 모양과 빛 반사"
     }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .press(onClick)
-            .clip(shape)
-            .background(if (selected) Ink.Secondary else Ink.Card)
-            .border(1.5.dp, if (selected) Ink.Primary else Color.Transparent, shape)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().semantics { selected = chosen }.press(onClick).clip(shape)
+            .background(if (chosen) Ink.Secondary else Ink.Card)
+            .then(if (chosen) Modifier.border(1.dp, Ink.Primary, shape) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(sceneIcon(scene), tint = if (chosen) Ink.Primary else Ink.TextSoft)
+        HGap(16.dp)
         Column(Modifier.weight(1f)) {
-            Txt(scene.label, Type.Title)
+            Txt(scene.label, Type.Label)
             VGap(4.dp)
-            Txt(desc, Type.Soft)
+            Txt(desc, Type.Meta)
         }
-        Box(
-            Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .border(2.dp, if (selected) Ink.Primary else Ink.Line, CircleShape)
-                .padding(4.dp)
-                .clip(CircleShape)
-                .background(if (selected) Ink.Primary else Color.Transparent),
-        )
+        if (chosen) Icon(Ic.Check, tint = Ink.Primary)
     }
 }

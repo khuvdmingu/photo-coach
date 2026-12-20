@@ -63,7 +63,7 @@ class Voice(private val context: Context) {
             return
         }
         recognizer = r
-        r.setRecognitionListener(listener)
+        r.setRecognitionListener(listener(r))
         _state.value = VoiceState.Listening()
         try {
             r.startListening(intent())
@@ -77,7 +77,11 @@ class Voice(private val context: Context) {
     }
 
     fun cancel() {
-        recognizer?.cancel()
+        onResult = null
+        val old = recognizer
+        recognizer = null
+        old?.cancel()
+        old?.destroy()
         _state.value = VoiceState.Idle
     }
 
@@ -90,11 +94,12 @@ class Voice(private val context: Context) {
         recognizer = null
     }
 
-    private val listener = object : RecognitionListener {
+    private fun listener(source: SpeechRecognizer) = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
 
         override fun onRmsChanged(rmsdB: Float) {
+            if (source !== recognizer) return
             val s = _state.value
             if (s is VoiceState.Listening) _state.value = s.copy(level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
         }
@@ -103,6 +108,7 @@ class Voice(private val context: Context) {
         override fun onEndOfSpeech() {}
 
         override fun onError(error: Int) {
+            if (source !== recognizer) return
             // 기기 안 인식기에 한국어가 없으면 기본 인식기로 한 번 더
             if (onDevice && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                     error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ||
@@ -125,6 +131,7 @@ class Voice(private val context: Context) {
         }
 
         override fun onResults(results: Bundle?) {
+            if (source !== recognizer) return
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
             _state.value = VoiceState.Idle
             if (list.isEmpty()) {
@@ -135,6 +142,7 @@ class Voice(private val context: Context) {
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
+            if (source !== recognizer) return
             val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
             val s = _state.value
             if (s is VoiceState.Listening) _state.value = s.copy(partial = text)

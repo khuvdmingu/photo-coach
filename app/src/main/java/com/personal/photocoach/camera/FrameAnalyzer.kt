@@ -126,7 +126,15 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
  * 확장 모드(야간, 인물 등)가 프레임 분석을 같이 못 붙일 때 쓰는 대신 길.
  * 화면에 보이는 미리보기 그림을 작게 줄여 같은 요약을 낸다. 방향은 이미 화면 기준이다.
  */
-fun statsFromBitmap(src: android.graphics.Bitmap): FrameStats {
+/** 세로 미리보기를 시계 방향으로 돌렸을 때 실제 위쪽 1/3에 해당하는지 판정한다. */
+internal fun inTopThird(x: Int, y: Int, w: Int, h: Int, clockwise: Int): Boolean = when (clockwise) {
+    90 -> 3 * x < w
+    180 -> 3 * (h - 1 - y) < h
+    270 -> 3 * (w - 1 - x) < w
+    else -> 3 * y < h
+}
+
+fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
     val small = android.graphics.Bitmap.createScaledBitmap(src, 72, 96, true)
     val w = small.width
     val h = small.height
@@ -156,7 +164,7 @@ fun statsFromBitmap(src: android.graphics.Bitmap): FrameStats {
             if (v <= 10) low++
             val fx = x.toFloat() / w
             val fy = y.toFloat() / h
-            if (fy < 1f / 3f) {
+            if (inTopThird(x, y, w, h, clockwise)) {
                 topSum += v
                 topN++
                 if (v >= 245) topHigh++

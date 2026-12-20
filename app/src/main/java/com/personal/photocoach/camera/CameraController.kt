@@ -102,6 +102,7 @@ data class BoundState(
     /** 프레임 분석이 붙었나. 아니면 미리보기 그림으로 밝기를 잰다 */
     val analysis: Boolean = true,
     val format: Int = ImageCapture.OUTPUT_FORMAT_JPEG,
+    val failed: Boolean = false,
     /** 한 번이라도 묶였나 */
     val ready: Boolean = false,
 )
@@ -132,6 +133,8 @@ class CameraController(private val context: Context) {
     private var zoomLive: LiveData<ZoomState>? = null
     private var sampling = false
     private var flashNow = ImageCapture.FLASH_MODE_OFF
+    private var imageAnalysis: ImageAnalysis? = null
+    private var released = false
     private var rotationNow = Surface.ROTATION_0
 
     private val _info = MutableStateFlow(CaptureInfo(null, null, null))
@@ -174,7 +177,7 @@ class CameraController(private val context: Context) {
     val bound: StateFlow<BoundState> = _bound
 
     private val _busy = MutableStateFlow(false)
-    /** 찍은 사진에 색을 입히는 중 */
+    /** 셔터를 누른 때부터 JPEG 저장과 색 처리까지 */
     val busy: StateFlow<Boolean> = _busy
 
     private val _manualOn = MutableStateFlow(false)
@@ -210,7 +213,13 @@ class CameraController(private val context: Context) {
         starting = true
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
-            val prov = future.get()
+            if (released) return@addListener
+            val prov = safe { future.get() }
+            if (prov == null) {
+                starting = false
+                _bound.value = BoundState(failed = true)
+                return@addListener
+            }
             provider = prov
             // 삼성 처리(확장) 준비. 안 되면 기본 처리로 찍는다
             val ready = { doBind() }
@@ -251,6 +260,7 @@ class CameraController(private val context: Context) {
     private class Plan(val selector: CameraSelector, val ext: Boolean, val callback: Boolean, val analysis: Boolean)
 
     private fun doBind() {
+        if (released) return
         val prov = provider ?: return
         val own = owner ?: return
         val view = previewView ?: return
@@ -276,6 +286,8 @@ class CameraController(private val context: Context) {
             AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
         }
         val wantZoom = _zoom.value
+        _stats.value = null
+        setSampling(false)
         _info.value = CaptureInfo(null, null, null)
 
         for (plan in plans) {
@@ -310,17 +322,20 @@ class CameraController(private val context: Context) {
                     .setViewPort(viewPort(cfg.ratio))
                     .addUseCase(preview)
                     .addUseCase(capture)
-                if (plan.analysis) {
-                    val analysis = ImageAnalysis.Builder()
+                val analysis = if (plan.analysis) {
+                    ImageAnalysis.Builder()
+                        .setTargetRotation(rotationNow)
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build()
-                    analysis.setAnalyzer(analysisExecutor, FrameAnalyzer { _stats.value = it })
-                    group.addUseCase(analysis)
-                }
+                        .build().also { useCase ->
+                            useCase.setAnalyzer(analysisExecutor, FrameAnalyzer { _stats.value = it })
+                            group.addUseCase(useCase)
+                        }
+                } else null
 
                 prov.unbindAll()
                 val cam = prov.bindToLifecycle(own, plan.selector, group.build())
                 camera = cam
+                imageAnalysis = analysis
                 imageCapture = capture
                 _bound.value = BoundState(cfg.mode, plan.ext, plan.analysis, format, ready = true)
                 setSampling(!plan.analysis)
@@ -334,13 +349,19 @@ class CameraController(private val context: Context) {
                     _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
                 }
                 cam.cameraControl.setZoomRatio(wantZoom)
-                if (_exposureIndex.value != 0) cam.cameraControl.setExposureCompensationIndex(_exposureIndex.value)
+                val ex = _exposure.value
+                if (ex == null) _exposureIndex.value = 0
+                else if (_exposureIndex.value != 0) setExposureIndex(_exposureIndex.value)
                 applyCamera2()
                 return
             } catch (_: Exception) {
                 // 다음 방법으로
             }
         }
+        imageCapture = null
+        imageAnalysis = null
+        camera = null
+        _bound.value = BoundState(mode = cfg.mode, failed = true)
     }
 
     private fun readCapabilities(cam: Camera) {
@@ -374,12 +395,22 @@ class CameraController(private val context: Context) {
     private val sampler = object : Runnable {
         override fun run() {
             if (!sampling) return
+            if (owner?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != true) {
+                main.postDelayed(this, 500)
+                return
+            }
             // 작게 바로 뜬다: TextureView(COMPATIBLE 모드의 자식)에서 72x96 으로. 안 되면 전체 크기로
             val tv = previewView?.getChildAt(0) as? TextureView
             val bmp = safe { tv?.getBitmap(72, 96) } ?: safe { previewView?.bitmap }
             if (bmp != null) {
+                val clockwise = when (rotationNow) {
+                    Surface.ROTATION_270 -> 90
+                    Surface.ROTATION_180 -> 180
+                    Surface.ROTATION_90 -> 270
+                    else -> 0
+                }
                 analysisExecutor.execute {
-                    _stats.value = statsFromBitmap(bmp)
+                    _stats.value = statsFromBitmap(bmp, clockwise)
                     bmp.recycle()
                 }
             }
@@ -530,6 +561,7 @@ class CameraController(private val context: Context) {
     fun setTargetRotation(surfaceRotation: Int) {
         rotationNow = surfaceRotation
         imageCapture?.targetRotation = surfaceRotation
+        imageAnalysis?.targetRotation = surfaceRotation
     }
 
     private fun entry(name: String, mime: String) = ContentValues().apply {
@@ -550,6 +582,7 @@ class CameraController(private val context: Context) {
         onSaved: (Uri?) -> Unit,
         onFail: (String) -> Unit,
     ) {
+        if (_busy.value) return
         val capture = imageCapture ?: return onFail("카메라가 아직 준비 중이에요")
         val name = "PhotoCoach_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val resolver = context.contentResolver
@@ -558,16 +591,19 @@ class CameraController(private val context: Context) {
         ).build()
         val needPost = !look.isIdentity || cinema != null
 
+        _busy.value = true
+        var processing = false
         val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                 val uri = outputFileResults.savedUri
                 // RAW 는 따로 저장만 하고 알림은 JPEG 쪽에서
                 if (outputFileResults.imageFormat == ImageFormat.RAW_SENSOR) return
-                if (!needPost || uri == null) {
-                    onSaved(uri)
+                if (!needPost || uri == null || released) {
+                    _busy.value = false
+                    if (!released) onSaved(uri)
                     return
                 }
-                _busy.value = true
+                processing = true
                 ioExecutor.execute {
                     val out = try {
                         PostProcess.apply(context, uri, look, cinema, keepOriginal, label)
@@ -582,6 +618,7 @@ class CameraController(private val context: Context) {
             }
 
             override fun onError(exception: ImageCaptureException) {
+                if (!processing) _busy.value = false
                 onFail("저장하지 못했어요")
             }
         }
@@ -596,11 +633,16 @@ class CameraController(private val context: Context) {
                 capture.takePicture(jpeg, mainExecutor, callback)
             }
         } catch (_: Exception) {
+            _busy.value = false
             onFail("찍지 못했어요")
         }
     }
 
     fun release() {
+        released = true
+        owner?.let { zoomLive?.removeObservers(it) }
+        owner = null
+        previewView = null
         // 다른 화면(설정, 용어 모음)으로 가면 카메라를 끈다
         safe { provider?.unbindAll() }
         camera = null

@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -183,7 +185,7 @@ fun SettingsScreen(
                             VGap(4.dp)
                         }
                         VGap(4.dp)
-                        Txt("폰의 음성 인식을 빌려 써요. 이 앱은 인터넷을 쓰지 않아요.", Type.Meta)
+                        Txt("기기에서 먼저 인식해요. 폰의 기본 음성 인식기를 쓰면 인터넷에 연결될 수 있어요.", Type.Meta)
                     }
                 }
             }
@@ -191,7 +193,7 @@ fun SettingsScreen(
             Section("더 보기") {
                 LinkRow(Ic.FactCheck, "기기 점검", "이 폰에서 야간, 인물, HDR 처리와 RAW, 켈빈을 쓸 수 있는지 봐요.", onDeviceCheck)
                 LinkRow(Ic.MenuBook, "용어 모음", "지금까지 본 용어를 모아 봐요.", onGlossary)
-                LinkRow(Ic.Replay, "처음 안내 다시 보기", "첫 소개부터 다시 보고, 카메라 말풍선도 다시 떠요.", onReplayOnboarding)
+                LinkRow(Ic.Replay, "처음 안내 다시 보기", "예시 사진으로 수평을 맞춰 보고 시작 장면을 골라요.", onReplayOnboarding)
             }
             VGap(32.dp)
         }
@@ -251,7 +253,7 @@ private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: 
 
 @Composable
 private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().press { onChange(!on) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().semantics { stateDescription = if (on) "켬" else "끔" }.press { onChange(!on) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, tint = if (on) Ink.Primary else Ink.TextSoft, size = 22.dp)
         HGap(12.dp)
         Column(Modifier.weight(1f)) {

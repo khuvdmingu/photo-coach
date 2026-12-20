@@ -1,5 +1,7 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,7 +69,7 @@ fun ColumnScope.LooksContent(
     val listState = rememberLazyListState()
     LaunchedEffect(group) {
         val i = list.indexOfFirst { it.id == current?.id }
-        if (i > 0) listState.scrollToItem(i)
+        listState.scrollToItem(i.coerceAtLeast(0))
     }
     val maxH = maxListHeight ?: (LocalConfiguration.current.screenHeightDp * 0.5f).dp
 
@@ -78,11 +80,10 @@ fun ColumnScope.LooksContent(
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     Spacer(Modifier.size(4.dp))
-    Txt("그 시대, 그 필름, 그 영화의 색과 질감(알갱이, 먼지, 종이 결)을 흉내 내요. 보이는 그대로 저장돼요.", Type.Meta)
+    Txt("그 시대, 그 필름, 그 영화의 색과 질감(알갱이, 먼지, 종이 결)을 흉내 내요. 색감을 고르면 세기를 조절할 수 있어요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
-        Spacer(Modifier.weight(1f))
         LinkButton("원래대로", color = if (current == null && warmth == 0f) Ink.TextFaint else Ink.OnSecondary) {
             onPick(null)
             onWarmth(0f)
