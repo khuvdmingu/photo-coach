@@ -66,10 +66,10 @@ fun ColumnScope.LooksContent(
 ) {
     var group by remember { mutableStateOf(current?.group ?: LookGroup.ERA) }
     val list = remember(group, looks) { looks.filter { it.group == group }.sortedBy { it.year } }
-    val listState = rememberLazyListState()
-    LaunchedEffect(group) {
+    val listState = androidx.compose.runtime.key(group) { rememberLazyListState() }
+    LaunchedEffect(group, current?.id) {
         val i = list.indexOfFirst { it.id == current?.id }
-        listState.scrollToItem(i.coerceAtLeast(0))
+        if (i >= 0 || current != null) listState.scrollToItem(i.coerceAtLeast(0))
     }
     val maxH = maxListHeight ?: (LocalConfiguration.current.screenHeightDp * 0.5f).dp
 
@@ -162,47 +162,6 @@ private fun LookRow(
         if (selected) {
             Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
                 Txt(look.desc, Type.Soft, color = Ink.Text)
-                if (look.tips.isNotEmpty()) {
-                    Spacer(Modifier.size(8.dp))
-                    for (t in look.tips) {
-                        Row(Modifier.padding(vertical = 2.dp)) {
-                            Box(Modifier.padding(top = 8.dp).size(5.dp).clip(CircleShape).background(Ink.TextSoft))
-                            Spacer(Modifier.size(8.dp))
-                            Txt(t, Type.Soft)
-                        }
-                    }
-                }
-                if (look.texNote.isNotBlank()) {
-                    Spacer(Modifier.size(8.dp))
-                    Txt("질감", Type.Section)
-                    Spacer(Modifier.size(2.dp))
-                    Txt(look.texNote, Type.Soft)
-                }
-                if (look.aperture.isNotBlank()) {
-                    Spacer(Modifier.size(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Txt("조리개 느낌", Type.Section)
-                        Spacer(Modifier.size(4.dp))
-                        InfoDot { onTerm("aperture") }
-                    }
-                    Spacer(Modifier.size(2.dp))
-                    Txt(look.aperture, Type.Soft)
-                }
-
-                val setup = setupLabel(look)
-                if (setup != null) {
-                    Spacer(Modifier.size(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
-                        Spacer(Modifier.size(8.dp))
-                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
-                    }
-                }
-                if (look.cinemaRatio != null) {
-                    Spacer(Modifier.size(6.dp))
-                    Txt("폰을 가로로 들고 찍으면 " + look.ratio + " 영화 비율로 잘라 저장해요.", Type.Meta)
-                }
-
                 Spacer(Modifier.size(12.dp))
                 Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
                 ValueSlider(fraction = amount, onFraction = onAmount)
@@ -217,6 +176,50 @@ private fun LookRow(
                 Row(Modifier.fillMaxWidth()) {
                     Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
                     Txt("따뜻하게", Type.Meta)
+                }
+                val setup = setupLabel(look)
+                if (setup != null) {
+                    Spacer(Modifier.size(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.size(8.dp))
+                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
+                    }
+                }
+                if (look.cinemaRatio != null) {
+                    Spacer(Modifier.size(6.dp))
+                    Txt("폰을 가로로 들고 찍으면 " + look.ratio + " 영화 비율로 잘라 저장해요.", Type.Meta)
+                }
+
+                var expanded by remember(look.id) { mutableStateOf(false) }
+                LinkButton(if (expanded) "설명 접기" else "촬영 요령과 질감 보기") { expanded = !expanded }
+                if (expanded) {
+                    if (look.tips.isNotEmpty()) {
+                        Spacer(Modifier.size(8.dp))
+                        for (t in look.tips) {
+                            Row(Modifier.padding(vertical = 2.dp)) {
+                                Box(Modifier.padding(top = 8.dp).size(5.dp).clip(CircleShape).background(Ink.TextSoft))
+                                Spacer(Modifier.size(8.dp))
+                                Txt(t, Type.Soft)
+                            }
+                        }
+                    }
+                    if (look.texNote.isNotBlank()) {
+                        Spacer(Modifier.size(8.dp))
+                        Txt("질감", Type.Section)
+                        Spacer(Modifier.size(2.dp))
+                        Txt(look.texNote, Type.Soft)
+                    }
+                    if (look.aperture.isNotBlank()) {
+                        Spacer(Modifier.size(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Txt("조리개 느낌", Type.Section)
+                            Spacer(Modifier.size(4.dp))
+                            InfoDot { onTerm("aperture") }
+                        }
+                        Spacer(Modifier.size(2.dp))
+                        Txt(look.aperture, Type.Soft)
+                    }
                 }
             }
         }
@@ -238,8 +241,8 @@ private fun hasTexture(l: Look): Boolean =
     l.grain + l.dust + l.scratch + l.paper + l.leak + l.chroma + l.sharp + l.plate > 0f
 
 private fun warmthLabel(w: Float): String = when {
-    w > 0.02f -> "따뜻하게 " + (w * 100).roundToInt()
-    w < -0.02f -> "차갑게 " + (-w * 100).roundToInt()
+    w > 0.02f -> "따뜻하게 " + (w * 100).roundToInt() + "%"
+    w < -0.02f -> "차갑게 " + (-w * 100).roundToInt() + "%"
     else -> "그대로"
 }
 

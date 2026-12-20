@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.pm.PackageManager
 import android.view.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -267,7 +268,7 @@ fun CameraScreen(
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     var notice by remember { mutableStateOf<Notice?>(null) }
     fun notifyUser(text: String) { notice = Notice(text) }
-    var proTab by remember { mutableStateOf(ProTab.ISO) }
+    var proTab by rememberSaveable { mutableStateOf(ProTab.ISO) }
     var focusAt by remember { mutableStateOf<Offset?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var voiceAsk by remember { mutableIntStateOf(0) }
@@ -745,8 +746,7 @@ fun CameraScreen(
                     },
             )
             Guides(
-                notice = null
-        scene = scene,
+                scene = scene,
                 tiltDeg = motionState.value.tiltDeg,
                 fromFlatDeg = motionState.value.fromFlatDeg,
                 holdDeg = hold,
@@ -932,6 +932,18 @@ fun CameraScreen(
                     TermCard(
                         term = t,
                         controls = TryControls(
+                            proMode = mode == CaptureMode.PRO,
+                            usingExtension = bound.usingExtension,
+                            manualOn = manualOn,
+                            onPro = {
+                                proTab = when (t.tryKind) {
+                                    TryKind.SHUTTER -> ProTab.SHUTTER
+                                    TryKind.WB -> ProTab.WB
+                                    TryKind.EXPOSURE -> ProTab.EV
+                                    else -> ProTab.ISO
+                                }
+                                setMode(CaptureMode.PRO)
+                            },
                             evIndex = evIndex,
                             evMin = ex?.minIndex ?: 0,
                             evMax = ex?.maxIndex ?: 0,
@@ -964,7 +976,7 @@ fun CameraScreen(
 /** 왼쪽 아래 색감 단추: 팔레트와 지금 색감 해. 글자는 [labels] 설정대로, [boxed] 면 알약 상자 */
 @Composable
 private fun LookButton(look: Look?, active: Boolean, boxed: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val name = if (look != null && active) look.title else "색감"
+    val name = if (look != null && active) look.title.substringAfter(" ") else "색감"
     FloatChoice(name, active, modifier, icon = Ic.Palette, labels = labels, boxed = boxed, onClick = onClick)
 }
 

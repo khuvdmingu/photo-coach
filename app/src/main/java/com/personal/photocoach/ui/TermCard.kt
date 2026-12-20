@@ -37,6 +37,10 @@ import kotlin.math.roundToInt
 
 /** 직접 해 보기에 필요한 지금 값과 바꾸는 함수. 카메라 밖(용어 모음)에서는 null */
 class TryControls(
+    val proMode: Boolean,
+    val usingExtension: Boolean,
+    val manualOn: Boolean,
+    val onPro: () -> Unit,
     val evIndex: Int,
     val evMin: Int,
     val evMax: Int,
@@ -101,9 +105,21 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
         VGap(16.dp)
         Txt("직접 해 보기", Type.Section)
         VGap(4.dp)
-        Txt("지금 카메라 화면에서 바로 바뀌어요.", Type.Meta)
-        VGap(12.dp)
-        TryArea(term.tryKind, controls)
+        val manual = term.tryKind == TryKind.ISO || term.tryKind == TryKind.SHUTTER || term.tryKind == TryKind.WB
+        val evBlocked = term.tryKind == TryKind.EXPOSURE && (controls.evStep <= 0f || controls.manualOn)
+        if (controls.usingExtension && (manual || evBlocked)) {
+            Txt("이 모드에서는 직접 조절하기 어려워요. 프로 모드로 바꾸면 삼성 자동 처리가 꺼져요.", Type.Soft)
+            VGap(12.dp)
+            PillButton("프로 모드로 바꾸기", onClick = controls.onPro)
+        } else if (evBlocked) {
+            Txt(if (controls.manualOn) "ISO와 셔터를 자동으로 돌리면 밝기를 조절할 수 있어요."
+                else "이 카메라에서는 밝기 보정을 지원하지 않아요.", Type.Soft)
+        } else {
+            Txt(if (manual && !controls.proMode) "카드를 닫으면 다시 자동으로 돌아가요."
+                else "카드를 닫아도 바꾼 값이 유지돼요.", Type.Meta)
+            VGap(12.dp)
+            TryArea(term.tryKind, controls)
+        }
     }
 }
 
@@ -145,7 +161,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 )
                 Ends("깨끗하게", "밝게, 자글자글")
                 VGap(8.dp)
-                Txt("셔터는 지금 값으로 고정해요. 카드를 닫으면 다시 자동이 돼요.", Type.Meta)
+                Txt("셔터는 지금 값으로 고정해요.", Type.Meta)
             }
         }
         TryKind.SHUTTER -> {
@@ -164,7 +180,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 )
                 Ends("빠르게, 어둡게", "느리게, 밝게")
                 VGap(8.dp)
-                Txt("ISO는 지금 값으로 고정해요. 카드를 닫으면 다시 자동이 돼요.", Type.Meta)
+                Txt("ISO는 지금 값으로 고정해요.", Type.Meta)
             }
         }
         TryKind.WB -> {
