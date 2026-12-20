@@ -47,7 +47,7 @@
 하나씩 `feat/` 브랜치에서 고치고 Actions 를 통과시킨다. 괄호는 이 문서의 ID 다.
 
 1. 구도 추적이 찍을 때마다 주인공을 잃는 것 (R10). `SpotTracker` 를 `GuideSession` 으로 옮기고 키에서 `zoom`, `quarter` 빼기. GuideTest 하나 더.
-2. 추적과 밝기 재기가 미리보기 전체 크기 비트맵을 메인에서 뜨는 것 (R11). TextureView `getBitmap(64, 80)` 한 장을 같이 쓰기.
+2. 구도 추적이 미리보기 전체 크기 비트맵을 메인에서 뜨는 것 (R11). 밝기 재기처럼 TextureView `getBitmap(64, 80)` 으로.
 3. 화면 맨 위 `info`, `stats` 구독 (P1 남은 부분, R3). `captureCallback` 에서 같은 값이면 안 내보내기, `Readouts` 안에서 collect.
 4. 릴리스 R8 켜기 (P8). 21.6MB APK. 켠 뒤 폰에서 모든 화면을 한 번씩.
 5. 음성: "이 초점" 타이머, "프로필 사진" 프로 모드, 야경 (B22, B28). `VoiceParserTest` 표가 B28 에 있다.
@@ -593,7 +593,7 @@
 
 ### R11 [P2] 추적이 미리보기 전체 크기 비트맵을 0.3초마다 메인 스레드에서 뜸
 - 위치: `ui/FramingGuide.kt` `val bitmap = runCatching { view.bitmap }.getOrNull()` (메인), 그 뒤 64x80 으로 줄임
-- 문제: P2 와 같다(약 1440x1920, 11MB 복사가 메인에서). 확장 모드면 밝기 재기 `sampler` 도 0.35초마다 같은 일을 해서 둘이 겹친다.
+- 문제: P2 와 같다(약 1440x1920, 11MB 복사가 메인에서). 밝기 재기 `sampler` 는 이미 `getBitmap(72, 96)` 으로 작게 뜨는데(efd7460), 추적만 전체 크기다. 확장 모드면 둘이 0.3초마다 따로 뜬다.
 - 고칠 방법: `(view.getChildAt(0) as? TextureView)?.getBitmap(SpotTracker.W, SpotTracker.H)` 로 바로 작게 뜬다(`CameraController.sampler` 와 같은 방식). 가능하면 컨트롤러 한 곳에서 64x80 한 장을 떠서 둘이 나눠 쓴다.
 
 ### R12 [P3] 무늬를 한 번 뜨면 안 바꿔서 밝기가 변하면 잃음
