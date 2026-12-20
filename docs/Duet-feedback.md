@@ -559,7 +559,7 @@
 - 위치: main `ui/SettingsScreen.kt` `ToggleRow` (`stateDescription = 켬/끔` + `press` 의 `Role.Button`)
 - 고칠 방법: `Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange)` 로 바꾸면 "켬, 스위치" 로 읽고 두 번 눌러 바꾸기도 맞게 안내한다. 누름 효과는 `indication = null` 로 지금처럼.
 
-### `feat/photo-practice` `67f1271` 검토 (구도 추적, 색감 나란히 보기)
+### `feat/photo-practice` `67f1271` 검토 (구도 추적, 색감 나란히 보기). 12-20 12:53 UTC 에 main 에 합쳐짐, 아래 R10~R13 은 main 에 그대로 있다
 
 ### R10 [P1] 배율을 바꾸면 고른 주인공을 잃고 가운데의 다른 것을 다시 잡음
 - 위치: `ui/FramingGuide.kt` `TrackSubject` 의 `LaunchedEffect(view, quarter, travel, session.revision, zoom, owner)`, `coach/Framing.kt` `SpotTracker`
