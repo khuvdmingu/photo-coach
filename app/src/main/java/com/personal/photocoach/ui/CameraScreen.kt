@@ -530,14 +530,14 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBtn(Ic.Settings, rot, bg = iconBg, onClick = onOpenSettings)
+            IconBtn(Ic.Settings, rot, bg = iconBg, label = "설정", onClick = onOpenSettings)
             IconBtn(
                 when (flash) {
                     Flash.OFF -> Ic.FlashOff
                     Flash.AUTO -> Ic.FlashAuto
                     Flash.ON -> Ic.FlashOn
                 },
-                rot, bg = iconBg, active = flash != Flash.OFF,
+                rot, bg = iconBg, active = flash != Flash.OFF, label = "플래시 " + flash.label,
             ) {
                 flash = flash.next()
                 toast = when (flash) {
@@ -546,15 +546,18 @@ fun CameraScreen(
                     Flash.ON -> "플래시를 켰어요"
                 }
             }
-            IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, bg = iconBg, active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
+            IconBtn(
+                if (timer == 0) Ic.TimerOff else Ic.Timer, rot, bg = iconBg, active = timer > 0,
+                badge = if (timer > 0) timer.toString() else null, label = if (timer == 0) "타이머 끔" else "타이머 " + timer + "초",
+            ) {
                 setTimer(TimerSteps.firstOrNull { it > timer } ?: 0)
                 toast = if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요"
             }
-            IconBtn(null, rot, bg = iconBg, text = ratio.label) {
+            IconBtn(null, rot, bg = iconBg, text = ratio.label, label = "비율 " + ratio.label) {
                 setRatio(ratio.next())
                 toast = "비율 " + ratio.label
             }
-            IconBtn(Ic.MenuBook, rot, bg = iconBg, badge = learned.size.toString(), onClick = onOpenGlossary)
+            IconBtn(Ic.MenuBook, rot, bg = iconBg, badge = learned.size.toString(), label = "용어 모음, 본 용어 " + learned.size + "개", onClick = onOpenGlossary)
         }
     }
 
@@ -624,7 +627,10 @@ fun CameraScreen(
             }
             ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                IconBtn(Ic.Mic, rot, bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
+                IconBtn(
+                    Ic.Mic, rot, bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening,
+                    label = if (voiceState is VoiceState.Listening) "듣기 멈추기" else "말로 바꾸기", onClick = ::onMic,
+                )
             }
         }
     }

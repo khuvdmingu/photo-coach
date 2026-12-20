@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,8 +79,12 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
         }
         VGap(32.dp)
 
+        // 2, 3쪽에서 뒤로 가면 앞쪽으로 (앱이 닫히지 않게)
+        BackHandler(enabled = page > 0) { page -= 1 }
+
         AnimatedContent(targetState = page, modifier = Modifier.weight(1f), label = "onboarding") { p ->
-            Column(Modifier.fillMaxWidth()) {
+            // 글자를 키우거나 화면이 낮으면 넘친다 (장면 여섯 개): 쪽마다 스크롤
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 when (p) {
                     0 -> {
                         Txt("사진 용어를 몰라도 괜찮아요", Type.Display)

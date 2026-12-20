@@ -45,6 +45,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,11 +60,26 @@ import kotlinx.coroutines.launch
 
 /** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
 @Composable
-fun Modifier.press(onClick: () -> Unit): Modifier {
+fun Modifier.press(onClick: () -> Unit): Modifier = press(null, onClick)
+
+/**
+ * [label] 은 TalkBack 이 읽는 이름. 아이콘만 있는 단추는 꼭 준다.
+ * 글자가 있는 단추는 null 이어도 안의 글자를 읽는다 (단추 하나로 묶어 읽게 mergeDescendants).
+ */
+@Composable
+fun Modifier.press(label: String?, onClick: () -> Unit): Modifier {
     val scale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val click by rememberUpdatedState(onClick)
     return this
+        .semantics(mergeDescendants = true) {
+            role = Role.Button
+            if (label != null) contentDescription = label
+            this.onClick(label = null) {
+                click()
+                true
+            }
+        }
         .graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value

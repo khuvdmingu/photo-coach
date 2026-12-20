@@ -36,6 +36,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -108,13 +110,15 @@ fun IconBtn(
     text: String? = null,
     badge: String? = null,
     size: androidx.compose.ui.unit.Dp = 44.dp,
+    /** TalkBack 이 읽는 이름 (아이콘만 있으면 꼭) */
+    label: String? = null,
     onClick: () -> Unit,
 ) {
     val tint = if (active) Ink.Primary else Ink.Text
     val bare = bg.alpha == 0f
     Box(
         modifier
-            .press(onClick)
+            .press(label, onClick)
             .size(size)
             .then(if (bare) Modifier.halo() else Modifier.clip(CircleShape).background(bg))
             .graphicsLayer { rotationZ = rot },
@@ -216,7 +220,7 @@ fun FloatChoice(
     }
     if (boxed) {
         Row(
-            modifier.press(onClick).clip(CircleShape)
+            modifier.press(if (showText) null else label, onClick).semantics { selected = on }.clip(CircleShape)
                 .background(if (on) Ink.Primary else Ink.Glass)
                 .padding(horizontal = if (showText) 14.dp else 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -230,7 +234,7 @@ fun FloatChoice(
     }
     val color = if (on) Ink.Text else Ink.TextIdle
     Column(
-        modifier.press(onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier.press(if (showText) null else label, onClick).semantics { selected = on }.padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (icon != null) {
@@ -518,7 +522,7 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f,
         label = "ring",
     )
     Box(
-        Modifier.press(onClick).size(76.dp).clip(CircleShape).border(4.dp, ring, CircleShape).padding(8.dp)
+        Modifier.press(if (countdown > 0) "타이머 멈추기" else "찍기", onClick).size(76.dp).clip(CircleShape).border(4.dp, ring, CircleShape).padding(8.dp)
             .clip(CircleShape).background(Color.White),
         contentAlignment = Alignment.Center,
     ) {

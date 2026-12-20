@@ -462,6 +462,8 @@
 | B8 | 색 입힌 JPEG 을 메모리에 다 만든 뒤 원본 자리에 쓴다. `compress` 실패나 쓰기 실패면 원본을 건드리지 않고(원본 남기기면 빈 새 항목을 지우고) 실패로 돌린다. IS_PENDING 방식은 아직 | `camera/PostProcess.kt` |
 | B6 | 프로 패널 탭을 CameraScreen 이 `rememberSaveable` 로 들고 넘긴다(`ProPanel(tab, onTab)`, `ProTab` internal) | `ui/ProPanel.kt`, `ui/CameraScreen.kt` |
 | B25 | ON_STOP 에서 타이머를 멈춘다. 음성 "찍어"의 700ms 뒤 찍기는 아직 | `ui/CameraScreen.kt` |
+| U1 일부 | `press(label, onClick)` 를 더해 모든 누름 단추에 TalkBack 의미(단추, 누르기)를 붙였다. 글자 있는 단추는 안의 글자를 읽고, 아이콘 단추(설정, 플래시, 타이머, 비율, 용어 모음, 마이크, 셔터)는 이름을 준다. 장면, 모드 칩은 `selected`. 설정 토글의 켬과 끔, 막대 조절, 48dp 넓히기는 아직 | `ui/Components.kt`, `ui/CameraParts.kt`, `ui/CameraScreen.kt` |
+| U3 일부, B16 일부 | 온보딩 각 쪽에 세로 스크롤, 2, 3쪽에서 뒤로 가면 앞쪽으로. 아래 시트 스크롤은 아직(색감 시트 안 LazyColumn 과 겹쳐 따로 봐야 함) | `ui/OnboardingScreen.kt` |
 | B24, B23 일부 | 고치기 단추를 누르면 바꾼 것을 알림으로. 밝기를 못 바꾸는 모드면 "이 모드에서는 밝기를 바꿀 수 없어요" (HDR, 야간으로 대신 바꾸기는 아직) | `ui/CameraScreen.kt` |
 
 
