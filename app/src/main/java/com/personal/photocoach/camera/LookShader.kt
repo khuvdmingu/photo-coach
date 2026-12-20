@@ -42,6 +42,7 @@ uniform float4 fx2;
 uniform float4 tex;
 uniform float4 tex2;
 uniform float4 edgeC;
+uniform float4 wipe;
 
 float hash(float2 p) {
     float3 p3 = fract(float3(p.xyx) * 0.1031);
@@ -82,6 +83,9 @@ float2 dustLayer(float2 u, float cell, float density, float rmax, float salt) {
 
 half4 main(float2 xy) {
     float3 orig = float3(content.eval(xy).rgb);
+    if (wipe.w > 0.0 && dot(xy / size, wipe.xy) + wipe.z < wipe.w) {
+        return half4(half3(orig), 1.0);
+    }
     float3 c = orig;
     float unit = size.y / 1000.0;
     float2 u = xy / unit;
@@ -210,10 +214,12 @@ half4 main(float2 xy) {
     /** 미리보기에서 매번 새로 만들지 않게 하나를 다시 쓴다 (값만 바꿔 새 RenderEffect 를 만든다) */
     private val preview by lazy { newShader() }
 
-    private fun RuntimeShader.setParams(p: LookParams, w: Float, h: Float, seed: Float) {
+    private fun RuntimeShader.setParams(p: LookParams, w: Float, h: Float, seed: Float, comparison: Comparison? = null) {
         val look = p.look
         val unit = h / 1000f
         setFloatUniform("size", w, h)
+        if (comparison == null) setFloatUniform("wipe", 0f, 0f, 0f, 0f)
+        else setFloatUniform("wipe", comparison.x, comparison.y, comparison.offset, comparison.limit)
         val m = look?.matrix() ?: floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f)
         setFloatUniform("mr", m[0], m[1], m[2], m[3])
         setFloatUniform("mg", m[4], m[5], m[6], m[7])
@@ -241,9 +247,9 @@ half4 main(float2 xy) {
     }
 
     /** 미리보기용. [seed] 를 조금씩 바꾸면 알갱이가 필름처럼 움직인다 */
-    fun previewEffect(p: LookParams, w: Float, h: Float, seed: Float): RenderEffect {
+    fun previewEffect(p: LookParams, w: Float, h: Float, seed: Float, comparison: Comparison? = null): RenderEffect {
         val s = preview
-        s.setParams(p, w, h, seed)
+        s.setParams(p, w, h, seed, comparison)
         return RenderEffect.createRuntimeShaderEffect(s, "content")
     }
 

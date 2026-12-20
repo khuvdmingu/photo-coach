@@ -81,6 +81,10 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
     }
     VGap(12.dp)
     Txt(term.oneLine, Type.Body)
+    when (term.id) {
+        "distortion" -> PortraitPractice(term)
+        "backlight" -> LightPractice(term)
+    }
     if (term.up.isNotBlank() || term.down.isNotBlank()) {
         VGap(12.dp)
         if (term.up.isNotBlank()) Bullet(term.up)
@@ -103,7 +107,7 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
         VGap(20.dp)
         Hairline()
         VGap(16.dp)
-        Txt("직접 해 보기", Type.Section)
+        Txt("내 카메라에서 조절하기", Type.Section)
         VGap(4.dp)
         val manual = term.tryKind == TryKind.ISO || term.tryKind == TryKind.SHUTTER || term.tryKind == TryKind.WB
         val evBlocked = term.tryKind == TryKind.EXPOSURE && (controls.evStep <= 0f || controls.manualOn)

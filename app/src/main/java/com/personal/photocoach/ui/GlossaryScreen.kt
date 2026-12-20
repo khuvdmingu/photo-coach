@@ -29,7 +29,7 @@ import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
 
 /**
- * 배운 용어 모음. 본 용어는 밝게, 아직 안 본 용어는 흐리게.
+ * 용어 모음과 사진 실습. 읽기 여부는 점 색으로 구분한다.
  * 여기서는 카메라가 없어서 '직접 해 보기'는 빠진다.
  */
 @Composable
@@ -49,6 +49,11 @@ fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> 
             }
             VGap(16.dp)
             LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    PracticeShelf(content) { open = it }
+                    VGap(20.dp)
+                    Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
+                }
                 items(content.terms, key = { it.id }) { t ->
                     val got = t.id in learned
                     Row(

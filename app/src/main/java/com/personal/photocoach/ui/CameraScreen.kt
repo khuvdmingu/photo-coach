@@ -75,6 +75,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.personal.photocoach.camera.Comparison
 import com.personal.photocoach.camera.BindConfig
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.CaptureMode
@@ -82,6 +83,9 @@ import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.WbPreset
+import com.personal.photocoach.coach.Aim
+import com.personal.photocoach.coach.Spot
+import com.personal.photocoach.coach.guideZoom
 import com.personal.photocoach.coach.Coach
 import com.personal.photocoach.coach.Inputs
 import com.personal.photocoach.coach.Signals
@@ -264,6 +268,12 @@ fun CameraScreen(
     var pick by remember { mutableStateOf(Coach.Pick(null, null)) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
     var showLooks by remember { mutableStateOf(false) }
+    val framing = remember { GuideSession() }
+    var review by remember { mutableStateOf<ShotInfo?>(null) }
+    BackHandler(framing.active && countdown == 0) { framing.toggle() }
+    var comparing by remember { mutableStateOf(false) }
+    var split by remember { mutableFloatStateOf(0.5f) }
+    BackHandler(comparing) { comparing = false }
     // 색감 목록 썸네일: 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -281,6 +291,8 @@ fun CameraScreen(
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
     val params = LookParams(look, amount, warmth, texture)
+    val canCompare = !params.isIdentity && (look == null || amount > 0.001f)
+    LaunchedEffect(canCompare) { if (!canCompare) comparing = false }
     val landscape = hold == 90 || hold == 270
 
     // ---- 아이콘 돌리기: 가까운 쪽으로 돈다 (거꾸로 든 건 세로로 본다) ----
@@ -302,6 +314,15 @@ fun CameraScreen(
         270 -> 1
         else -> 0
     }
+
+    val guideVisible = framing.active && !showLooks && openTerm == null && review == null
+    val trackingView = previewView
+    if (guideVisible && !framing.applied && trackingView != null && bound.ready && !busy) {
+        TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom)
+    }
+    val aim = if (guideVisible && !framing.applied) framing.point?.let {
+        Aim(framing.guide, it, zoom, guideZoom(zoom, zoomRange.endInclusive, framing.guide))
+    } else null
 
     // ---- 카메라 묶기: 모드, 비율, 저장 형식이 바뀌면 다시 ----
     val cfg = BindConfig(mode, ratio, ultraHdr, raw)
@@ -349,7 +370,7 @@ fun CameraScreen(
     // '맞춤' 진동은 고쳐 볼 것이 있다가 사라질 때만 (카메라를 열자마자 울리지 않게)
     var goodArmed by remember { mutableStateOf(false) }
     LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
-    LaunchedEffect(good) { if (good && coachOn && goodArmed) { goodArmed = false; shutterFx.good(feedback) } }
+    LaunchedEffect(good) { if (good && coachOn && goodArmed && !framing.active) { goodArmed = false; shutterFx.good(feedback) } }
 
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
@@ -465,6 +486,13 @@ fun CameraScreen(
         return if (enabled) tip else tip.copy(action = null)
     }
 
+    fun openGallery(uri: Uri) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "image/jpeg")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
+    }
+
     fun takeNow() {
         if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || controller.busy.value) return
         if (!controller.bound.value.ready) {
@@ -475,6 +503,9 @@ fun CameraScreen(
         shutterFx.shot(feedback, soundLevel)
         val l = look
         val p = LookParams(l, amount, warmth, texture)
+        val guideAtShot = if (framing.active) framing.guide else null
+        val zoomAtShot = controller.zoom.value
+        val colorAtShot = if (p.isIdentity) "원본" else l?.title ?: "색온도 조절"
         controller.takePhoto(
             look = p,
             cinema = l?.cinemaRatio?.takeIf { amount > 0f },
@@ -482,11 +513,12 @@ fun CameraScreen(
             label = l?.id ?: "",
             onSaved = { uri ->
                 val text = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요"
-                notice = if (uri == null) Notice(text) else Notice(text, "사진 보기") {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "image/jpeg")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                    }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
+                notice = when {
+                    uri == null -> Notice(text)
+                    guideAtShot != null -> Notice(text, "구도 보기") {
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot)
+                    }
+                    else -> Notice(text, "사진 보기") { openGallery(uri) }
                 }
             },
             onFail = { msg -> notifyUser(msg) },
@@ -586,7 +618,7 @@ fun CameraScreen(
 
     val topIcons: @Composable () -> Unit = {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp)
+            Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp)
                 .onGloballyPositioned { topEdge = it.boundsInRoot().bottom },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -614,6 +646,11 @@ fun CameraScreen(
             IconBtn(null, rot, "사진 비율 " + ratio.label, bg = iconBg, text = ratio.label) {
                 setRatio(ratio.next())
                 notifyUser("비율 " + ratio.label)
+            }
+            IconBtn(null, rot, if (framing.active) "구도 안내 끄기" else "구도 안내 켜기",
+                bg = iconBg, text = "구도", active = framing.active) {
+                notice = null
+                framing.toggle()
             }
             IconBtn(Ic.MenuBook, rot, "용어 모음", bg = iconBg, badge = learned.size.toString(), onClick = onOpenGlossary)
         }
@@ -644,6 +681,10 @@ fun CameraScreen(
                 message != null -> StatusBar(message.text, hz, message.label) {
                     notice = null
                     message.action?.invoke()
+                }
+                framing.active -> GuideBar(framing, aim, content.framing, hz) { suggested ->
+                    framing.applied = true
+                    controller.setZoom(suggested)
                 }
                 coachOn && w != null -> TipCard(
                     tip = available(w), term = content.term(w.term),
@@ -683,7 +724,7 @@ fun CameraScreen(
             Box(Modifier.weight(1f)) {
                 LookButton(look = look, active = !params.isIdentity, boxed = boxed, labels = labelStyle, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
-            ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
+            ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 IconBtn(Ic.Mic, rot, if (voiceState is VoiceState.Listening) "듣기 종료" else "음성 명령", bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
             }
@@ -709,13 +750,16 @@ fun CameraScreen(
     val preview: @Composable (Modifier) -> Unit = { mod ->
         Box(
             mod
-                .pointerInput(Unit) {
+                .pointerInput(comparing) {
+                    if (comparing) return@pointerInput
                     detectTapGestures { o ->
                         controller.focusAt(o.x, o.y)
-                        focusAt = o
+                        if (framing.active) framing.select(Spot(o.x / size.width, o.y / size.height))
+                        else focusAt = o
                     }
                 }
-                .pointerInput(Unit) {
+                .pointerInput(comparing) {
+                    if (comparing) return@pointerInput
                     detectTransformGestures { _, _, zc, _ ->
                         val now = System.currentTimeMillis()
                         if (now - pinch.at > 300) pinch.target = controller.zoom.value
@@ -741,11 +785,14 @@ fun CameraScreen(
                         renderEffect = if (params.isIdentity) {
                             null
                         } else {
-                            LookShader.previewEffect(params, size.width, size.height, seed).asComposeRenderEffect()
+                            LookShader.previewEffect(params, size.width, size.height, seed, if (comparing) Comparison(quarter, split) else null).asComposeRenderEffect()
                         }
                     },
             )
-            Guides(
+            if (comparing) CompareDivider(quarter, split) { split = it }
+            else if (framing.active) {
+                FrameMarks(framing.guide, aim, Modifier.fillMaxSize().rotateLayout(quarter), review = framing.applied)
+            } else Guides(
                 scene = scene,
                 tiltDeg = motionState.value.tiltDeg,
                 fromFlatDeg = motionState.value.fromFlatDeg,
@@ -756,9 +803,9 @@ fun CameraScreen(
                 lookGuide = look?.guide?.takeIf { amount > 0f },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
             )
-            focusAt?.let { FocusRing(it) }
+            if (!comparing) focusAt?.let { FocusRing(it) }
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
-            if (!landscape && !open) {
+            if (!comparing && !landscape && !open) {
                 tipArea(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))
             }
         }
@@ -777,7 +824,7 @@ fun CameraScreen(
             preview(pmod.align(Alignment.TopCenter))
 
             // 위
-            Column(
+            if (!comparing) Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .then(
                         when {
@@ -797,7 +844,7 @@ fun CameraScreen(
             }
 
             // 아래
-            Column(
+            if (!comparing) Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
             ) {
                 if (!landscape) tipArea(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
@@ -824,20 +871,20 @@ fun CameraScreen(
         } else {
             // ---- 틀 있는 화면 ----
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                topIcons()
-                if (!landscape) {
+                if (!comparing) topIcons()
+                if (!comparing && !landscape) {
                     SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
                     readouts()
                 }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = if (comparing) Alignment.Center else Alignment.TopCenter) {
                     val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
                     preview(
                         (if (ar == null) Modifier.fillMaxSize() else Modifier.aspectRatio(ar))
                             .clip(shape),
                     )
                 }
-                if (!landscape) proPanel()
-                Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
+                if (!comparing && !landscape) proPanel()
+                if (!comparing) Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
                     Spacer(Modifier.height(4.dp))
                     zoomBar()
                     ModeBar(mode, boxed, labelStyle, quarter, onMode = ::setMode)
@@ -847,7 +894,7 @@ fun CameraScreen(
         }
 
         // ---- 가로로 들었을 때: 위 아이콘과 아래 단추 사이 칸을 가로 화면으로 돌려 쓴다 ----
-        if (landscape && bottomEdge > topEdge + 100f) {
+        if (!comparing && landscape && bottomEdge > topEdge + 100f) {
             val d = LocalDensity.current
             Box(
                 Modifier.fillMaxSize().padding(
@@ -883,7 +930,13 @@ fun CameraScreen(
         val listH = (LocalConfiguration.current.screenWidthDp - 190).coerceAtLeast(160).dp
         Box(Modifier.fillMaxSize().then(if (landscape) Modifier.systemBarsPadding().rotateLayout(quarter) else Modifier)) {
             // 색감 시트
-            Sheet(visible = showLooks, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
+            if (comparing) {
+                Box(if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) {
+                    CompareControls(look?.title ?: "색온도", split, { split = it },
+                        back = { comparing = false }, done = { comparing = false; showLooks = false })
+                }
+            }
+            Sheet(visible = showLooks && !comparing, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
                 LooksContent(
                     looks = content.looks,
                     current = look,
@@ -903,11 +956,24 @@ fun CameraScreen(
                     onApplySetup = { applySetup(it); showLooks = false },
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
+                    onCompare = if (!canCompare || countdown > 0 || busy) null else ({
+                        voice.cancel()
+                        cancelTimer()
+                        split = 0.5f
+                        comparing = true
+                    }),
                     thumbs = thumbs,
                     maxListHeight = if (landscape) listH else null,
                 )
             }
 
+            val shot = review
+            Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
+                if (shot != null) ShotCard(shot, content.framing, { review = null }) {
+                    review = null
+                    openGallery(shot.uri)
+                }
+            }
             // 용어 카드
             val t = openTerm
             val closeTerm = {

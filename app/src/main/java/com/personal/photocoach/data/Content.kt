@@ -67,12 +67,13 @@ data class Term(
     val down: String,
     val whenToUse: String,
     val tryKind: TryKind,
+    val lesson: List<String>,
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
 }
 
-class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>) {
+class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>, val framing: Map<String, List<String>>) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -80,17 +81,20 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>)
 
     companion object {
         fun load(context: Context): Content {
-            val tips = parseTips(context.readAsset("coach/tips.json"))
+            val root = JSONObject(context.readAsset("coach/tips.json"))
+            val tips = parseTips(root)
+            val guides = root.getJSONObject("framing")
+            val framing = guides.keys().asSequence().associateWith { guides.getJSONArray(it).strings() }
             val terms = parseTerms(context.readAsset("coach/terms.json"))
             val looks = Looks.parse(context.readAsset("coach/looks.json"))
-            return Content(tips, terms, looks)
+            return Content(tips, terms, looks, framing)
         }
 
         private fun Context.readAsset(path: String): String =
             assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-        private fun parseTips(json: String): List<Tip> {
-            val arr = JSONObject(json).getJSONArray("tips")
+        private fun parseTips(json: JSONObject): List<Tip> {
+            val arr = json.getJSONArray("tips")
             return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 val scenes = o.optJSONArray("scenes").strings()
@@ -129,6 +133,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>)
                     up = o.optString("up", ""),
                     down = o.optString("down", ""),
                     whenToUse = o.optString("when", ""),
+                    lesson = o.optJSONArray("lesson").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE
                         "iso" -> TryKind.ISO

@@ -60,6 +60,7 @@ fun ColumnScope.LooksContent(
     onApplySetup: (Look) -> Unit,
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
+    onCompare: (() -> Unit)?,
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
     thumbs: Map<String, ImageBitmap> = emptyMap(),
@@ -77,10 +78,11 @@ fun ColumnScope.LooksContent(
         Icon(Ic.Palette, tint = Ink.Primary)
         Spacer(Modifier.size(8.dp))
         Txt("색감", Type.Display.copy(fontSize = 22.sp), modifier = Modifier.weight(1f))
+        if (onCompare != null) LinkButton("전후 비교", color = Ink.Primary, onClick = onCompare)
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     Spacer(Modifier.size(4.dp))
-    Txt("그 시대, 그 필름, 그 영화의 색과 질감(알갱이, 먼지, 종이 결)을 흉내 내요. 색감을 고르면 세기를 조절할 수 있어요.", Type.Meta)
+    Txt(if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
