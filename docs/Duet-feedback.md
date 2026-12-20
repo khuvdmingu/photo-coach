@@ -46,7 +46,7 @@
 
 하나씩 `feat/` 브랜치에서 고치고 Actions 를 통과시킨다. 괄호는 이 문서의 ID 다.
 
-1. 구도 추적이 찍을 때마다 주인공을 잃는 것 (R10). `SpotTracker` 를 `GuideSession` 으로 옮기고 키에서 `zoom`, `quarter` 빼기. GuideTest 하나 더.
+1. 구도 추적이 찍을 때마다 주인공을 잃는 것 (R10). `feat/scene-ai` 의 AI 구도를 이어 가기 전에 먼저(R14). `SpotTracker` 를 `GuideSession` 으로 옮기고 키에서 `zoom`, `quarter` 빼기. GuideTest 하나 더.
 2. 구도 추적이 미리보기 전체 크기 비트맵을 메인에서 뜨는 것 (R11). 밝기 재기처럼 TextureView `getBitmap(64, 80)` 으로.
 3. 화면 맨 위 `info`, `stats` 구독 (P1 남은 부분, R3). `captureCallback` 에서 같은 값이면 안 내보내기, `Readouts` 안에서 collect.
 4. 릴리스 R8 켜기 (P8). 21.6MB APK. 켠 뒤 폰에서 모든 화면을 한 번씩.
@@ -605,6 +605,11 @@
 - 위치: `ui/FramingGuide.kt` `copy.getValue(guide.name)`, `[0]`, `[1]`, `data/Content.kt` `root.getJSONObject("framing")`
 - 지금 tips.json 은 네 키(CENTER, LEFT, RIGHT, STREET)에 두 줄씩 있어 괜찮다. CLAUDE.md 대로 문장을 json 에서 고치다 한 줄을 지우면 카메라 화면에서 죽는다.
 - 고칠 방법: `Content.load` 에서 `LayoutGuide.entries` 마다 두 줄이 있는지 확인하고 없으면 기본 문장으로 채운다. `GuideTest` 나 tools 쪽에 json 검사 하나.
+
+### R14 [P2] `feat/scene-ai` 인계(`64ae38e`)를 이어받을 세션에게: AI 구도 전에 할 것
+- AI 피사체 인식은 지금 `TrackSubject` 자리에 붙는다. 그래서 R10(찍을 때마다 추적이 새로 시작)과 R11(전체 크기 비트맵을 메인에서)을 먼저 고친다. 안 그러면 모델이 찾은 주인공도 한 장 찍을 때마다 사라지고, 모델 입력(320x320)을 만들려고 큰 비트맵을 메인에서 또 뜨게 된다. 모델 입력은 `ImageAnalysis` 프레임(이미 분석 스레드, 640x480)에서 만드는 편이 메인을 건드리지 않는다. 확장 모드처럼 분석이 안 붙는 경우만 TextureView 작은 비트맵.
+- 모델과 MediaPipe Tasks Vision 을 넣으면 APK 가 커진다(모델 약 4.6MB, 인계 문서 기준. 네이티브 라이브러리는 기기 ABI 마다). 지금 R8 이 꺼져 있고(P8) APK 가 21.6MB 다. 넣을 때 `ndk { abiFilters += "arm64-v8a" }`(S25 Ultra 기준 기기)와 R8 을 같이 켜서 크기를 지시서에 적는다.
+- 병합 매니페스트에 INTERNET 이 끼지 않는지 빌드 산출물의 `AndroidManifest.xml` 을 확인한다(CLAUDE.md: 1단계는 INTERNET 권한 없음, 넣으려면 사용자에게 먼저 묻기).
 
 ## 7. 폰에서 확인할 것 (D1~D9)
 
