@@ -559,6 +559,31 @@
 - 위치: main `ui/SettingsScreen.kt` `ToggleRow` (`stateDescription = 켬/끔` + `press` 의 `Role.Button`)
 - 고칠 방법: `Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange)` 로 바꾸면 "켬, 스위치" 로 읽고 두 번 눌러 바꾸기도 맞게 안내한다. 누름 효과는 `indication = null` 로 지금처럼.
 
+### `feat/photo-practice` `67f1271` 검토 (구도 추적, 색감 나란히 보기)
+
+### R10 [P1] 배율을 바꾸면 고른 주인공을 잃고 가운데의 다른 것을 다시 잡음
+- 위치: `ui/FramingGuide.kt` `TrackSubject` 의 `LaunchedEffect(view, quarter, travel, session.revision, zoom, owner)`, `coach/Framing.kt` `SpotTracker`
+- 문제: 키에 `zoom` 이 있어서 배율이 0.1배만 바뀌어도(핀치, 칩, '2.4배 적용') 추적을 처음부터 다시 한다. 다시 시작할 때 `tap` 은 이미 지워져 있어서(`session.tapped = null`) 사용자가 눌러 고른 주인공이 아니라 가운데 근처에서 대비가 가장 큰 곳을 새로 잡는다. 이 기능의 흐름이 "맞추기 → 배율 적용"이라 바로 그 순간에 주인공이 바뀐다. `quarter` 도 키라 폰을 돌리면 같은 일이 생긴다(추적은 그림 좌표라 돌리기와 상관없고, `upright` 는 읽을 때만 하면 된다).
+- 고칠 방법:
+  1. 키에서 `zoom`, `quarter` 를 뺀다. `quarter` 는 `rememberUpdatedState` 로 읽어 `upright(quarterNow)`.
+  2. 배율이 바뀌면 `SpotTracker.rescale(old, new)` 로 지금 점을 가운데 기준으로 옮긴다: `p' = 0.5 + (p - 0.5) * new / old`. 그 자리에서 탭처럼 좁게(±2칸) 다시 찾아 무늬(`anchor`)를 새로 뜬다.
+  3. `GuideTest` 에 "2배 적용 뒤에도 같은 점" 시험을 더한다(합성 그림에 점 두 개, 하나를 탭).
+
+### R11 [P2] 추적이 미리보기 전체 크기 비트맵을 0.3초마다 메인 스레드에서 뜸
+- 위치: `ui/FramingGuide.kt` `val bitmap = runCatching { view.bitmap }.getOrNull()` (메인), 그 뒤 64x80 으로 줄임
+- 문제: P2 와 같다(약 1440x1920, 11MB 복사가 메인에서). 확장 모드면 밝기 재기 `sampler` 도 0.35초마다 같은 일을 해서 둘이 겹친다.
+- 고칠 방법: `(view.getChildAt(0) as? TextureView)?.getBitmap(SpotTracker.W, SpotTracker.H)` 로 바로 작게 뜬다(`CameraController.sampler` 와 같은 방식). 가능하면 컨트롤러 한 곳에서 64x80 한 장을 떠서 둘이 나눠 쓴다.
+
+### R12 [P3] 무늬를 한 번 뜨면 안 바꿔서 밝기가 변하면 잃음
+- 위치: `coach/Framing.kt` `SpotTracker.update` 의 `anchor` (처음 한 번만), 오차 한도 `81 * 27`
+- 문제: 자동 노출이 바뀌거나(구름, 역광 안내로 밝기 -0.7) 주인공이 조금 돌면 9x9 무늬의 절대 밝기 차이가 커져 "주인공을 다시 눌러 주세요"가 뜬다. 밝기 고치기 단추를 누른 직후 추적이 끊기는 셈이다.
+- 고칠 방법: 비교할 때 두 무늬의 평균을 빼고 잰다(zero-mean SAD). 잘 맞은 화면(오차가 한도의 절반 아래)에서는 `anchor = 0.8 * anchor + 0.2 * 지금` 으로 조금씩 갱신한다.
+
+### R13 [P3] 구도 문구를 `getValue` 로 꺼내서 json 을 잘못 고치면 앱이 죽음
+- 위치: `ui/FramingGuide.kt` `copy.getValue(guide.name)`, `[0]`, `[1]`, `data/Content.kt` `root.getJSONObject("framing")`
+- 지금 tips.json 은 네 키(CENTER, LEFT, RIGHT, STREET)에 두 줄씩 있어 괜찮다. CLAUDE.md 대로 문장을 json 에서 고치다 한 줄을 지우면 카메라 화면에서 죽는다.
+- 고칠 방법: `Content.load` 에서 `LayoutGuide.entries` 마다 두 줄이 있는지 확인하고 없으면 기본 문장으로 채운다. `GuideTest` 나 tools 쪽에 json 검사 하나.
+
 ## 7. 폰에서 확인할 것 (지시서 10절에 이어 붙일 것)
 
 22. 음식 장면에서 폰을 식탁에 눕혀 1분: 아이콘이 돌지 않는지, 찍은 사진 방향이 맞는지 (B1)
