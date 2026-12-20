@@ -115,7 +115,7 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                         VGap(24.dp)
                         Feature("위쪽 칩", "장면을 바꿔요: 풍경, 인물, 전신, 음식, 여행, 오브제")
                         Feature("ISO, 셔터 숫자", "카메라가 지금 쓰는 값이에요. 눌러 보면 뜻이 나와요.")
-                        Feature("용어 모음", "본 용어는 모아 둬요. 왼쪽 아래 단추예요.")
+                        Feature("용어 모음", "본 용어는 모아 둬요. 오른쪽 위 책 단추예요.")
                     }
                 }
             }

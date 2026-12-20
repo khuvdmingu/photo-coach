@@ -17,6 +17,7 @@ import android.provider.MediaStore
 import android.util.Range
 import android.util.Rational
 import android.view.Surface
+import android.view.TextureView
 import android.view.WindowManager
 import androidx.camera.camera2.interop.Camera2CameraControl
 import androidx.camera.camera2.interop.Camera2CameraInfo
@@ -373,7 +374,9 @@ class CameraController(private val context: Context) {
     private val sampler = object : Runnable {
         override fun run() {
             if (!sampling) return
-            val bmp = safe { previewView?.bitmap }
+            // 작게 바로 뜬다: TextureView(COMPATIBLE 모드의 자식)에서 72x96 으로. 안 되면 전체 크기로
+            val tv = previewView?.getChildAt(0) as? TextureView
+            val bmp = safe { tv?.getBitmap(72, 96) } ?: safe { previewView?.bitmap }
             if (bmp != null) {
                 analysisExecutor.execute {
                     _stats.value = statsFromBitmap(bmp)

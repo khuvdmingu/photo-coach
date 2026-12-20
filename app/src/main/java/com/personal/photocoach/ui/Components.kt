@@ -215,7 +215,7 @@ fun BoxScope.Sheet(
         enter = if (side == 0) slideInVertically(initialOffsetY = { it }) else slideInHorizontally(initialOffsetX = { if (side > 0) it else -it }),
         exit = if (side == 0) slideOutVertically(targetOffsetY = { it }) else slideOutHorizontally(targetOffsetX = { if (side > 0) it else -it }),
     ) {
-        val shape = remember { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
+        val shape = remember(side) { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
         if (side == 0) {
             Column(
                 Modifier

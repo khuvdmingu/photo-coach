@@ -45,7 +45,7 @@ fun DeviceCheckScreen(onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Txt("기기 점검", Type.Display)
             VGap(4.dp)
-            Txt("이 폰의 카메라가 이 앱에 주는 것이에요. 안 되는 것은 기본 처리로 대신 찍어요.", Type.Soft)
+            Txt("이 폰 카메라에서 이 앱이 쓸 수 있는 기능이에요. 안 되는 것은 기본 처리로 대신 찍어요.", Type.Soft)
             VGap(24.dp)
 
             val r = report
@@ -64,7 +64,7 @@ fun DeviceCheckScreen(onBack: () -> Unit) {
                         Line(r.extensionsReady, if (r.extensionsReady) "확장 모드를 읽었어요" else "확장 모드를 못 읽었어요")
                         for (row in r.rows) {
                             val tail = when {
-                                !row.available -> "안 줘요, 기본 처리로 찍어요"
+                                !row.available -> "안 돼요. 기본 처리로 찍어요"
                                 row.analysis -> "돼요"
                                 else -> "돼요 (밝기 재기는 미리보기로 대신)"
                             }

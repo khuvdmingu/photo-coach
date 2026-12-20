@@ -65,13 +65,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.BindConfig
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.coach.Coach
 import com.personal.photocoach.coach.Inputs
 import com.personal.photocoach.coach.Signals
@@ -173,9 +177,18 @@ fun CameraScreen(
     val raw = remember { prefs.raw }
     val keepOriginal = remember { prefs.keepOriginal }
 
-    DisposableEffect(Unit) {
-        motion.start()
+    // 센서는 화면이 보일 때만 (홈으로 나가면 끈다: 50Hz 로 계속 돌면 배터리를 먹는다)
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_START -> motion.start()
+                Lifecycle.Event.ON_STOP -> motion.stop()
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(obs)
         onDispose {
+            owner.lifecycle.removeObserver(obs)
             motion.stop()
             controller.release()
             shutterFx.release()
@@ -265,17 +278,20 @@ fun CameraScreen(
     LaunchedEffect(bound) {
         val b = bound
         if (b.ready && b.mode.ext != ExtensionMode.NONE && b.mode != CaptureMode.PHOTO && !b.usingExtension) {
-            toast = "이 폰이 " + b.mode.label + " 처리를 주지 않아서 기본 처리로 찍어요"
+            toast = "이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요"
         }
     }
 
     // ---- 안내 고르기: 1초에 4번 ----
     val inputsNow by rememberUpdatedState(Inputs(stats, info, m, scene, zoom, ev, mode.id))
     val sceneNow by rememberUpdatedState(scene)
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(250)
-            pick = coach.update(Signals.active(inputsNow), sceneNow)
+    LaunchedEffect(owner) {
+        // 화면이 보일 때만 돈다 (delay 루프는 백그라운드에서도 돌기 때문)
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(250)
+                pick = coach.update(Signals.active(inputsNow), sceneNow)
+            }
         }
     }
 
@@ -291,7 +307,10 @@ fun CameraScreen(
     }
 
     val good = pick.warning == null && stats != null
-    LaunchedEffect(good) { if (good && coachOn) shutterFx.good(feedback) }
+    // '맞춤' 진동은 고쳐 볼 것이 있다가 사라질 때만 (카메라를 열자마자 울리지 않게)
+    var goodArmed by remember { mutableStateOf(false) }
+    LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
+    LaunchedEffect(good) { if (good && coachOn && goodArmed) shutterFx.good(feedback) }
 
     LaunchedEffect(toast) {
         if (toast != null) {
@@ -408,7 +427,7 @@ fun CameraScreen(
     fun runVoice(candidates: List<String>) {
         val cmds = candidates.asSequence().map { parser.parse(it) }.firstOrNull { it.isNotEmpty() }
         if (cmds == null) {
-            toast = "\"" + candidates.first() + "\" 는 아직 못 알아들어요"
+            toast = "아직 모르는 말이에요: \"" + candidates.first() + "\""
             return
         }
         for (c in cmds) {
@@ -756,7 +775,9 @@ fun CameraScreen(
             }
         }
 
-        // 알림 한 줄
+        // 알림 한 줄 (사라지는 동안에도 마지막 글을 보여 준다)
+        var lastToast by remember { mutableStateOf("") }
+        toast?.let { lastToast = it }
         AnimatedVisibility(
             visible = toast != null,
             modifier = Modifier.align(Alignment.Center),
@@ -766,7 +787,7 @@ fun CameraScreen(
             Box(
                 Modifier.rotateLayout(quarter).widthIn(max = 360.dp).glass(hz, CircleShape)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) { Txt(toast ?: "", Type.Label) }
+            ) { Txt(lastToast, Type.Label) }
         }
 
         // 첫 실행 말풍선
@@ -820,7 +841,17 @@ fun CameraScreen(
             // 용어 카드
             val t = openTerm
             val closeTerm = {
-                if (mode != CaptureMode.PRO && (t?.tryKind == TryKind.ISO || t?.tryKind == TryKind.SHUTTER)) controller.clearManual()
+                // 프로 모드가 아니면 해 보기로 바꾼 값을 자동으로 돌린다 (색도 같이)
+                if (mode != CaptureMode.PRO) {
+                    when (t?.tryKind) {
+                        TryKind.ISO, TryKind.SHUTTER -> controller.clearManual()
+                        TryKind.WB -> {
+                            controller.setKelvin(null)
+                            controller.setWb(WbPreset.AUTO)
+                        }
+                        else -> Unit
+                    }
+                }
                 openTerm = null
             }
             Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide) {

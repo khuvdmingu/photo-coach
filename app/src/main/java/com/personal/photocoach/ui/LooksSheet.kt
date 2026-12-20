@@ -78,7 +78,7 @@ fun ColumnScope.LooksContent(
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     Spacer(Modifier.size(4.dp))
-    Txt("그 해, 그 영화의 색과 질감(알갱이, 먼지, 종이 결)을 흉내 내요. 찍을 때도 같은 모습으로 저장돼요.", Type.Meta)
+    Txt("그 시대, 그 필름, 그 영화의 색과 질감(알갱이, 먼지, 종이 결)을 흉내 내요. 보이는 그대로 저장돼요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }

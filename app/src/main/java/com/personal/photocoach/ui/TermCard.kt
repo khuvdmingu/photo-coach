@@ -138,7 +138,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 )
                 Ends("깨끗하게", "밝게, 자글자글")
                 VGap(8.dp)
-                Txt("셔터는 지금 값에 붙잡아 둬요. 카드를 닫으면 자동으로 돌아가요.", Type.Meta)
+                Txt("셔터는 지금 값으로 고정해요. 카드를 닫으면 다시 자동이 돼요.", Type.Meta)
             }
         }
         TryKind.SHUTTER -> {
@@ -157,7 +157,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 )
                 Ends("빠르게, 어둡게", "느리게, 밝게")
                 VGap(8.dp)
-                Txt("ISO는 지금 값에 붙잡아 둬요. 카드를 닫으면 자동으로 돌아가요.", Type.Meta)
+                Txt("ISO는 지금 값으로 고정해요. 카드를 닫으면 다시 자동이 돼요.", Type.Meta)
             }
         }
         TryKind.WB -> {

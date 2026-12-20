@@ -104,7 +104,7 @@ fun SettingsScreen(
                         Feedback.NONE -> Ic.VolumeOff
                     }
                     val desc = when (f) {
-                        Feedback.HAPTIC -> "찍을 때 손에 톡 하고 울려요. 맞춰졌을 때도 가볍게 한 번."
+                        Feedback.HAPTIC -> "찍을 때 손에 톡 하고 울려요. 구도가 맞았을 때도 가볍게 한 번 울려요."
                         Feedback.SOUND -> "찰칵 소리를 내요. 크기는 아래에서 골라요. 폰이 무음이나 진동 모드면 안 나요."
                         Feedback.NONE -> "소리도 진동도 없이 찍어요. 조용한 곳에서 써요."
                     }
@@ -158,14 +158,14 @@ fun SettingsScreen(
                     prefs.ultraHdr = it
                 }
                 ToggleRow(
-                    Ic.RawOn, "RAW 도 저장",
+                    Ic.RawOn, "RAW도 저장",
                     "편집 앱에서 고칠 수 있는 DNG 파일도 같이 남겨요. 삼성 처리 모드에서는 안 될 수 있어요. 색감은 입히지 않아요.",
                     raw,
                 ) {
                     raw = it
                     prefs.raw = it
                 }
-                ToggleRow(Ic.PhotoLibrary, "색감 입힐 때 원본도", "색을 입힌 사진과 원래 사진을 둘 다 남겨요.", keepOriginal) {
+                ToggleRow(Ic.PhotoLibrary, "색감을 입힐 때 원본도 저장", "색을 입힌 사진과 원래 사진을 둘 다 남겨요.", keepOriginal) {
                     keepOriginal = it
                     prefs.keepOriginal = it
                 }
@@ -189,9 +189,9 @@ fun SettingsScreen(
             }
 
             Section("더 보기") {
-                LinkRow(Ic.FactCheck, "기기 점검", "이 폰이 야간, 인물, HDR 처리와 RAW, 켈빈을 주는지 봐요.", onDeviceCheck)
+                LinkRow(Ic.FactCheck, "기기 점검", "이 폰에서 야간, 인물, HDR 처리와 RAW, 켈빈을 쓸 수 있는지 봐요.", onDeviceCheck)
                 LinkRow(Ic.MenuBook, "용어 모음", "지금까지 본 용어를 모아 봐요.", onGlossary)
-                LinkRow(Ic.Replay, "처음 안내 다시 보기", "장면 고르기부터 다시 시작해요.", onReplayOnboarding)
+                LinkRow(Ic.Replay, "처음 안내 다시 보기", "첫 소개부터 다시 보고, 카메라 말풍선도 다시 떠요.", onReplayOnboarding)
             }
             VGap(32.dp)
         }

@@ -157,7 +157,7 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState?, boxed: Boolean
                     Ends("푸르게 (낮은 K)", "노랗게 (높은 K)", ft)
                 } else {
                     Spacer(Modifier.size(4.dp))
-                    Txt("켈빈 숫자로 정하는 건 이 폰이 아직 안 줘요. 위 프리셋으로 골라요.", ft(Type.Meta))
+                    Txt("이 폰은 켈빈 숫자로 정할 수 없어요. 위에서 비슷한 빛을 골라요.", ft(Type.Meta))
                 }
             }
             ProTab.EV -> {
@@ -171,7 +171,7 @@ fun ProPanel(c: CameraController, v: ProValues, haze: HazeState?, boxed: Boolean
                         { f -> c.setExposureIndex((ex.minIndex + f * span).roundToInt()) },
                     )
                     Ends("어둡게", "밝게", ft)
-                    if (v.manualOn) Txt("ISO, 셔터를 직접 정해 두면 밝기는 안 먹어요.", ft(Type.Meta))
+                    if (v.manualOn) Txt("ISO나 셔터를 직접 정하면 밝기 막대는 바뀌지 않아요.", ft(Type.Meta))
                 }
             }
         }

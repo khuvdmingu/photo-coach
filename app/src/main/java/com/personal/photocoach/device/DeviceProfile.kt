@@ -30,7 +30,7 @@ object S25Ultra {
     val zoomStops = listOf(0.6f, 1f, 2f, 3f, 5f, 10f)
 
     /** 이 배율이 어느 렌즈를 쓰는지 (용어 카드의 '지금 쓰는 렌즈' 설명) */
-    fun lensFor(zoom: Float): Lens = lenses.last { zoom + 0.01f >= it.zoom }
+    fun lensFor(zoom: Float): Lens = lenses.lastOrNull { zoom + 0.01f >= it.zoom } ?: lenses.first()
 }
 
 /** 칩 글자: 0.6, 1, 2, 3 ... 뒤에 '배' */
