@@ -568,6 +568,7 @@
   1. 키에서 `zoom`, `quarter` 를 뺀다. `quarter` 는 `rememberUpdatedState` 로 읽어 `upright(quarterNow)`.
   2. 배율이 바뀌면 `SpotTracker.rescale(old, new)` 로 지금 점을 가운데 기준으로 옮긴다: `p' = 0.5 + (p - 0.5) * new / old`. 그 자리에서 탭처럼 좁게(±2칸) 다시 찾아 무늬(`anchor`)를 새로 뜬다.
   3. `GuideTest` 에 "2배 적용 뒤에도 같은 점" 시험을 더한다(합성 그림에 점 두 개, 하나를 탭).
+- 같은 일이 한 장 찍을 때마다도 생긴다: `CameraScreen` 이 `!busy` 일 때만 `TrackSubject(...)` 를 그려서, 저장하는 동안 빠졌다가 다시 들어오면서 추적을 새로 시작한다. 추적 상태(`SpotTracker`)를 `GuideSession` 안으로 옮겨 composable 밖에서 살게 하고, busy 동안은 루프만 쉬게 한다(`if (busy) { delay(300); continue }`).
 
 ### R11 [P2] 추적이 미리보기 전체 크기 비트맵을 0.3초마다 메인 스레드에서 뜸
 - 위치: `ui/FramingGuide.kt` `val bitmap = runCatching { view.bitmap }.getOrNull()` (메인), 그 뒤 64x80 으로 줄임
