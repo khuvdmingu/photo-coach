@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -236,6 +237,18 @@ fun CameraScreen(
     var hintStep by remember { mutableIntStateOf(if (prefs.showCameraHints) 0 else -1) }
     var countdown by remember { mutableIntStateOf(0) }
     var timerJob by remember { mutableStateOf<Job?>(null) }
+    // 타이머가 도는 중에 화면을 떠나면 멈춘다 (안 보이는 데서 찍지 않게)
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_STOP) {
+                timerJob?.cancel()
+                countdown = 0
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    var proTab by rememberSaveable { mutableStateOf(ProTab.ISO) }
     var focusAt by remember { mutableStateOf<Offset?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var voiceAsk by remember { mutableIntStateOf(0) }
@@ -593,6 +606,8 @@ fun CameraScreen(
                 v = ProValues(info, manual, manualOn, exposure, evIndex, wb, kelvin, focus, pro),
                 haze = hz,
                 boxed = boxed,
+                tab = proTab,
+                onTab = { proTab = it },
                 modifier = Modifier.padding(horizontal = 12.dp),
                 onTerm = ::openTermById,
             )

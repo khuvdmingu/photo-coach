@@ -444,7 +444,7 @@
 
 아래는 이 브랜치에 코드로 넣었다. 아직 Actions 컴파일 기록이 없으면 그렇게 적는다. 작업 세션은 cherry-pick 하거나 같은 내용을 다시 넣는다.
 
-커밋 `efd7460`. 컴파일: Actions run 17(workflow_dispatch, Duet-feedback) 통과, 2026-12-20. 폰 확인은 아직 안 했다. 이 run 이 빌드 번호 17 을 썼으니 main 의 다음 APK 는 0.2.18 부터다.
+커밋 `efd7460` 부터 이 브랜치 끝까지. 컴파일은 커밋마다 Actions(workflow_dispatch, Duet-feedback)로 확인한다: run 17 `efd7460`, 18 `a4722a8`, 19 `b1d04f6` 통과(2026-12-20). 폰 확인은 아직 안 했다. 이 run 들이 빌드 번호를 썼으니 main 의 다음 APK 번호는 그만큼 뛴다(덮어 설치에는 문제없음).
 
 | ID | 고친 것 | 파일 |
 |---|---|---|
@@ -460,6 +460,8 @@
 | W1, W4, W5, W6, W12(일부), W13 | 문구. 플래시, 타이머 알림도 문장으로. 묶음 이름 '필름과 카메라'(탭 폭 확인 필요), 따뜻하게 %는 아직 | 여러 곳, `tips.json`, `terms.json` |
 | B2 | 하늘 판단을 든 방향의 위 1/3 로. `FrameStats` 에 오른쪽, 아래, 왼쪽 1/3 을 더하고 `sky(holdDeg)` 로 고른다(FrameAnalyzer, statsFromBitmap 둘 다). 90 = 왼쪽, 270 = 오른쪽은 B1 의 holdDeg 정의대로이고 폰 확인 필요 | `camera/FrameAnalyzer.kt`, `coach/Coach.kt` |
 | B8 | 색 입힌 JPEG 을 메모리에 다 만든 뒤 원본 자리에 쓴다. `compress` 실패나 쓰기 실패면 원본을 건드리지 않고(원본 남기기면 빈 새 항목을 지우고) 실패로 돌린다. IS_PENDING 방식은 아직 | `camera/PostProcess.kt` |
+| B6 | 프로 패널 탭을 CameraScreen 이 `rememberSaveable` 로 들고 넘긴다(`ProPanel(tab, onTab)`, `ProTab` internal) | `ui/ProPanel.kt`, `ui/CameraScreen.kt` |
+| B25 | ON_STOP 에서 타이머를 멈춘다. 음성 "찍어"의 700ms 뒤 찍기는 아직 | `ui/CameraScreen.kt` |
 | B24, B23 일부 | 고치기 단추를 누르면 바꾼 것을 알림으로. 밝기를 못 바꾸는 모드면 "이 모드에서는 밝기를 바꿀 수 없어요" (HDR, 야간으로 대신 바꾸기는 아직) | `ui/CameraScreen.kt` |
 
 
