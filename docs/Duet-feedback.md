@@ -219,6 +219,14 @@
 - 위치: `camera/CameraController.kt:281-287`(확장 셀렉터가 RAW_JPEG 를 안 주면 JPEG), 설정 문구는 "삼성 처리 모드에서는 안 될 수 있어요"
 - 고칠 방법: `cfg.raw && bound.format != OUTPUT_FORMAT_RAW_JPEG` 이면 모드를 바꿀 때 한 번 알림 "이 모드에서는 RAW를 같이 못 남겨요. 프로 모드에서 돼요". Ultra HDR 도 같은 방식.
 
+### B27 [P2] 가로로 들고 찍으면 질감(새는 빛, 긁힘, 종이 결, 알갱이 크기)이 미리보기와 다르게 저장됨 (확인함)
+- 위치: `camera/LookShader.kt` 셰이더의 `unit = size.y / 1000.0`, `q = xy / size`(새는 빛 `exp(-q.x * 6.0)`), 긁힘 `u.x` 세로줄, `camera/PostProcess.kt:252-264`(EXIF 방향대로 먼저 바로 세운 뒤 셰이더)
+- 문제: 미리보기는 늘 세로 화면(높이가 긴 쪽)에 셰이더를 건다. 가로로 들고 찍은 사진은 바로 세우면 가로가 길어서 `size.y` 가 짧은 쪽이 된다.
+  - 크기: 미리보기는 긴 쪽 = 1000 단위, 저장은 짧은 쪽 = 1000 단위라 알갱이, 먼지, 흐림이 약 1.33배 작게 저장된다.
+  - 자리: 새는 빛은 미리보기에서 세로 화면 왼쪽(가로로 든 사람 눈에는 위나 아래)에서 들어오는데, 저장 사진에서는 가로 사진의 왼쪽에서 들어온다. 긁힘도 미리보기에서는 사람 눈에 가로줄, 저장에서는 세로줄이 된다.
+  - 지시서 4-1 "숫자로 그리고 미리보기와 저장이 같다"가 가로에서 깨진다(지시서 10-20 확인 항목과 이어짐).
+- 고칠 방법: 저장할 때 셰이더를 '미리보기와 같은 방향'에서 건다. `PostProcess.apply` 에 `holdDeg` 를 넘기고, EXIF 로 바로 세운 사진을 `holdDeg` 만큼 더 돌려 세로 화면 방향으로 만든 뒤 셰이더를 걸고, 다시 되돌린다(P4 처럼 RenderNode 안에서 `canvas.rotate` 로 하면 사본이 늘지 않는다). 영화 비율 자르기는 되돌린 뒤에. 또는 셰이더에 `uniform float rot` 를 더해 `u`, `q` 를 돌리는 방법도 있다(미리보기는 0, 저장은 holdDeg).
+
 ## 3. 최적화 (P)
 
 ### P1 [P1] 화면 맨 위에서 빠른 값을 읽어 CameraScreen 전체가 1초에 50번 넘게 다시 그려짐 (확인함)
@@ -450,6 +458,8 @@
 | B18 | `lensFor` 가 `lastOrNull ?: lenses.first()` | `device/DeviceProfile.kt` |
 | B19 | 시트 모양 `remember(side)` | `ui/Components.kt` |
 | W1, W4, W5, W6, W12(일부), W13 | 문구. 플래시, 타이머 알림도 문장으로. 묶음 이름 '필름과 카메라'(탭 폭 확인 필요), 따뜻하게 %는 아직 | 여러 곳, `tips.json`, `terms.json` |
+| B2 | 하늘 판단을 든 방향의 위 1/3 로. `FrameStats` 에 오른쪽, 아래, 왼쪽 1/3 을 더하고 `sky(holdDeg)` 로 고른다(FrameAnalyzer, statsFromBitmap 둘 다). 90 = 왼쪽, 270 = 오른쪽은 B1 의 holdDeg 정의대로이고 폰 확인 필요 | `camera/FrameAnalyzer.kt`, `coach/Coach.kt` |
+| B8 | 색 입힌 JPEG 을 메모리에 다 만든 뒤 원본 자리에 쓴다. `compress` 실패나 쓰기 실패면 원본을 건드리지 않고(원본 남기기면 빈 새 항목을 지우고) 실패로 돌린다. IS_PENDING 방식은 아직 | `camera/PostProcess.kt` |
 | B24, B23 일부 | 고치기 단추를 누르면 바꾼 것을 알림으로. 밝기를 못 바꾸는 모드면 "이 모드에서는 밝기를 바꿀 수 없어요" (HDR, 야간으로 대신 바꾸기는 아직) | `ui/CameraScreen.kt` |
 
 

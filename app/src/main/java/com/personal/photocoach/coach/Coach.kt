@@ -48,8 +48,9 @@ object Signals {
         if (expNs != null && expNs >= 33_000_000L && m.shake > 0.15f) out += "slow_shaky"
 
         if (s != null) {
-            // 하늘이 하얗게 날아감 (위 1/3)
-            if (s.topClip > 0.06f && s.topMean > 0.8f && i.ev > -1.4f) out += "sky_clipped"
+            // 하늘이 하얗게 날아감 (사람 눈 기준 위 1/3: 가로로 들면 세로 화면의 옆)
+            val (skyMean, skyClip) = s.sky(m.holdDeg)
+            if (skyClip > 0.06f && skyMean > 0.8f && i.ev > -1.4f) out += "sky_clipped"
             // 전체에서 날아간 곳이 많음
             if (s.clipHigh > 0.08f && i.ev > -1.4f) out += "highlights_clipped"
             // 역광: 가장자리는 밝고 가운데는 어두움

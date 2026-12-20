@@ -104,8 +104,21 @@ object PostProcess {
         } else {
             uri
         }
-        cr.openOutputStream(target, "wt")?.use { out.compress(Bitmap.CompressFormat.JPEG, 95, it) }
-        out.recycle()
+        // 먼저 메모리에 다 만든 뒤에 쓴다. 원본 자리를 비우고(wt) 쓰다가 압축이 실패하면 원본이 사라지기 때문
+        val bytes = java.io.ByteArrayOutputStream(4 * 1024 * 1024).use { buf ->
+            val ok = out.compress(Bitmap.CompressFormat.JPEG, 95, buf)
+            out.recycle()
+            if (!ok) {
+                if (keepOriginal) cr.delete(target, null, null)
+                return null
+            }
+            buf.toByteArray()
+        }
+        val wrote = cr.openOutputStream(target, "wt")?.use { it.write(bytes); true } ?: false
+        if (!wrote) {
+            if (keepOriginal) cr.delete(target, null, null)
+            return null
+        }
 
         // 7) EXIF 옮겨 적기 (방향은 이미 바로 세웠으니 '그대로')
         try {

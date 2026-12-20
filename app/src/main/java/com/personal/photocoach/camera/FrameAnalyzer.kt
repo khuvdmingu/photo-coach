@@ -14,7 +14,7 @@ data class FrameStats(
     val clipHigh: Float,
     /** 까맣게 뭉개진 점 비율 */
     val clipLow: Float,
-    /** 화면 위 1/3 평균 (하늘) */
+    /** 화면 위 1/3 평균 (세로로 들었을 때 하늘) */
     val topMean: Float,
     /** 화면 위 1/3 에서 날아간 점 비율 */
     val topClip: Float,
@@ -22,10 +22,54 @@ data class FrameStats(
     val centerMean: Float,
     /** 가장자리 평균 (역광 판단) */
     val edgeMean: Float,
-)
+    /**
+     * 세로 화면 기준 오른쪽, 아래, 왼쪽 1/3 의 평균과 날아간 비율.
+     * 폰을 가로로 들면 하늘이 세로 화면의 옆에 있어서 든 방향에 맞는 쪽을 본다 ([sky]).
+     */
+    val rightMean: Float = 0f,
+    val rightClip: Float = 0f,
+    val bottomMean: Float = 0f,
+    val bottomClip: Float = 0f,
+    val leftMean: Float = 0f,
+    val leftClip: Float = 0f,
+) {
+    /**
+     * 사람 눈 기준 위 1/3 (하늘)의 평균과 날아간 비율.
+     * [holdDeg] 는 MotionState.holdDeg (90 = 오른쪽 옆이 아래 → 하늘은 세로 화면의 왼쪽).
+     */
+    fun sky(holdDeg: Int): Pair<Float, Float> = when (holdDeg) {
+        90 -> leftMean to leftClip
+        270 -> rightMean to rightClip
+        180 -> bottomMean to bottomClip
+        else -> topMean to topClip
+    }
+}
+
+/** 위, 오른쪽, 아래, 왼쪽 1/3 칸 모으기 (세로 화면 좌표 0..1) */
+private class Thirds {
+    private val sum = LongArray(4)
+    private val n = IntArray(4)
+    private val high = IntArray(4)
+
+    fun add(v: Int, fx: Float, fy: Float) {
+        if (fy < 1f / 3f) put(0, v)
+        if (fx > 2f / 3f) put(1, v)
+        if (fy > 2f / 3f) put(2, v)
+        if (fx < 1f / 3f) put(3, v)
+    }
+
+    private fun put(k: Int, v: Int) {
+        sum[k] += v
+        n[k]++
+        if (v >= 245) high[k]++
+    }
+
+    fun mean(k: Int): Float = if (n[k] == 0) 0f else sum[k].toFloat() / n[k] / 255f
+    fun clip(k: Int): Float = if (n[k] == 0) 0f else high[k].toFloat() / n[k]
+}
 
 /**
- * 밝기(Y) 판만 4칸마다 하나씩 훑어 요약한다. 1080p 기준 한 번에 약 13만 점.
+ * 밝기(Y) 판만 4칸마다 하나씩 훑어 요약한다. 분석 판 기본 크기(640x480)에서 한 번에 약 2만 점.
  * 너무 자주 돌 필요는 없어서 1초에 약 6번만 계산한다.
  */
 class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.Analyzer {
@@ -61,13 +105,11 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         var n = 0
         var high = 0
         var low = 0
-        var topSum = 0L
-        var topN = 0
-        var topHigh = 0
         var cenSum = 0L
         var cenN = 0
         var edgeSum = 0L
         var edgeN = 0
+        val thirds = Thirds()
 
         val step = 4
         var y = 0
@@ -92,11 +134,7 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
                 }
                 val fx = u.toFloat() / dispW
                 val fy = t.toFloat() / dispH
-                if (fy < 1f / 3f) {
-                    topSum += v
-                    topN++
-                    if (v >= 245) topHigh++
-                }
+                thirds.add(v, fx, fy)
                 if (fx in 0.3f..0.7f && fy in 0.3f..0.7f) {
                     cenSum += v
                     cenN++
@@ -114,10 +152,16 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
             mean = avg(sum, n),
             clipHigh = if (n == 0) 0f else high.toFloat() / n,
             clipLow = if (n == 0) 0f else low.toFloat() / n,
-            topMean = avg(topSum, topN),
-            topClip = if (topN == 0) 0f else topHigh.toFloat() / topN,
+            topMean = thirds.mean(0),
+            topClip = thirds.clip(0),
             centerMean = avg(cenSum, cenN),
             edgeMean = avg(edgeSum, edgeN),
+            rightMean = thirds.mean(1),
+            rightClip = thirds.clip(1),
+            bottomMean = thirds.mean(2),
+            bottomClip = thirds.clip(2),
+            leftMean = thirds.mean(3),
+            leftClip = thirds.clip(3),
         )
     }
 }
@@ -137,13 +181,11 @@ fun statsFromBitmap(src: android.graphics.Bitmap): FrameStats {
     var sum = 0L
     var high = 0
     var low = 0
-    var topSum = 0L
-    var topN = 0
-    var topHigh = 0
     var cenSum = 0L
     var cenN = 0
     var edgeSum = 0L
     var edgeN = 0
+    val thirds = Thirds()
     for (y in 0 until h) {
         for (x in 0 until w) {
             val c = px[y * w + x]
@@ -156,11 +198,7 @@ fun statsFromBitmap(src: android.graphics.Bitmap): FrameStats {
             if (v <= 10) low++
             val fx = x.toFloat() / w
             val fy = y.toFloat() / h
-            if (fy < 1f / 3f) {
-                topSum += v
-                topN++
-                if (v >= 245) topHigh++
-            }
+            thirds.add(v, fx, fy)
             if (fx in 0.3f..0.7f && fy in 0.3f..0.7f) {
                 cenSum += v
                 cenN++
@@ -176,9 +214,15 @@ fun statsFromBitmap(src: android.graphics.Bitmap): FrameStats {
         mean = avg(sum, n),
         clipHigh = high.toFloat() / n,
         clipLow = low.toFloat() / n,
-        topMean = avg(topSum, topN),
-        topClip = if (topN == 0) 0f else topHigh.toFloat() / topN,
+        topMean = thirds.mean(0),
+        topClip = thirds.clip(0),
         centerMean = avg(cenSum, cenN),
         edgeMean = avg(edgeSum, edgeN),
+        rightMean = thirds.mean(1),
+        rightClip = thirds.clip(1),
+        bottomMean = thirds.mean(2),
+        bottomClip = thirds.clip(2),
+        leftMean = thirds.mean(3),
+        leftClip = thirds.clip(3),
     )
 }
