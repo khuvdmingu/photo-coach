@@ -228,7 +228,7 @@ fun CameraCell(look: Look, selected: Boolean, modifier: Modifier = Modifier, onP
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CameraGlyph(look, Modifier.size(width = 56.dp, height = 44.dp))
+        Stamp(look, Modifier.size(width = 76.dp, height = 60.dp))
         Spacer(Modifier.height(4.dp))
         Txt(
             look.shortTitle,
