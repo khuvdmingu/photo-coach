@@ -61,6 +61,8 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // 시험에서 assets 의 json 을 실제로 읽는다 (안드로이드 스텁은 빈 껍데기). APK 에는 안 들어간다
+    testImplementation("org.json:json:20240303")
     val composeBom = platform("androidx.compose:compose-bom:2025.08.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

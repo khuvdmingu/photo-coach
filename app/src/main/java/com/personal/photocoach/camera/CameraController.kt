@@ -590,6 +590,12 @@ class CameraController(private val context: Context) {
             resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, entry(name, "image/jpeg"),
         ).build()
         val needPost = !look.isIdentity || cinema != null
+        // 바로 선 사진을 세로 화면(미리보기) 방향으로 되돌리는 각도. 시계 방향
+        val screenTurn = when (rotationNow) {
+            Surface.ROTATION_270 -> 270
+            Surface.ROTATION_90 -> 90
+            else -> 0
+        }
 
         _busy.value = true
         var processing = false
@@ -606,7 +612,7 @@ class CameraController(private val context: Context) {
                 processing = true
                 ioExecutor.execute {
                     val out = try {
-                        PostProcess.apply(context, uri, look, cinema, keepOriginal, label)
+                        PostProcess.apply(context, uri, look, cinema, keepOriginal, label, name, screenTurn)
                     } catch (_: Throwable) {
                         null
                     }

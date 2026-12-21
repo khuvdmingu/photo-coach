@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.view.TextureView
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -43,7 +44,25 @@ class GuideSession {
     var revision by mutableIntStateOf(0)
     val guide get() = manual ?: suggestion ?: LayoutGuide.CENTER
 
+    /** 찍거나 시트를 여닫아도 고른 주인공을 잊지 않게 화면 밖에 둔다 */
+    var tracker = SpotTracker()
+        private set
+    private var trackedZoom = 0f
+
+    /** 배율이 바뀌면 주인공이 옮겨 갔을 자리에서 다시 찾는다 */
+    fun follow(zoom: Float) {
+        val old = trackedZoom
+        if (old > 0f && kotlin.math.abs(zoom / old - 1f) < 0.01f) return
+        trackedZoom = zoom
+        if (old <= 0f) return
+        val at = tapped ?: tracker.spot ?: return
+        tapped = at.zoomed(zoom / old)
+        if (tapped == null) tracker = SpotTracker()
+    }
+
     fun select(spot: Spot?) {
+        tracker = SpotTracker()
+        trackedZoom = 0f
         tapped = spot
         point = null
         suggestion = null
@@ -58,20 +77,48 @@ class GuideSession {
     }
 }
 
-/** PreviewView의 실제 크롭을 사용한다. 한 번에 한 장만 처리하고 시트와 백그라운드에서는 멈춘다. */
+/**
+ * 화면에 보이는 부분만 작게 바로 뜬다 (전체 크기를 떠서 줄이면 메인 스레드에서 11MB 를 옮긴다).
+ * TextureView 는 PreviewView 보다 크게 놓이고 넘친 곳이 잘리므로, 그만큼 크게 떠서 같은 자리를 자른다.
+ */
+private fun PreviewView.smallFrame(w: Int, h: Int): Bitmap? {
+    val tv = getChildAt(0) as? TextureView ?: return null
+    if (width <= 0 || height <= 0 || tv.scaleX <= 0f || tv.scaleY <= 0f || tv.pivotX != 0f || tv.pivotY != 0f) return null
+    val fullW = (w * tv.width * tv.scaleX / width).roundToInt()
+    val fullH = (h * tv.height * tv.scaleY / height).roundToInt()
+    // 화면보다 작게 놓였거나 터무니없이 크면 원래 방식으로
+    if (fullW !in w..w * 4 || fullH !in h..h * 4) return null
+    val x = (-tv.x / width * w).roundToInt().coerceIn(0, fullW - w)
+    val y = (-tv.y / height * h).roundToInt().coerceIn(0, fullH - h)
+    val full = tv.getBitmap(fullW, fullH) ?: return null
+    val cut = Bitmap.createBitmap(full, x, y, w, h)
+    if (cut !== full) full.recycle()
+    return cut
+}
+
+/**
+ * PreviewView의 실제 크롭을 사용한다. 한 번에 한 장만 처리하고 시트와 백그라운드에서는 멈춘다.
+ * 저장하는 동안(paused)은 쉬기만 하고, 배율이나 방향이 바뀌어도 고른 주인공을 이어 간다.
+ */
 @Composable
-fun TrackSubject(session: GuideSession, view: PreviewView, quarter: Int, travel: Boolean, zoom: Float) {
+fun TrackSubject(session: GuideSession, view: PreviewView, quarter: Int, travel: Boolean, zoom: Float, paused: Boolean) {
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(view, quarter, travel, session.revision, zoom, owner) {
+    val quarterNow by rememberUpdatedState(quarter)
+    val travelNow by rememberUpdatedState(travel)
+    val zoomNow by rememberUpdatedState(zoom)
+    val pausedNow by rememberUpdatedState(paused)
+    LaunchedEffect(view, session.revision, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            val tracker = SpotTracker()
-            var tap = session.tapped
-            session.tapped = null
-            session.point = null
-            session.scanning = true
             delay(180)
             while (true) {
-                val bitmap = runCatching { view.bitmap }.getOrNull()
+                if (pausedNow) {
+                    delay(200)
+                    continue
+                }
+                session.follow(zoomNow)
+                val tracker = session.tracker
+                val tap = session.tapped
+                val bitmap = runCatching { view.smallFrame(SpotTracker.W, SpotTracker.H) ?: view.bitmap }.getOrNull()
                 val next = if (bitmap == null) null else withContext(Dispatchers.Default) {
                     try {
                         val small = Bitmap.createScaledBitmap(bitmap, SpotTracker.W, SpotTracker.H, true)
@@ -82,14 +129,16 @@ fun TrackSubject(session: GuideSession, view: PreviewView, quarter: Int, travel:
                             val c = data[i]
                             data[i] = ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8
                         }
-                        tracker.update(data, tap)?.upright(quarter)
+                        tracker.update(data, tap)
                     } finally { bitmap.recycle() }
                 }
+                if (session.tracker !== tracker) continue
+                val seen = next?.upright(quarterNow)
                 session.scanning = false
-                session.point = next
-                if (next != null) {
-                    tap = null
-                    if (session.suggestion == null) session.suggestion = LayoutGuide.suggest(next, travel)
+                session.point = seen
+                if (seen != null) {
+                    if (session.tapped === tap) session.tapped = null
+                    if (session.suggestion == null) session.suggestion = LayoutGuide.suggest(seen, travelNow)
                 }
                 delay(300)
             }

@@ -84,11 +84,11 @@ class VoiceParser(private val looks: List<Look>) {
 
         // 모드
         val mode = when {
-            eatAny("야간모드", "야간", "밤모드", "나이트") -> CaptureMode.NIGHT
+            eatAny("야간모드", "야간", "밤모드", "나이트", "야경", "밤사진") -> CaptureMode.NIGHT
             eatAny("인물모드", "배경흐림", "배경흐리게", "아웃포커스", "보케") -> CaptureMode.PORTRAIT
             eatAny("hdr", "에이치디알", "에이치디아르") -> CaptureMode.HDR
             eatAny("얼굴보정", "뽀샵", "피부보정") -> CaptureMode.RETOUCH
-            eatAny("프로모드", "수동모드", "프로") -> CaptureMode.PRO
+            eatAny("프로모드", "수동모드") || proWord.find(t)?.let { eat(it.value) } == true -> CaptureMode.PRO
             eatAny("사진모드", "자동모드", "일반모드", "기본모드") -> CaptureMode.PHOTO
             else -> null
         }
@@ -127,7 +127,7 @@ class VoiceParser(private val looks: List<Look>) {
 
         // 색온도, 밝기
         when {
-            eatAny("따뜻", "따듯", "노랗게", "포근") -> out += VoiceCmd.Warm(1)
+            eatAny("따뜻", "따듯", "노랗게", "노란", "포근") -> out += VoiceCmd.Warm(1)
             eatAny("차갑", "차게", "시원", "파랗게", "푸르게") -> out += VoiceCmd.Warm(-1)
         }
         when {
@@ -247,6 +247,12 @@ class VoiceParser(private val looks: List<Look>) {
             return null
         }
 
+        /** '프로필', '프로그램' 은 프로 모드가 아니다 */
+        private val proWord = Regex("프로(?!필|그램|젝트)")
+
+        /** '이 초점', '오 초밥' 처럼 초로 시작하는 다른 말은 시간이 아니다 */
+        private const val notSecond = "초(?!점|록|밥|콜|상|대|원|광)"
+
         private val secWords = listOf("삼" to 3, "세" to 3, "오" to 5, "다섯" to 5, "십" to 10, "열" to 10, "이" to 2, "두" to 2)
             .sortedByDescending { it.first.length }
 
@@ -254,8 +260,7 @@ class VoiceParser(private val looks: List<Look>) {
         fun findSeconds(t: String): Pair<Int, String>? {
             Regex("(\\d{1,2})초").find(t)?.let { return it.groupValues[1].toInt() to it.value }
             for ((w, v) in secWords) {
-                val i = t.indexOf(w + "초")
-                if (i >= 0) return v to (w + "초")
+                if (Regex(w + notSecond).containsMatchIn(t)) return v to (w + "초")
             }
             return null
         }

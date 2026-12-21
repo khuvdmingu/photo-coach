@@ -238,7 +238,10 @@ fun CameraScreen(
     }
 
     val info by controller.info.collectAsState()
-    val stats by controller.stats.collectAsState()
+    val statsState = controller.stats.collectAsState()
+    val stats by statsState
+    // 밝기 값은 프레임마다 바뀐다. 화면 전체는 '들어왔는지'만 본다
+    val hasStats by remember { derivedStateOf { statsState.value != null } }
     val zoom by controller.zoom.collectAsState()
     val zoomRange by controller.zoomRange.collectAsState()
     val exposure by controller.exposure.collectAsState()
@@ -317,8 +320,8 @@ fun CameraScreen(
 
     val guideVisible = framing.active && !showLooks && openTerm == null && review == null
     val trackingView = previewView
-    if (guideVisible && !framing.applied && trackingView != null && bound.ready && !busy) {
-        TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom)
+    if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
+        TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
     }
     val aim = if (guideVisible && !framing.applied) framing.point?.let {
         Aim(framing.guide, it, zoom, guideZoom(zoom, zoomRange.endInclusive, framing.guide))
@@ -366,7 +369,7 @@ fun CameraScreen(
         controller.setTargetRotation(r)
     }
 
-    val good = pick.warning == null && stats != null && bound.ready
+    val good = pick.warning == null && hasStats && bound.ready
     // '맞춤' 진동은 고쳐 볼 것이 있다가 사라질 때만 (카메라를 열자마자 울리지 않게)
     var goodArmed by remember { mutableStateOf(false) }
     LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
@@ -479,7 +482,7 @@ fun CameraScreen(
         val action = tip.action
         val enabled = when (action) {
             is TipAction.Exposure -> !manualOn && exposure?.let { it.indexFor(action.ev) != evIndex } == true
-            is TipAction.Zoom -> action.ratio in zoomRange && kotlin.math.abs(zoom - action.ratio) >= 0.05f
+            is TipAction.Zoom -> action.ratio >= zoomRange.start - 0.01f && action.ratio <= zoomRange.endInclusive + 0.01f && kotlin.math.abs(zoom - action.ratio) >= 0.05f
             is TipAction.Mode -> action.id != mode.id
             null -> true
         }

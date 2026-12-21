@@ -29,6 +29,8 @@ class Voice(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
     private var onDevice = false
+    /** 사용자가 멈췄다. 이 뒤의 오류로 다시 듣기 시작하지 않는다 */
+    private var stopped = false
     private var onResult: ((List<String>) -> Unit)? = null
 
     val available: Boolean
@@ -53,6 +55,7 @@ class Voice(private val context: Context) {
     private fun begin(device: Boolean) {
         recognizer?.destroy()
         onDevice = device
+        stopped = false
         val r = try {
             if (device) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context)
         } catch (_: Exception) {
@@ -73,6 +76,7 @@ class Voice(private val context: Context) {
     }
 
     fun stop() {
+        stopped = true
         recognizer?.stopListening()
     }
 
@@ -109,8 +113,12 @@ class Voice(private val context: Context) {
 
         override fun onError(error: Int) {
             if (source !== recognizer) return
+            if (stopped && error == SpeechRecognizer.ERROR_CLIENT) {
+                _state.value = VoiceState.Idle
+                return
+            }
             // 기기 안 인식기에 한국어가 없으면 기본 인식기로 한 번 더
-            if (onDevice && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+            if (onDevice && !stopped && (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                     error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ||
                     error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED ||
                     error == SpeechRecognizer.ERROR_CLIENT)

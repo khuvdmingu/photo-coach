@@ -11,6 +11,10 @@ data class Spot(val x: Float, val y: Float) {
         3 -> Spot(1f - y, x)
         else -> this
     }
+
+    /** 배율이 factor 배로 바뀐 뒤의 자리 (가운데를 중심으로 퍼진다). 화면 밖으로 나가면 null */
+    fun zoomed(factor: Float): Spot? =
+        Spot(0.5f + (x - 0.5f) * factor, 0.5f + (y - 0.5f) * factor).takeIf { it.x in 0f..1f && it.y in 0f..1f }
 }
 
 enum class LayoutGuide(val target: Spot) {
@@ -65,6 +69,9 @@ class SpotTracker {
     private var anchor: IntArray? = null
     private var cx = W / 2
     private var cy = H / 2
+
+    /** 지금 따라가는 자리. 아직 못 잡았으면 null */
+    val spot: Spot? get() = if (anchor == null) null else Spot((cx + 0.5f) / W, (cy + 0.5f) / H)
 
     private fun contrast(a: IntArray, x: Int, y: Int): Int {
         var sum = 0

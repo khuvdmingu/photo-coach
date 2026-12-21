@@ -40,9 +40,14 @@ object PostProcess {
     /**
      * @param cinema 가로 사진일 때만 자르는 영화 비율 (2.39 같은 값). 세로 사진은 그대로
      * @param keepOriginal true 면 원본은 두고 색 입힌 사진을 새로 저장
+     * @param name 원본 이름(확장자 없이). RAW, 원본과 이름이 짝이 맞게 이어 쓴다
+     * @param screenTurn 바로 선 사진을 미리보기(세로 화면) 방향으로 돌리는 각도. 질감을 미리보기와 같은 방향, 크기로 입히려고
      * @return 색 입힌 사진의 주소
      */
-    fun apply(context: Context, uri: Uri, params: LookParams, cinema: Float?, keepOriginal: Boolean, label: String): Uri? {
+    fun apply(
+        context: Context, uri: Uri, params: LookParams, cinema: Float?, keepOriginal: Boolean,
+        label: String, name: String, screenTurn: Int,
+    ): Uri? {
         val cr = context.contentResolver
 
         // 1) 원래 EXIF 읽기
@@ -72,12 +77,7 @@ object PostProcess {
             ExifInterface.ORIENTATION_ROTATE_270 -> 270f
             else -> 0f
         }
-        if (deg != 0f) {
-            val m = Matrix().apply { postRotate(deg) }
-            val r = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-            if (r !== bmp) bmp.recycle()
-            bmp = r
-        }
+        bmp = turned(bmp, deg)
 
         // 4) 영화 비율 (가로 사진만)
         if (cinema != null && bmp.width > bmp.height) {
@@ -91,13 +91,20 @@ object PostProcess {
         }
 
         // 5) 색 입히기 (GPU)
-        val out = if (params.isIdentity) bmp else LookShader.render(bmp, params).also { bmp.recycle() }
+        val out = if (params.isIdentity) {
+            bmp
+        } else {
+            val screen = turned(bmp, screenTurn.toFloat())
+            val colored = LookShader.render(screen, params)
+            screen.recycle()
+            turned(colored, (360 - screenTurn) % 360f)
+        }
 
         // 완성본을 공개할 때까지 원본은 그대로 둔다. 실패 시 미완성 항목만 정리한다.
         var pending: Uri? = null
         try {
             val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, "PhotoCoach_" + System.currentTimeMillis() + "_" + label + ".jpg")
+                put(MediaStore.MediaColumns.DISPLAY_NAME, (if (label.isEmpty()) name + "_color" else name + "_" + label) + ".jpg")
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -122,5 +129,14 @@ object PostProcess {
             out.recycle()
             pending?.let { runCatching { cr.delete(it, null, null) } }
         }
+    }
+
+    /** 시계 방향으로 돌린다. 돌렸으면 앞의 것은 비운다 */
+    private fun turned(src: Bitmap, deg: Float): Bitmap {
+        if (deg == 0f) return src
+        val m = Matrix().apply { postRotate(deg) }
+        val r = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+        if (r !== src) src.recycle()
+        return r
     }
 }

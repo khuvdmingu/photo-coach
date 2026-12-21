@@ -14,7 +14,48 @@
 - 기기 확인이 필요한 항목은 지시서 10절 목록 끝에 번호를 이어 붙인다.
 - GitHub 기본 브랜치가 아직 `feat/stage1`(v0.1.5)이다. 최신은 main 이다. 기본 브랜치 바꾸기는 사용자 몫(CLAUDE.md).
 
-## 1. 한눈에 (먼저 할 순서)
+## 0-1. 브랜치 맞추기 (12-20 12:25 UTC 기준)
+
+- 작업 세션이 `feat/coach-ux`(커밋 `e71aa07`)를 이 브랜치의 `a4722a8` 위에서 시작했다. 그래서 `efd7460`, `a4722a8` 는 이미 들어 있다.
+- 그 뒤 이 브랜치에 넣은 코드 커밋 셋은 `feat/coach-ux` 가 같은 곳을 따로 고쳐서 대부분 겹친다. cherry-pick 하지 말고 아래 표대로만 가져간다.
+
+| 이 브랜치 커밋 | 내용 | feat/coach-ux 에 | 할 일 |
+|---|---|---|---|
+| `b1d04f6` | B2 하늘 판단: `FrameAnalyzer.summarize`(분석 길)와 `statsFromBitmap`(확장 모드 길) 둘 다 네 칸 | 분석 길은 `ImageAnalysis.setTargetRotation(rotationNow)` 로 프레임 방향을 든 방향에 맞췄고, 확장 모드 길은 `inTopThird(clockwise)`. 둘 다 풀림(코드로 확인, 90/270 짝도 맞음) | 버린다 |
+| `b1d04f6` | B8 메모리에 먼저 만들고 덮어쓰기 | IS_PENDING 새 항목 + 원본 지우기로 더 낫게 고침 | 이 브랜치 쪽은 버린다 |
+| `eb50f4d` | B6 프로 탭 올리기, B25 ON_STOP 타이머 멈춤 | 둘 다 있음 | 버린다 |
+| `50fb4ef` | U1 `press` 의미, 아이콘 이름, 온보딩 스크롤과 뒤로 | 둘 다 따로 있음 | 버린다 |
+
+- 앞으로 이 브랜치에는 코드를 넣지 않고 문서만 고친다(겹침을 막으려고). 새 항목은 기존 절 끝에 붙인다.
+- 이 브랜치의 W12 설정 문구 "첫 소개부터 다시 보고, 카메라 말풍선도 다시 떠요."는 `feat/coach-ux` 가 `showCameraHints = true` 를 뺀 뒤로는 맞지 않는다. 그쪽 문구("예시 사진으로 수평을 맞춰 보고 시작 장면을 골라요.")를 쓴다.
+
+## 0-2. main 기준으로 남은 것 (`6c003fe` v0.2.24 를 12:40 UTC 에 대조, 그 뒤 `67f1271` 의 새 코드 R10~R13, W17 을 더함)
+
+`feat/coach-ux` 가 main 에 합쳐졌다. 항목마다 main 코드를 다시 읽고 대조했다(grep 과 해당 줄 읽기). 아래 '남음'만 다음 작업 대상이다.
+
+| 결과 | ID |
+|---|---|
+| 고쳐짐 | B1, B2, B3, B4, B5, B6, B7, B8, B9(확장 모드에서 수동 막대 막음), B10, B11, B12, B13, B15, B16(용어 모음 돌아가기, 온보딩 뒤로), B17(온보딩 새로 씀), B18, B19, B20, B23(지원 안 하면 단추 숨김), B24, B25, P2, W1, W2(문구를 '양쪽 선'으로), W4, W5, W6, W10, W12 일부, W7(설정 음성 문구), W13, U1, U2(누르는 순간부터 상태 줄 "사진을 저장하고 있어요"와 셔터 아이콘), U3, U6, U7, U8(알림을 안내 칸의 상태 줄로), U10 |
+| 남음 (P1~P2) | **R10 구도 추적이 찍을 때, 배율이나 방향을 바꿀 때 주인공을 잃음(P2)**, R11 추적 비트맵 메인 스레드, B14 음성 `ERROR_CLIENT` 넘기기, B22 "이 초점" 타이머, B27 가로 질감 방향, P1 `info`/`stats` 맨 위 구독(R3), P3 썸네일 셰이더 재사용, P8 R8, U4 48dp(7곳만 넓힘), U5 상자 없는 회색 글자(`TextSoft`) |
+| 남음 (P3) | R12 추적 무늬 갱신, R13 구도 문구 검사, W17 새 문장, R7 첫 실행 안내가 빠짐, R8 색감 사진 이름, R9 토글 역할, B16 `route` rememberSaveable, B21, B26, B28, P4, P7, P9, W3 '꽉', W8 켈빈 문장, W9 angle 카드, W11 색감 단추 이름, W12 묶음 이름 '필름', W14 코드에 박힌 문장, W15 모드 설명, W16 주석, U9 숨은 조작 안내, U11 뒤로 단추 모양과 셔터 범위, U12 토큰과 간격, R2, R4, R5, R6 |
+| 폰 확인 | B5, P5, P6 와 7절 D1~D9 |
+
+- R1(저장 중 셔터 무반응)은 main 에서 상태 줄 "사진을 저장하고 있어요"가 떠서 P3 로 낮춘다. 남은 것은 눌렀을 때 한 번 짧게 흔들기 정도.
+
+## 0-3. 다음 작업 세션이 할 순서 (main `67136db` 기준, 13:20 UTC)
+
+하나씩 `feat/` 브랜치에서 고치고 Actions 를 통과시킨다. 괄호는 이 문서의 ID 다.
+
+1. 구도 추적이 찍을 때마다 주인공을 잃는 것 (R10). `feat/scene-ai` 의 AI 구도를 이어 가기 전에 먼저(R14). `SpotTracker` 를 `GuideSession` 으로 옮기고 키에서 `zoom`, `quarter` 빼기. GuideTest 하나 더.
+2. 구도 추적이 미리보기 전체 크기 비트맵을 메인에서 뜨는 것 (R11). 밝기 재기처럼 TextureView `getBitmap(64, 80)` 으로.
+3. 화면 맨 위 `info`, `stats` 구독 (P1 남은 부분, R3). `captureCallback` 에서 같은 값이면 안 내보내기, `Readouts` 안에서 collect.
+4. 릴리스 R8 켜기 (P8). 21.6MB APK. 켠 뒤 폰에서 모든 화면을 한 번씩.
+5. 음성: "이 초점" 타이머, "프로필 사진" 프로 모드, 야경 (B22, B28). `VoiceParserTest` 표가 B28 에 있다.
+6. 가로 사진의 질감 방향과 크기 (B27). 저장 셰이더를 미리보기와 같은 방향에서.
+7. 48dp 누르는 자리와 카메라 위 회색 글자 (U4, U5).
+8. 나머지 P3 는 0-2 표의 아래 줄. 문장(W3, W8, W9, W11, W12, W17)은 json 만 고치면 된다.
+
+## 1. 한눈에 (처음 검토 때의 순서, main `b3dbfb2` 기준. 지금 순서는 0-3)
 
 | 순서 | ID | 우선 | 한 줄 |
 |---|---|---|---|
@@ -194,10 +235,30 @@
 - 위치: `voice/VoiceParser.kt:56-62`. 비율을 색감보다 먼저 먹어서, 별명에 '정사각형'이 든 `y2011` 은 말로 고를 수 없다.
 - 고칠 방법: `y2011` 의 aliases 에 '정사각' 없는 말("2011년 SNS", "인스타 필터")을 더한다(`tools/make_looks.py`).
 
-### B22 [P3] 음성 시간 말 "이초"가 다른 말 안에서 걸림 (확인함)
-- 위치: `voice/VoiceParser.kt:250-260` (`secWords` 의 "이", "오", "삼" 한 글자 + "초")
-- 예: "이 초록 색감" → `norm` 으로 "이초록색감" → 타이머 2초. "초록"이 드문 말이 아니다.
-- 고칠 방법: 뒤 글자가 "록", "광", "점" 이 아니고 앞이 숫자 말의 시작일 때만 받는다. 간단히 `Regex("(삼|세|오|다섯|십|열|이|두)초(?!록|광|점)")`.
+### B22 [P2] 음성: 한 글자 숫자 + "초"가 다른 말 안에서 타이머로 걸림 (확인함, 파이썬으로 같은 규칙을 돌려 봄)
+- 위치: `voice/VoiceParser.kt:250-260` (`secWords` 의 "이", "오", "삼" 같은 한 글자 + "초")
+- 예: "이 초점 맞춰" → `norm` 으로 "이초점맞춰" → 타이머 2초. "오 초밥 맛있겠다" → 타이머 5초. '초점'은 카메라 앱에서 흔한 말이다.
+- 고칠 방법: `Regex("(삼|세|오|다섯|십|열|이|두)초(?!점|록|광|밥)")` 처럼 뒤 글자를 막거나, 한 글자 숫자는 "초 뒤", "초 후", "초타이머" 가 이어질 때만 받는다.
+
+### B28 [P3] 음성: 자주 할 말 몇 가지를 못 알아듣거나 엉뚱하게 받음 (확인함, 같은 방법)
+- "프로필 사진" → 프로 모드로 바뀜 ("프로" 가 들어 있어서). → `eatAny("프로모드", "수동모드", "프로")` 의 "프로" 를 "프로로", "프로처럼", "프로 모드" 정도로 좁힌다.
+- "흑백 영화" → 1930 시대 흑백(y1930)을 고름. '영화'라고 했으니 영화 묶음(누벨바그 흑백)이 맞다. → 별명으로 찾을 때 `wantFilm` 이면 FILM 묶음 별명을 먼저 본다.
+- "밤 사진", "야경" → 아무것도 안 함. → 야간 모드 말에 "야경", "밤사진", "밤에" 를 더한다.
+- "필름 느낌", "영화처럼", "노란 느낌" → 아무것도 안 함. → "필름" 만 말하면 필름 묶음 대표(예: 포트라), "영화" 만 말하면 영화 묶음 대표, "노란" 은 따뜻하게에 더한다.
+- 작업 세션은 이 줄들을 그대로 `VoiceParserTest`(JUnit, `feat/coach-ux` 에 junit 이 이미 있음)로 만든다. 지금 잘 되는 말도 함께 넣어 회귀를 막는다:
+
+| 말 | 지금 결과 | 바라는 결과 |
+|---|---|---|
+| 1970년대 따뜻하게 | 1970년대 색감 + 따뜻하게 | 그대로 |
+| 웨스 앤더슨 | f_wes | 그대로 |
+| 두배 줌하고 3초 뒤 찍어 | 2배, 타이머 3초, 찍기 | 그대로 |
+| 타이머 10초 / 십 초 타이머 | 타이머 10초 | 그대로 |
+| 정사각형으로 | 비율 1:1 | 그대로 |
+| 이 초점 맞춰 | 타이머 2초 | 아무것도 안 함 |
+| 오 초밥 맛있겠다 | 타이머 5초 | 아무것도 안 함 |
+| 프로필 사진 | 프로 모드 | 아무것도 안 함 |
+| 흑백 영화 | y1930 | 영화 묶음 흑백 |
+| 야경 | 없음 | 야간 모드 |
 
 ### B23 [P1] 기본 '사진' 모드에서 '밝기' 고치기 단추가 아무 일도 안 할 수 있음 (폰 확인)
 - 위치: `camera/CameraController.kt:345-353`(`readCapabilities` 가 노출 보정을 못 하면 `_exposure = null`), `:402-405`(`setExposureEv` 가 그때 그냥 return), tips.json `sky_clipped`, `highlights_clipped`, `backlit`, `too_dark` 의 `밝기 ±` 단추
@@ -218,6 +279,14 @@
 ### B26 [P3] RAW 를 켜도 삼성 처리 모드에서는 말없이 JPEG 만 (확인함)
 - 위치: `camera/CameraController.kt:281-287`(확장 셀렉터가 RAW_JPEG 를 안 주면 JPEG), 설정 문구는 "삼성 처리 모드에서는 안 될 수 있어요"
 - 고칠 방법: `cfg.raw && bound.format != OUTPUT_FORMAT_RAW_JPEG` 이면 모드를 바꿀 때 한 번 알림 "이 모드에서는 RAW를 같이 못 남겨요. 프로 모드에서 돼요". Ultra HDR 도 같은 방식.
+
+### B27 [P2] 가로로 들고 찍으면 질감(새는 빛, 긁힘, 종이 결, 알갱이 크기)이 미리보기와 다르게 저장됨 (확인함)
+- 위치: `camera/LookShader.kt` 셰이더의 `unit = size.y / 1000.0`, `q = xy / size`(새는 빛 `exp(-q.x * 6.0)`), 긁힘 `u.x` 세로줄, `camera/PostProcess.kt:252-264`(EXIF 방향대로 먼저 바로 세운 뒤 셰이더)
+- 문제: 미리보기는 늘 세로 화면(높이가 긴 쪽)에 셰이더를 건다. 가로로 들고 찍은 사진은 바로 세우면 가로가 길어서 `size.y` 가 짧은 쪽이 된다.
+  - 크기: 미리보기는 긴 쪽 = 1000 단위, 저장은 짧은 쪽 = 1000 단위라 알갱이, 먼지, 흐림이 약 1.33배 작게 저장된다.
+  - 자리: 새는 빛은 미리보기에서 세로 화면 왼쪽(가로로 든 사람 눈에는 위나 아래)에서 들어오는데, 저장 사진에서는 가로 사진의 왼쪽에서 들어온다. 긁힘도 미리보기에서는 사람 눈에 가로줄, 저장에서는 세로줄이 된다.
+  - 지시서 4-1 "숫자로 그리고 미리보기와 저장이 같다"가 가로에서 깨진다(지시서 10-20 확인 항목과 이어짐).
+- 고칠 방법: 저장할 때 셰이더를 '미리보기와 같은 방향'에서 건다. `PostProcess.apply` 에 `holdDeg` 를 넘기고, EXIF 로 바로 세운 사진을 `holdDeg` 만큼 더 돌려 세로 화면 방향으로 만든 뒤 셰이더를 걸고, 다시 되돌린다(P4 처럼 RenderNode 안에서 `canvas.rotate` 로 하면 사본이 늘지 않는다). 영화 비율 자르기는 되돌린 뒤에. 또는 셰이더에 `uniform float rot` 를 더해 `u`, `q` 를 돌리는 방법도 있다(미리보기는 0, 저장은 holdDeg).
 
 ## 3. 최적화 (P)
 
@@ -261,7 +330,7 @@
 
 ### P8 [P2] 릴리스 빌드가 줄이기(R8) 없이 나감 (확인함)
 - 위치: `app/build.gradle.kts:37` `isMinifyEnabled = false`, `proguard-rules.pro` 는 주석 한 줄
-- 문제: Compose, CameraX, Haze 를 줄이지 않고 넣어서 APK 가 크고(대략 15MB 넘게 예상, Actions Artifacts 에서 크기 확인), 시작과 첫 그리기가 느리다. Compose 는 R8 이 있어야 제 속도가 난다.
+- 문제: Compose, CameraX, Haze 를 줄이지 않고 넣어서 APK 가 크고(Releases 의 v0.2.24 APK 가 21.2MB, v0.2.16 이 21.0MB. GitHub API 로 확인), 시작과 첫 그리기가 느리다. Compose 는 R8 이 있어야 제 속도가 난다. 이런 구성은 R8 을 켜면 보통 절반 아래로 준다(추정, 켜고 나서 잰다).
 - 고칠 방법: `release { isMinifyEnabled = true; isShrinkResources = true }`. org.json, CameraX, Compose 는 자체 규칙이 있어 따로 넣을 것이 거의 없다. `feat/` 브랜치에서 서명 APK 를 받아 폰에서 모든 화면(색감 셰이더, 음성, 기기 점검)을 한 번씩 연다. 깨지면 `-keep` 을 그때 더한다. 크기 전후를 지시서 7절에 적는다.
 
 ### P9 [P3] 첫 실행이 느릴 수 있음: Baseline Profile 없음 (확인함)
@@ -358,6 +427,11 @@
 - `data/Prefs.kt:45-46` 주석 두 개가 붙어 있고 위 것("셔터 소리 크기")은 아래 `labelStyle` 이 아니라 `soundLevel` 설명이다. `:103-104` 도 같다("색감 세기"가 `lookTexture` 위에 있음). 각 속성 바로 위로 옮긴다.
 - `camera/FrameAnalyzer.kt:28` "1080p 기준 한 번에 약 13만 점" → "분석 판 기본 640x480 에서 약 2만 점" (P7).
 
+### W17 [P3] main `67f1271` 에 새로 들어온 문장 다듬기 (확인함)
+- tips.json `framing.LEFT[1]` "주인공은 왼쪽에 두고 오른쪽으로 배경을 넓게 담아요." → "주인공을 왼쪽에 두고 오른쪽에 배경을 넓게 담아요." (RIGHT 와 조사, 짜임을 맞춤)
+- terms.json 색감 비교 `when` "색감에서 원하는 느낌을 고른 뒤 전후 비교를 눌러 원본과 비교해 보세요." → "색감에서 원하는 느낌을 고른 뒤 '전후 비교'를 눌러 원본과 나란히 보세요." ('비교' 두 번)
+- terms.json `distortion.lesson[0]` 은 틀린 답(가까이)을 골랐을 때 나오는데 맞았는지 틀렸는지 말이 없다. 앞에 "이쪽은 가까이서 찍었어요." 를 붙이면 `lesson[1]` 의 "맞아요." 와 짝이 맞는다.
+
 ## 5. 사용성 (U)
 
 ### U1 [P1] 모든 단추가 TalkBack 으로 쓸 수 없음 (확인함)
@@ -436,7 +510,7 @@
 
 아래는 이 브랜치에 코드로 넣었다. 아직 Actions 컴파일 기록이 없으면 그렇게 적는다. 작업 세션은 cherry-pick 하거나 같은 내용을 다시 넣는다.
 
-커밋 `efd7460`. 컴파일: Actions run 17(workflow_dispatch, Duet-feedback) 통과, 2026-12-20. 폰 확인은 아직 안 했다. 이 run 이 빌드 번호 17 을 썼으니 main 의 다음 APK 는 0.2.18 부터다.
+커밋 `efd7460` 부터 이 브랜치 끝까지. 컴파일은 커밋마다 Actions(workflow_dispatch, Duet-feedback)로 확인한다: run 17 `efd7460`, 18 `a4722a8`, 19 `b1d04f6` 통과(2026-12-20). 폰 확인은 아직 안 했다. 이 run 들이 빌드 번호를 썼으니 main 의 다음 APK 번호는 그만큼 뛴다(덮어 설치에는 문제없음).
 
 | ID | 고친 것 | 파일 |
 |---|---|---|
@@ -450,17 +524,104 @@
 | B18 | `lensFor` 가 `lastOrNull ?: lenses.first()` | `device/DeviceProfile.kt` |
 | B19 | 시트 모양 `remember(side)` | `ui/Components.kt` |
 | W1, W4, W5, W6, W12(일부), W13 | 문구. 플래시, 타이머 알림도 문장으로. 묶음 이름 '필름과 카메라'(탭 폭 확인 필요), 따뜻하게 %는 아직 | 여러 곳, `tips.json`, `terms.json` |
+| B2 | 하늘 판단을 든 방향의 위 1/3 로. `FrameStats` 에 오른쪽, 아래, 왼쪽 1/3 을 더하고 `sky(holdDeg)` 로 고른다(FrameAnalyzer, statsFromBitmap 둘 다). 90 = 왼쪽, 270 = 오른쪽은 B1 의 holdDeg 정의대로이고 폰 확인 필요 | `camera/FrameAnalyzer.kt`, `coach/Coach.kt` |
+| B8 | 색 입힌 JPEG 을 메모리에 다 만든 뒤 원본 자리에 쓴다. `compress` 실패나 쓰기 실패면 원본을 건드리지 않고(원본 남기기면 빈 새 항목을 지우고) 실패로 돌린다. IS_PENDING 방식은 아직 | `camera/PostProcess.kt` |
+| B6 | 프로 패널 탭을 CameraScreen 이 `rememberSaveable` 로 들고 넘긴다(`ProPanel(tab, onTab)`, `ProTab` internal) | `ui/ProPanel.kt`, `ui/CameraScreen.kt` |
+| B25 | ON_STOP 에서 타이머를 멈춘다. 음성 "찍어"의 700ms 뒤 찍기는 아직 | `ui/CameraScreen.kt` |
+| U1 일부 | `press(label, onClick)` 를 더해 모든 누름 단추에 TalkBack 의미(단추, 누르기)를 붙였다. 글자 있는 단추는 안의 글자를 읽고, 아이콘 단추(설정, 플래시, 타이머, 비율, 용어 모음, 마이크, 셔터)는 이름을 준다. 장면, 모드 칩은 `selected`. 설정 토글의 켬과 끔, 막대 조절, 48dp 넓히기는 아직 | `ui/Components.kt`, `ui/CameraParts.kt`, `ui/CameraScreen.kt` |
+| U3 일부, B16 일부 | 온보딩 각 쪽에 세로 스크롤, 2, 3쪽에서 뒤로 가면 앞쪽으로. 아래 시트 스크롤은 아직(색감 시트 안 LazyColumn 과 겹쳐 따로 봐야 함) | `ui/OnboardingScreen.kt` |
 | B24, B23 일부 | 고치기 단추를 누르면 바꾼 것을 알림으로. 밝기를 못 바꾸는 모드면 "이 모드에서는 밝기를 바꿀 수 없어요" (HDR, 야간으로 대신 바꾸기는 아직) | `ui/CameraScreen.kt` |
 
 
-## 7. 폰에서 확인할 것 (지시서 10절에 이어 붙일 것)
+## R. `feat/coach-ux` 검토 (작업 세션 변경을 읽고 남김)
 
-22. 음식 장면에서 폰을 식탁에 눕혀 1분: 아이콘이 돌지 않는지, 찍은 사진 방향이 맞는지 (B1)
-23. 가로로 들고 하늘을 찍을 때 '하늘이 날아가요'가 뜨는지 (B2)
-24. 사진 모드에서 용어 카드 ISO, 셔터, 색 막대가 화면에 먹는지. 안 먹으면 B5 대로 (B5)
-25. 홈으로 나간 뒤 5분 배터리 사용량에 '사진 코치'가 오르는지 (B4)
-26. 색감 있는 사진의 저장 해상도가 원본과 같은지 (P5)
-27. 기기 안 한국어 음성 팩을 지운 상태에서 음성 명령, 마이크 단추로 멈춘 뒤 다시 듣지 않는지 (B14)
-28. 글자 크기를 가장 크게 하고 온보딩 2쪽, 색온도 용어 카드가 잘리지 않는지 (U3)
-29. TalkBack 을 켜고 셔터, 설정, 장면 칩을 고를 수 있는지 (U1)
-30. 사진 모드에서 하늘을 보고 '밝기 -0.7' 을 눌러 화면이 어두워지는지, 안 되면 "이 모드에서는 밝기를 바꿀 수 없어요" 알림이 뜨는지 (B23)
+기준: `feat/coach-ux` `7746b02` (Actions run 23 통과). 코드를 읽고 적은 것이고 폰 확인은 아니다.
+
+### R1 [P3] 저장 중에 셔터를 누르면 아무 반응이 없음 (main 에서는 상태 줄이 떠서 낮춤)
+- 위치: `ui/CameraScreen.kt` `takeNow()` 와 `shoot()` 의 `if (controller.busy.value) return`
+- 문제: 색감 사진은 저장에 1~2초 걸린다. 그동안 셔터를 누르면 소리도 알림도 없이 무시된다. 사용자는 셔터가 고장 났다고 느끼거나 여러 번 누른다.
+- 고칠 방법: 무시하지 말고 알림 한 줄 "앞 사진을 저장하고 있어요". 셔터 테두리가 이미 busy 색이면 그것과 짝이 맞는다.
+
+### R2 [P3] 배율 안내 단추가 최소 배율과 딱 맞지 않으면 사라질 수 있음
+- 위치: `ui/CameraScreen.kt` `available()` 의 `action.ratio in zoomRange`
+- 문제: 기기가 최소 배율을 0.6 이 아니라 0.6000001 이나 0.61 로 주면 '0.6배로' 단추가 빠진다(칩 줄은 `±0.01` 여유를 둔다: `stops` 계산).
+- 고칠 방법: `action.ratio >= zoomRange.start - 0.01f && action.ratio <= zoomRange.endInclusive + 0.01f`, 적용은 `coerceIn` 그대로.
+
+### R3 [P2] 화면 맨 위 `info`, `stats` 구독은 그대로 (P1 남은 부분)
+- 위치: `ui/CameraScreen.kt` `val info by controller.info.collectAsState()`, `val stats by ...`
+- 근거: 센서는 `derivedStateOf { holdDeg }` 로 내렸지만, `info` 는 프레임마다(30Hz) 새 값이 와서 CameraScreen 전체가 여전히 다시 그려진다. `captureCallback` 에서 값이 바뀔 때만 내보내기(ISO, 셔터 그대로면 같은 객체), 초점 디옵터 반올림, `Readouts` 안에서 collect 하기가 남았다.
+
+### R4 [P3] 문서 두 곳이 같은 일을 적음
+- `docs/coach-ux.md`(작업 기록)와 이 문서의 6절(이미 고친 것)이 겹친다. 작업 세션이 이 문서의 항목을 고치면 항목 제목 끝에 `(feat/coach-ux 에서 고침)` 을 붙이거나, `coach-ux.md` 에 ID(B1, U1...)를 같이 적어 주면 다음 검토에서 다시 보지 않는다.
+
+### R5 [P3] 색감을 누를 때마다 목록이 그 줄을 맨 위로 '툭' 옮김
+- 위치: `ui/LooksSheet.kt` `LaunchedEffect(group, current?.id) { ... listState.scrollToItem(...) }`
+- 문제: 고르는 색감이 바뀔 때마다 애니메이션 없이 그 줄을 맨 위로 뛴다. 여러 색감을 위아래로 비교하는 동안 손가락 아래 내용이 계속 바뀐다. 다른 묶음의 색감을 골라 둔 채 묶음을 바꾸면 맨 위(0)로 간다.
+- 고칠 방법: 시트를 처음 열 때와 묶음을 바꿀 때만 `scrollToItem`, 고를 때는 펼친 조절 막대가 화면 밖으로 나갈 때만 `animateScrollToItem`. `listState.layoutInfo.visibleItemsInfo` 로 그 줄의 끝이 보이는지 본다.
+
+### R6 [P3] 온보딩 쪽 표시가 2쪽에만 있음
+- 위치: `ui/OnboardingScreen.kt` 위 줄. 첫 쪽은 앱 이름, 둘째 쪽만 "2 / 2".
+- 고칠 방법: 첫 쪽에도 "1 / 2"(앱 이름 옆 오른쪽, 건너뛰기 왼쪽)를 두거나 둘째 쪽 표시도 뺀다. 두 쪽뿐이라 빼는 쪽을 권한다.
+
+### R7 [P3] 첫 실행 말풍선(CameraHints)이 빠져 색감, 음성, 모드를 알려 주는 곳이 없어짐
+- 위치: main `ui/CameraParts.kt` 에서 `CameraHints` 와 `CAMERA_HINT_COUNT` 가 지워졌다. 온보딩은 수평 연습과 장면 고르기만 남았다.
+- 문제: 말풍선이 화면을 가리는 문제는 풀렸지만, 왼쪽 아래 팔레트가 '색감'이라는 것, 마이크로 "1970년대"처럼 말할 수 있다는 것, 배율 칩을 옆으로 끌 수 있다는 것(U9)을 알 길이 없다. 음성과 색감은 이 앱의 큰 차별점이다.
+- 고칠 방법: 화면을 가리지 않는 한 줄 안내를 `StatusBar` 로 한 번씩만 보여 준다. 예: 세 번째 사진을 찍은 뒤 "왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요" [열어 보기], 다섯 번째 뒤 "마이크를 누르고 \"두 배\"처럼 말해도 돼요". 본 안내는 Prefs 에 적어 다시 띄우지 않는다(main 에서 `showCameraHints` 는 지워졌으니 `seenHints: Set<String>` 처럼 새로).
+
+### R8 [P3] 색감 사진 파일 이름이 원본, RAW 와 달라짐
+- 위치: main `camera/PostProcess.kt` 새 항목 이름 `"PhotoCoach_" + System.currentTimeMillis() + "_" + label + ".jpg"`, 원본은 `CameraController.takePhoto` 의 `PhotoCoach_yyyyMMdd_HHmmss`
+- 문제: 원본 남기기를 끈 기본 설정에서도 색감 사진은 이제 늘 새 항목이라 이름이 `PhotoCoach_1797...._y1970.jpg` 처럼 숫자가 된다. RAW 를 같이 남기면 DNG 는 `PhotoCoach_20261220_213000.dng` 라 짝이 깨진다(라이트룸 같은 앱은 이름으로 RAW, JPEG 을 묶는다). 갤러리에서 사진 이름만 봐서는 언제 찍었는지 모른다.
+- 고칠 방법: `apply()` 에 원본 이름(`name`)을 넘겨 `name + "_" + label + ".jpg"`. 원본을 지우는 경우는 `name + ".jpg"` 그대로 써도 된다(원본을 지우기 전이라 MediaStore 가 " (1)" 을 붙일 수 있으니, 지운 뒤 `DISPLAY_NAME` 을 한 번 더 update).
+
+### R9 [P3] 설정 토글이 TalkBack 에서 '단추'로 읽힘
+- 위치: main `ui/SettingsScreen.kt` `ToggleRow` (`stateDescription = 켬/끔` + `press` 의 `Role.Button`)
+- 고칠 방법: `Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange)` 로 바꾸면 "켬, 스위치" 로 읽고 두 번 눌러 바꾸기도 맞게 안내한다. 누름 효과는 `indication = null` 로 지금처럼.
+
+### `feat/photo-practice` `67f1271` 검토 (구도 추적, 색감 나란히 보기). 12-20 12:53 UTC 에 main 에 합쳐짐, 아래 R10~R13 은 main 에 그대로 있다
+
+### R10 [P2] 찍거나, 배율을 만지거나, 폰을 돌리면 눌러 고른 주인공을 잃고 가운데의 다른 것을 다시 잡음 (12:58 UTC 고침: 처음 쓴 "적용을 누를 때" 는 틀렸다. 적용하면 추적을 멈추므로 그때는 괜찮다)
+- 위치: `ui/FramingGuide.kt` `TrackSubject` 의 `LaunchedEffect(view, quarter, travel, session.revision, zoom, owner)`, `ui/CameraScreen.kt` 의 `if (guideVisible && !framing.applied && trackingView != null && bound.ready && !busy) TrackSubject(...)`, `coach/Framing.kt` `SpotTracker`
+- 문제: 추적 상태(`SpotTracker`)가 이 효과 안에서 새로 만들어지고, 다시 시작할 때 `tap` 은 이미 지워져 있다(`session.tapped = null`). 그래서 효과가 다시 시작되면 사용자가 눌러 고른 주인공이 아니라 가운데 근처에서 대비가 가장 큰 곳을 새로 잡는다. 다시 시작되는 때:
+  1. 한 장 찍을 때마다: 저장하는 동안 `!busy` 가 거짓이 되어 `TrackSubject` 가 빠졌다가 다시 들어온다. 구도 안내를 켜고 여러 장 찍는 흐름에서 매번 생긴다.
+  2. 적용 전에 핀치, 배율 칩, 음성으로 배율을 바꿀 때(`zoom` 이 키).
+  3. 폰을 가로, 세로로 돌릴 때(`quarter` 가 키. 추적은 그림 좌표라 돌리기와 상관없고 `upright` 는 읽을 때만 하면 된다).
+- 고칠 방법:
+  1. `SpotTracker` 와 마지막 탭 자리를 `GuideSession` 안으로 옮겨 composable 밖에서 살게 한다. `TrackSubject` 는 늘 그리고, busy 동안은 루프만 쉰다(`if (busy) { delay(300); continue }`).
+  2. 키에서 `zoom`, `quarter` 를 뺀다. `quarter` 는 `rememberUpdatedState` 로 읽어 `upright(quarterNow)`.
+  3. 배율이 바뀌면 `SpotTracker.rescale(old, new)` 로 지금 점을 가운데 기준으로 옮긴다: `p' = 0.5 + (p - 0.5) * new / old`. 그 자리에서 탭처럼 좁게(±2칸) 다시 찾아 무늬를 새로 뜬다.
+  4. `GuideTest` 에 "탭한 점이 다시 시작 뒤에도 같은 점" 시험(합성 그림에 점 두 개, 하나를 탭)을 더한다.
+
+### R11 [P2] 추적이 미리보기 전체 크기 비트맵을 0.3초마다 메인 스레드에서 뜸
+- 위치: `ui/FramingGuide.kt` `val bitmap = runCatching { view.bitmap }.getOrNull()` (메인), 그 뒤 64x80 으로 줄임
+- 문제: P2 와 같다(약 1440x1920, 11MB 복사가 메인에서). 밝기 재기 `sampler` 는 이미 `getBitmap(72, 96)` 으로 작게 뜨는데(efd7460), 추적만 전체 크기다. 확장 모드면 둘이 0.3초마다 따로 뜬다.
+- 고칠 방법: `(view.getChildAt(0) as? TextureView)?.getBitmap(SpotTracker.W, SpotTracker.H)` 로 바로 작게 뜬다(`CameraController.sampler` 와 같은 방식). 가능하면 컨트롤러 한 곳에서 64x80 한 장을 떠서 둘이 나눠 쓴다.
+
+### R12 [P3] 무늬를 한 번 뜨면 안 바꿔서 밝기가 변하면 잃음
+- 위치: `coach/Framing.kt` `SpotTracker.update` 의 `anchor` (처음 한 번만), 오차 한도 `81 * 27`
+- 문제: 자동 노출이 바뀌거나(구름, 역광 안내로 밝기 -0.7) 주인공이 조금 돌면 9x9 무늬의 절대 밝기 차이가 커져 "주인공을 다시 눌러 주세요"가 뜬다. 밝기 고치기 단추를 누른 직후 추적이 끊기는 셈이다.
+- 고칠 방법: 비교할 때 두 무늬의 평균을 빼고 잰다(zero-mean SAD). 잘 맞은 화면(오차가 한도의 절반 아래)에서는 `anchor = 0.8 * anchor + 0.2 * 지금` 으로 조금씩 갱신한다.
+
+### R13 [P3] 구도 문구를 `getValue` 로 꺼내서 json 을 잘못 고치면 앱이 죽음
+- 위치: `ui/FramingGuide.kt` `copy.getValue(guide.name)`, `[0]`, `[1]`, `data/Content.kt` `root.getJSONObject("framing")`
+- 지금 tips.json 은 네 키(CENTER, LEFT, RIGHT, STREET)에 두 줄씩 있어 괜찮다. CLAUDE.md 대로 문장을 json 에서 고치다 한 줄을 지우면 카메라 화면에서 죽는다.
+- 고칠 방법: `Content.load` 에서 `LayoutGuide.entries` 마다 두 줄이 있는지 확인하고 없으면 기본 문장으로 채운다. `GuideTest` 나 tools 쪽에 json 검사 하나.
+
+### R14 [P2] `feat/scene-ai` 인계(`64ae38e`)를 이어받을 세션에게: AI 구도 전에 할 것
+- AI 피사체 인식은 지금 `TrackSubject` 자리에 붙는다. 그래서 R10(찍을 때마다 추적이 새로 시작)과 R11(전체 크기 비트맵을 메인에서)을 먼저 고친다. 안 그러면 모델이 찾은 주인공도 한 장 찍을 때마다 사라지고, 모델 입력(320x320)을 만들려고 큰 비트맵을 메인에서 또 뜨게 된다. 모델 입력은 `ImageAnalysis` 프레임(이미 분석 스레드, 640x480)에서 만드는 편이 메인을 건드리지 않는다. 확장 모드처럼 분석이 안 붙는 경우만 TextureView 작은 비트맵.
+- 모델과 MediaPipe Tasks Vision 을 넣으면 APK 가 커진다(모델 약 4.6MB, 인계 문서 기준. 네이티브 라이브러리는 기기 ABI 마다). 지금 R8 이 꺼져 있고(P8) APK 가 21.6MB 다. 넣을 때 `ndk { abiFilters += "arm64-v8a" }`(S25 Ultra 기준 기기)와 R8 을 같이 켜서 크기를 지시서에 적는다.
+- 병합 매니페스트에 INTERNET 이 끼지 않는지 빌드 산출물의 `AndroidManifest.xml` 을 확인한다(CLAUDE.md: 1단계는 INTERNET 권한 없음, 넣으려면 사용자에게 먼저 묻기).
+
+## 7. 폰에서 확인할 것 (D1~D9)
+
+지시서 10절은 main 에서 이미 22~32 를 썼다(작업 세션). 번호가 겹치지 않게 이 목록은 D 번호로 둔다. 10절에 옮길 때는 33 부터 이어 붙이고, 10절 22~32 와 같은 것(D2 는 10절 26, D8 은 10절 27 일부)은 뺀다.
+
+
+D1. 음식 장면에서 폰을 식탁에 눕혀 1분: 아이콘이 돌지 않는지, 찍은 사진 방향이 맞는지 (B1)
+D2. 가로로 들고 하늘을 찍을 때 '하늘이 날아가요'가 뜨는지 (B2)
+D3. 사진 모드에서 용어 카드 ISO, 셔터, 색 막대가 화면에 먹는지. 안 먹으면 B5 대로 (B5)
+D4. 홈으로 나간 뒤 5분 배터리 사용량에 '사진 코치'가 오르는지 (B4)
+D5. 색감 있는 사진의 저장 해상도가 원본과 같은지 (P5)
+D6. 기기 안 한국어 음성 팩을 지운 상태에서 음성 명령, 마이크 단추로 멈춘 뒤 다시 듣지 않는지 (B14)
+D7. 글자 크기를 가장 크게 하고 온보딩 2쪽, 색온도 용어 카드가 잘리지 않는지 (U3)
+D8. TalkBack 을 켜고 셔터, 설정, 장면 칩을 고를 수 있는지 (U1)
+D9. 사진 모드에서 하늘을 보고 '밝기 -0.7' 을 눌러 화면이 어두워지는지, 안 되면 "이 모드에서는 밝기를 바꿀 수 없어요" 알림이 뜨는지 (B23)
