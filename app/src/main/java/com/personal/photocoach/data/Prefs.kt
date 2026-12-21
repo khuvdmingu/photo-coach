@@ -60,6 +60,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("level", true)
         set(v) = bool("level", v)
 
+    /** 밝기 그래프(히스토그램). 화면을 단순하게 두려고 기본은 끔 */
+    var histogram: Boolean
+        get() = sp.getBoolean("histogram", false)
+        set(v) = bool("histogram", v)
+
     /** 코치 안내 카드 */
     var coach: Boolean
         get() = sp.getBoolean("coach", true)

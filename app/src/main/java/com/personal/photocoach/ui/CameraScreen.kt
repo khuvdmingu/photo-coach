@@ -199,6 +199,7 @@ fun CameraScreen(
     val soundLevel = remember { prefs.soundLevel }
     val showGrid = remember { prefs.grid }
     val showLevel = remember { prefs.level }
+    val showHistogram = remember { prefs.histogram }
     val coachOn = remember { prefs.coach }
     val ultraHdr = remember { prefs.ultraHdr }
     val raw = remember { prefs.raw }
@@ -678,6 +679,7 @@ fun CameraScreen(
             lensName = S25Ultra.lensFor(zoom).name,
             onTerm = ::openTermById,
         )
+        if (showHistogram) stats?.let { Histogram(it) { openTermById("histogram") } }
     }
 
     // 안내 카드 (세로면 아래, 가로면 사람 눈 기준 아래 = 폰의 옆)

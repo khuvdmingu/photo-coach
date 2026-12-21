@@ -373,7 +373,7 @@
    "priority": 20,
    "text": "사람을 작게 넣으면 장소가 얼마나 큰지 보여요.",
    "why": "",
-   "term": "thirds"
+   "term": "scale"
   },
   {
    "id": "idle_food2",
@@ -548,6 +548,67 @@
    "priority": 20,
    "text": "플래시는 꺼 두세요. 매끈한 물건에 하얀 번들거림이 생겨요.",
    "term": "flash"
+  },
+  {
+   "id": "idle_frame",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 20,
+   "text": "문, 창문, 나뭇가지 사이로 찍어 보세요. 둘레가 액자가 돼서 안쪽으로 눈이 가요.",
+   "why": "",
+   "term": "natural_frame"
+  },
+  {
+   "id": "idle_layers",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 20,
+   "text": "높은 곳에서는 앞, 중간, 먼 곳이 하나씩 보이게 잡아 보세요. 넓은 풍경이 덜 밋밋해요.",
+   "why": "",
+   "term": "layers"
+  },
+  {
+   "id": "idle_lines",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 20,
+   "text": "길이나 난간이 화면 아래쪽에서 시작해 주인공 쪽으로 이어지는 자리에 서 보세요.",
+   "why": "",
+   "term": "leading_lines"
+  },
+  {
+   "id": "idle_turn",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 20,
+   "text": "옆으로 넓은 풍경은 가로로, 높은 건물이나 안으로 이어지는 길은 세로로 들어 보세요.",
+   "why": "",
+   "term": "orientation"
+  },
+  {
+   "id": "idle_pattern",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel",
+    "object"
+   ],
+   "priority": 20,
+   "text": "창문이나 의자처럼 같은 모양이 모인 곳을 화면 가득 담아 보세요. 하나만 다르면 거기로 눈이 가요.",
+   "why": "",
+   "term": "pattern"
   }
  ],
  "framing": {

@@ -22,7 +22,29 @@ data class FrameStats(
     val centerMean: Float,
     /** 가장자리 평균 (역광 판단) */
     val edgeMean: Float,
-)
+    /** 밝기 그래프: 왼쪽이 어두운 곳, 오른쪽이 밝은 곳. 높이 0..1 ([barsOf]) */
+    val bars: List<Float> = emptyList(),
+) {
+    /** 하얗게 또는 까맣게 뭉개진 곳이 눈에 띄게 있는가 (그래프 끝 색과 글) */
+    val whiteOut get() = clipHigh > END_LIMIT
+    val blackOut get() = clipLow > END_LIMIT
+
+    companion object {
+        const val BARS = 32
+        const val END_LIMIT = 0.03f
+    }
+}
+
+/**
+ * 밝기별 점 개수를 그래프 높이로 바꾼다. 가장 높은 막대가 1.
+ * 양쪽 끝은 하늘이나 밤 배경에서 혼자 치솟아 나머지를 납작하게 누르므로, 기준에서 빼고 1 에서 자른다.
+ */
+internal fun barsOf(counts: IntArray): List<Float> {
+    if (counts.size < 3 || counts.all { it == 0 }) return List(counts.size) { 0f }
+    val inner = counts.copyOfRange(1, counts.size - 1).max()
+    val top = if (inner > 0) inner else counts.max()
+    return counts.map { (it.toFloat() / top).coerceAtMost(1f) }
+}
 
 /**
  * 밝기(Y) 판만 4칸마다 하나씩 훑어 요약한다. 1080p 기준 한 번에 약 13만 점.
@@ -68,6 +90,7 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         var cenN = 0
         var edgeSum = 0L
         var edgeN = 0
+        val counts = IntArray(FrameStats.BARS)
 
         val step = 4
         var y = 0
@@ -78,6 +101,7 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
                 val v = buf.get(row + x * pixStride).toInt() and 0xFF
                 sum += v
                 n++
+                counts[v * FrameStats.BARS / 256]++
                 if (v >= 245) high++
                 if (v <= 10) low++
 
@@ -118,6 +142,7 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
             topClip = if (topN == 0) 0f else topHigh.toFloat() / topN,
             centerMean = avg(cenSum, cenN),
             edgeMean = avg(edgeSum, edgeN),
+            bars = barsOf(counts),
         )
     }
 }
@@ -152,6 +177,7 @@ fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
     var cenN = 0
     var edgeSum = 0L
     var edgeN = 0
+    val counts = IntArray(FrameStats.BARS)
     for (y in 0 until h) {
         for (x in 0 until w) {
             val c = px[y * w + x]
@@ -160,6 +186,7 @@ fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
             val b = c and 0xFF
             val v = (r * 77 + g * 150 + b * 29) shr 8
             sum += v
+            counts[v * FrameStats.BARS / 256]++
             if (v >= 245) high++
             if (v <= 10) low++
             val fx = x.toFloat() / w
@@ -188,5 +215,6 @@ fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
         topClip = if (topN == 0) 0f else topHigh.toFloat() / topN,
         centerMean = avg(cenSum, cenN),
         edgeMean = avg(edgeSum, edgeN),
+        bars = barsOf(counts),
     )
 }

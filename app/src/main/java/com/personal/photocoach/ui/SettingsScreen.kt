@@ -54,6 +54,7 @@ fun SettingsScreen(
     var feedback by remember { mutableStateOf(prefs.feedback) }
     var grid by remember { mutableStateOf(prefs.grid) }
     var level by remember { mutableStateOf(prefs.level) }
+    var histogram by remember { mutableStateOf(prefs.histogram) }
     var coach by remember { mutableStateOf(prefs.coach) }
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
@@ -145,6 +146,10 @@ fun SettingsScreen(
                 ToggleRow(Ic.Straighten, "수평선", "폰이 기울면 선이 노랗게, 맞으면 초록이 돼요.", level) {
                     level = it
                     prefs.level = it
+                }
+                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요.", histogram) {
+                    histogram = it
+                    prefs.histogram = it
                 }
                 ToggleRow(Ic.Lightbulb, "코치 안내", "고쳐 볼 것을 카드로 하나씩 알려 줘요. 끄면 카메라만 남아요.", coach) {
                     coach = it
