@@ -63,22 +63,22 @@ class ProValues(
 /**
  * 프로 모드 패널. ISO, 셔터, 초점, 색온도, 밝기를 하나씩 골라 막대로 정한다.
  * 기기가 그 값을 안 주면 그렇다고 적는다. 위 이름표 옆 (i)로 용어 카드를 연다.
- * [boxed] 면 유리 상자 안에(틀 있는 화면), 아니면 상자 없이 카메라 화면 위에 바로 띄운다.
+ * 불투명한 카드 안에 담아 카메라 화면 위에 둔다.
  */
 @Composable
-fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, boxed: Boolean, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
+fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
-    val ft: (TextStyle) -> TextStyle = { if (boxed) it else it.floating() }
+    val ft: (TextStyle) -> TextStyle = { it }
     Column(
         modifier.widthIn(max = 480.dp).fillMaxWidth()
-            .then(if (boxed) Modifier.glass(haze, shape).padding(12.dp) else Modifier.padding(horizontal = 8.dp, vertical = 4.dp)),
+            .glass(haze, shape).padding(12.dp),
     ) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(if (boxed) 6.dp else 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (t in ProTab.entries) {
-                if (boxed) Chip(t.label + " " + valueOf(t, v), t == tab) { onTab(t) } else ProTabItem(t.label, valueOf(t, v), t == tab) { onTab(t) }
+                Chip(t.label + " " + valueOf(t, v), t == tab) { onTab(t) }
             }
         }
         Spacer(Modifier.size(8.dp))
@@ -143,7 +143,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (p in WbPreset.entries) {
                         val on = v.kelvin == null && p == v.wb
-                        FloatChoice(p.label, on, boxed = boxed) { c.setWb(p) }
+                        Chip(p.label, on) { c.setWb(p) }
                     }
                 }
                 val kr = v.caps.kelvin
@@ -182,21 +182,6 @@ private fun Ends(left: String, right: String, ft: (TextStyle) -> TextStyle) {
     Row(Modifier.fillMaxWidth()) {
         Txt(left, ft(Type.Meta), modifier = Modifier.weight(1f))
         Txt(right, ft(Type.Meta))
-    }
-}
-
-/** 상자 없는 프로 값 칸: 위에 이름, 아래에 지금 값. 고른 칸은 보라에 밑줄 */
-@Composable
-private fun ProTabItem(label: String, value: String, on: Boolean, onClick: () -> Unit) {
-    // 고른 칸은 흰 글자 굵게, 나머지는 조금 흐리게 (장면, 모드 줄과 같은 규칙)
-    Column(Modifier.press(onClick).padding(horizontal = 10.dp, vertical = 4.dp)) {
-        Txt(label, Type.Meta.floating(), color = if (on) Ink.Text else Ink.Text.copy(alpha = 0.8f), maxLines = 1)
-        Txt(
-            value,
-            Type.Label.copy(fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium).floating(),
-            color = if (on) Ink.Text else Ink.TextIdle,
-            maxLines = 1,
-        )
     }
 }
 

@@ -160,7 +160,7 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
             .press(onClick)
             .clip(CircleShape)
             .semantics { this.selected = selected }
-            .background(if (selected) Ink.Primary else Ink.Glass)
+            .background(if (selected) Ink.Primary else Ink.Muted)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,

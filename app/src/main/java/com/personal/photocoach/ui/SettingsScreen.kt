@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.dp
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.data.LabelStyle
+import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.data.LayoutStyle
+import com.personal.photocoach.data.UiLevel
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.SoundLevel
 
@@ -62,6 +64,7 @@ fun SettingsScreen(
     onGlossary: () -> Unit,
     onReplayOnboarding: () -> Unit,
 ) {
+    var uiLevel by remember { mutableStateOf(prefs.uiLevel) }
     var layout by remember { mutableStateOf(prefs.layout) }
     var feedback by remember { mutableStateOf(prefs.feedback) }
     var grid by remember { mutableStateOf(prefs.grid) }
@@ -85,6 +88,23 @@ fun SettingsScreen(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Txt("설정", Type.Display)
             VGap(24.dp)
+
+            Section("화면 단계") {
+                for (s in UiLevel.entries) {
+                    val icon = when (s) {
+                        UiLevel.SIMPLE -> Ic.PhotoCamera
+                        UiLevel.MIDDLE -> Ic.Apps
+                        UiLevel.ADVANCED -> Ic.Tune
+                    }
+                    ChoiceRow(icon, s.label, s.desc, s == uiLevel) {
+                        uiLevel = s
+                        prefs.uiLevel = s
+                        // 카메라 화면에서 바꿀 때와 같게, 단추가 사라지는 기능은 끈다
+                        if (s == UiLevel.SIMPLE) prefs.timer = 0
+                        if (s == UiLevel.SIMPLE || s == UiLevel.MIDDLE && prefs.mode == CaptureMode.PRO.id) prefs.mode = CaptureMode.PHOTO.id
+                    }
+                }
+            }
 
             Section("화면 모양") {
                 for (s in LayoutStyle.entries) {
@@ -160,7 +180,7 @@ fun SettingsScreen(
                     level = it
                     prefs.level = it
                 }
-                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요.", histogram) {
+                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요. 중간과 심화 화면에서만 보여요.", histogram) {
                     histogram = it
                     prefs.histogram = it
                 }

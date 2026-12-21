@@ -38,6 +38,10 @@ class Prefs(context: Context) {
         get() = LayoutStyle.of(sp.getString("layout", null))
         set(v) = str("layout", v.id)
 
+    var uiLevel: UiLevel
+        get() = UiLevel.of(sp.getString("ui_level", null))
+        set(v) = str("ui_level", v.id)
+
     var feedback: Feedback
         get() = Feedback.of(sp.getString("feedback", null))
         set(v) = str("feedback", v.id)

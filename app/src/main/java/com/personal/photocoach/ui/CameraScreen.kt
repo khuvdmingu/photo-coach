@@ -1,5 +1,11 @@
 package com.personal.photocoach.ui
 
+import com.personal.photocoach.data.UiLevel
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -54,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ImageBitmap
@@ -194,6 +199,7 @@ fun CameraScreen(
 
     // 설정 화면에서 바꾸는 것 (이 화면에 들어올 때 한 번 읽는다)
     val layoutStyle = remember { prefs.layout }
+    var uiLevel by remember { mutableStateOf(prefs.uiLevel) }
     val labelStyle = remember { prefs.labelStyle }
     val feedback = remember { prefs.feedback }
     val soundLevel = remember { prefs.soundLevel }
@@ -432,6 +438,20 @@ fun CameraScreen(
         prefs.timer = timer
     }
 
+    /** 단계를 바꾸면 단추가 사라지는 기능은 꺼 둔다. 안 보이는 채로 켜져 있으면 왜 그런지 알 수 없어서 */
+    fun setLevel(next: UiLevel) {
+        uiLevel = next
+        prefs.uiLevel = next
+        if (next == UiLevel.SIMPLE) {
+            if (mode != CaptureMode.PHOTO) setMode(CaptureMode.PHOTO)
+            if (timer > 0) setTimer(0)
+            if (framing.active) framing.toggle()
+        } else if (next == UiLevel.MIDDLE && mode == CaptureMode.PRO) {
+            setMode(CaptureMode.PHOTO)
+        }
+        notifyUser(next.label + " 화면이에요. " + next.desc)
+    }
+
     fun pickLook(l: Look?) {
         look = l
         prefs.lookId = l?.id ?: ""
@@ -664,9 +684,8 @@ fun CameraScreen(
     val open = layoutStyle != LayoutStyle.FRAMED
     // 흐린 유리는 돌린 화면 안에서 흐림 자리가 어긋난다. 가로로 들면 흐림 없이 진한 반투명 바탕만
     val hz = if (landscape) null else haze
-    // 상자에 넣나: 틀 있는 화면만. 열린 화면과 섞은 화면은 단추를 상자 밖에 띄운다
-    val boxed = layoutStyle == LayoutStyle.FRAMED
-    val iconBg = if (boxed) Ink.Muted else Color.Transparent
+    val simple = uiLevel == UiLevel.SIMPLE
+    val advanced = uiLevel == UiLevel.ADVANCED
 
     val topIcons: @Composable () -> Unit = {
         Row(
@@ -675,14 +694,15 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBtn(Ic.Settings, rot, "설정", bg = iconBg, onClick = onOpenSettings)
+            IconBtn(Ic.Settings, rot, "설정", onClick = onOpenSettings)
+            IconBtn(null, rot, "화면 단계 " + uiLevel.label + ". 누르면 " + uiLevel.next().label, text = uiLevel.label) { setLevel(uiLevel.next()) }
             IconBtn(
                 when (flash) {
                     Flash.OFF -> Ic.FlashOff
                     Flash.AUTO -> Ic.FlashAuto
                     Flash.ON -> Ic.FlashOn
                 },
-                rot, "플래시 " + flash.label, bg = iconBg, active = flash != Flash.OFF,
+                rot, "플래시 " + flash.label, active = flash != Flash.OFF,
             ) {
                 flash = flash.next()
                 notifyUser(when (flash) {
@@ -691,32 +711,33 @@ fun CameraScreen(
                     Flash.ON -> "플래시를 켰어요"
                 })
             }
-            IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, if (timer == 0) "타이머 꺼짐" else "타이머 ${timer}초", bg = iconBg, active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
+            // 간단 화면에는 켜져 있는 것만 남겨 끌 수 있게 한다 (말로 켰을 때)
+            if (!simple || timer > 0) IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, if (timer == 0) "타이머 꺼짐" else "타이머 ${timer}초", active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
                 setTimer(TimerSteps.firstOrNull { it > timer } ?: 0)
                 notifyUser(if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요")
             }
-            IconBtn(null, rot, "사진 비율 " + ratio.label, bg = iconBg, text = ratio.label) {
+            if (!simple) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
                 setRatio(ratio.next())
                 notifyUser("비율 " + ratio.label)
             }
-            IconBtn(null, rot, if (framing.active) "구도 안내 끄기" else "구도 안내 켜기",
-                bg = iconBg, text = "구도", active = framing.active) {
+            if (!simple || framing.active) IconBtn(null, rot, if (framing.active) "구도 안내 끄기" else "구도 안내 켜기",
+                text = "구도", active = framing.active) {
                 notice = null
                 framing.toggle()
             }
-            IconBtn(Ic.MenuBook, rot, "용어 모음", bg = iconBg, badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
+            if (advanced) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
         }
     }
 
     val readouts: @Composable () -> Unit = {
-        Readouts(
+        if (advanced) Readouts(
             iso = info.iso,
             exposureNs = info.exposureNs,
             ev = ev,
             lensName = S25Ultra.lensFor(zoom).name,
             onTerm = ::openTermById,
         )
-        if (showHistogram) stats?.let { Histogram(it) { openTermById("histogram") } }
+        if (showHistogram && !simple) stats?.let { Histogram(it) { openTermById("histogram") } }
     }
 
     // 안내 카드 (세로면 아래, 가로면 사람 눈 기준 아래 = 폰의 옆)
@@ -725,33 +746,33 @@ fun CameraScreen(
             val w = pick.warning
             val message = notice
             when {
-                bound.failed -> StatusBar("카메라를 열지 못했어요", hz, "다시 시도") {
+                bound.failed -> StatusBar("카메라를 열지 못했어요", null, "다시 시도") {
                     previewView?.let { controller.bind(owner, it, cfg) }
                 }
-                busy -> StatusBar("사진을 저장하고 있어요", hz)
-                countdown > 0 -> StatusBar("${countdown}초 후 촬영", hz, "취소") { cancelTimer() }
-                voiceState != VoiceState.Idle -> VoiceCard(voiceState, hz) { voice.cancel() }
-                message != null -> StatusBar(message.text, hz, message.label) {
+                busy -> StatusBar("사진을 저장하고 있어요", null)
+                countdown > 0 -> StatusBar("${countdown}초 후 촬영", null, "취소") { cancelTimer() }
+                voiceState != VoiceState.Idle -> VoiceCard(voiceState, null) { voice.cancel() }
+                message != null -> StatusBar(message.text, null, message.label) {
                     notice = null
                     message.action?.invoke()
                 }
-                framing.active -> GuideBar(framing, aim, content.framing, content.reasons, hz) { suggested ->
+                framing.active -> GuideBar(framing, aim, content.framing, content.reasons, null) { suggested ->
                     framing.applied = true
                     controller.setZoom(suggested)
                 }
                 coachOn && w != null -> TipCard(
                     tip = available(w), term = content.term(w.term),
-                    isNewTerm = w.term != null && w.term !in learned, haze = hz, compact = landscape,
+                    isNewTerm = w.term != null && w.term !in learned, haze = null, compact = landscape,
                     onAction = ::onTipAction, onTerm = { openTerm = it }, onSnooze = { coach.snooze(w.id) },
                 )
-                coachOn && good -> GoodBadge(idle = pick.idle?.let { available(it) }, haze = hz,
+                coachOn && good -> GoodBadge(idle = pick.idle?.let { available(it) }, haze = null,
                     compact = landscape, onTerm = ::openTermById, onAction = ::onTipAction)
             }
         }
     }
 
     val zoomBar: @Composable () -> Unit = {
-        ZoomBar(zoom = zoom, range = zoomRange, stops = stops, rot = rot, boxed = boxed, onZoom = controller::setZoom)
+        ZoomBar(zoom = zoom, range = zoomRange, stops = stops, rot = rot, onZoom = controller::setZoom)
     }
 
     val proPanel: @Composable () -> Unit = {
@@ -761,11 +782,18 @@ fun CameraScreen(
                 tab = proTab,
                 onTab = { proTab = it },
                 v = ProValues(info, manual, manualOn, exposure, evIndex, wb, kelvin, focus, pro),
-                haze = hz,
-                boxed = boxed,
+                haze = null,
                 modifier = Modifier.padding(horizontal = 12.dp),
                 onTerm = ::openTermById,
             )
+        }
+    }
+
+    // 간단 화면은 아래 띠가 장면, 나머지는 촬영 모드. 말로 다른 모드를 켰으면 간단에서도 모드 띠를 보여 되돌리게 한다
+    val strips: @Composable () -> Unit = {
+        if (simple) SceneChips(scene, labelStyle, quarter = quarter, onScene = ::setScene)
+        if (!simple || mode != CaptureMode.PHOTO) {
+            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, labelStyle, quarter, onMode = ::setMode)
         }
     }
 
@@ -775,11 +803,11 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, boxed = boxed, labels = labelStyle, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, labels = labelStyle, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
             ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                IconBtn(Ic.Mic, rot, if (voiceState is VoiceState.Listening) "듣기 종료" else "음성 명령", bg = iconBg, size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
+                IconBtn(Ic.Mic, rot, if (voiceState is VoiceState.Listening) "듣기 종료" else "음성 명령", size = 52.dp, active = voiceState is VoiceState.Listening, onClick = ::onMic)
             }
         }
     }
@@ -886,14 +914,14 @@ fun CameraScreen(
                             // 가로로 들면 위아래 띠가 양옆 검은 띠처럼 보여서 깔지 않는다
                             landscape -> Modifier
                             layoutStyle == LayoutStyle.MIXED -> Modifier.glass(haze, RectangleShape)
-                            else -> Modifier.background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent)))
+                            else -> Modifier
                         },
                     )
                     .statusBarsPadding(),
             ) {
                 topIcons()
                 if (!landscape) {
-                    SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
+                    if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
                 }
             }
@@ -910,16 +938,15 @@ fun CameraScreen(
                             when {
                                 landscape -> Modifier
                                 layoutStyle == LayoutStyle.MIXED -> Modifier.glass(haze, RectangleShape)
-                                else -> Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f))))
+                                else -> Modifier
                             },
                         )
                         .navigationBarsPadding()
                         .padding(top = 4.dp),
                 ) {
-                    // 프로 패널도 아래 어두운 띠 안에 둬서 상자 없이도 읽히게
                     if (!landscape) proPanel()
                     zoomBar()
-                    ModeBar(mode, boxed, labelStyle, quarter, onMode = ::setMode)
+                    strips()
                     bottomRow()
                 }
             }
@@ -928,7 +955,7 @@ fun CameraScreen(
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 if (!comparing) topIcons()
                 if (!comparing && !landscape) {
-                    SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
+                    if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = if (comparing) Alignment.Center else Alignment.TopCenter) {
@@ -942,7 +969,7 @@ fun CameraScreen(
                 if (!comparing) Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
                     Spacer(Modifier.height(4.dp))
                     zoomBar()
-                    ModeBar(mode, boxed, labelStyle, quarter, onMode = ::setMode)
+                    strips()
                     bottomRow()
                 }
             }
@@ -960,7 +987,7 @@ fun CameraScreen(
                 Box(Modifier.fillMaxSize().rotateLayout(quarter)) {
                     // 사람 눈 기준 위: 장면과 지금 값
                     Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
-                        SceneChips(scene, boxed, labelStyle, onScene = ::setScene)
+                        if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                         readouts()
                     }
                     // 사람 눈 기준 아래: 안내 카드와 프로 패널
@@ -1096,11 +1123,30 @@ fun CameraScreen(
     }
 }
 
-/** 왼쪽 아래 색감 단추: 팔레트와 지금 색감 해. 글자는 [labels] 설정대로, [boxed] 면 알약 상자 */
+/** 왼쪽 아래 색감 단추: 지금 색감의 세 가지 색을 동그라미로 보여 준다. 글자는 [labels] 설정대로 */
 @Composable
-private fun LookButton(look: Look?, active: Boolean, boxed: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val name = if (look != null && active) look.title.substringAfter(" ") else "색감"
-    FloatChoice(name, active, modifier, icon = Ic.Palette, labels = labels, boxed = boxed, onClick = onClick)
+private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val now = look?.takeIf { active }
+    val name = now?.title?.substringAfter(" ") ?: "색감"
+    val showText = labels == LabelStyle.BOTH || labels == LabelStyle.FEW && now != null
+    Row(
+        modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else "색감 고르기" }
+            .press(onClick).height(52.dp).clip(CircleShape).background(Ink.Muted).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (now != null && now.swatch.isNotEmpty()) {
+            Row(Modifier.size(36.dp).clip(CircleShape)) {
+                for (c in now.swatch.take(3)) Box(Modifier.weight(1f).fillMaxHeight().background(Color(c)))
+            }
+        } else {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = Ink.Text, size = 22.dp) }
+        }
+        if (showText) {
+            Spacer(Modifier.width(8.dp))
+            Txt(name, Type.Label.copy(fontSize = 14.sp), Modifier.weight(1f, fill = false), color = Ink.Text, maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+        }
+    }
 }
 
 /** 썸네일 재료: 가운데를 정사각형으로 잘라 작게 줄이고 [deg] 만큼 돌린다 */

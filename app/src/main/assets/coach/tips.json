@@ -611,6 +611,14 @@
    "term": "pattern"
   },
   {
+   "id": "idle_three_ways",
+   "signal": "idle",
+   "scenes": [],
+   "priority": 20,
+   "text": "한 장 더 찍는다면 다가가서 한 장, 옆으로 돌아 배경을 바꿔 한 장, 높이를 바꿔 한 장 찍어 보세요.",
+   "why": "거리는 크기를, 방향은 배경을, 높이는 어디를 돋보이게 할지를 바꿔요. 같은 것을 다르게 찍어 비교하면 빨리 늘어요."
+  },
+  {
    "id": "idle_symmetry",
    "signal": "idle",
    "scenes": [
@@ -710,8 +718,8 @@
  "picks": {
   "landscape": [
    "y1990",
+   "y2026m",
    "s_superia",
-   "f_iwai",
    "s_acros"
   ],
   "people": [

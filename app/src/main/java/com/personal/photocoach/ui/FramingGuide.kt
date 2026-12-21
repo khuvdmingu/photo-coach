@@ -1,5 +1,7 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -329,9 +331,9 @@ fun SceneMarks(session: GuideSession, names: Map<Int, String>, modifier: Modifie
             }
         }
         if (box != null && name != null) {
-            Txt(name, Type.Label.floating(), Modifier.offset(
+            Txt(name, Type.Label, Modifier.offset(
                 x = maxWidth * box.left.coerceIn(0f, 0.8f) + 8.dp, y = maxHeight * box.top.coerceIn(0f, 0.9f) + 4.dp,
-            ), color = Ink.Text, maxLines = 1)
+            ).background(Ink.Muted, androidx.compose.foundation.shape.CircleShape).padding(horizontal = 12.dp, vertical = 4.dp), color = Ink.Text, maxLines = 1)
         }
     }
 }
