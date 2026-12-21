@@ -1193,7 +1193,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (now != null && film) {
-            CameraGlyph(now, Modifier.size(width = 44.dp, height = 36.dp))
+            Stamp(now, Modifier.size(width = 48.dp, height = 40.dp))
         } else if (now != null && now.swatch.isNotEmpty()) {
             Row(Modifier.size(36.dp).clip(CircleShape)) {
                 for (c in now.swatch.take(3)) Box(Modifier.weight(1f).fillMaxHeight().background(Color(c)))
