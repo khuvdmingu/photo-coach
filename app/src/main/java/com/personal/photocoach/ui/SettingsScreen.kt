@@ -72,6 +72,7 @@ fun SettingsScreen(
     var histogram by remember { mutableStateOf(prefs.histogram) }
     var coach by remember { mutableStateOf(prefs.coach) }
     var placeNudge by remember { mutableStateOf(prefs.placeNudge) }
+    var weather by remember { mutableStateOf(prefs.weather) }
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
@@ -89,7 +90,35 @@ fun SettingsScreen(
             Txt("설정", Type.Display)
             VGap(24.dp)
 
-            Section("화면 단계") {
+            Section("안내") {
+                ToggleRow(Ic.Lightbulb, "코치 안내", "고쳐 볼 것을 카드로 하나씩 알려 줘요. 끄면 카메라만 남아요.", coach) {
+                    coach = it
+                    prefs.coach = it
+                }                ToggleRow(Ic.GridOn, "격자", "화면을 가로세로 셋으로 나누는 선이에요.", grid) {
+                    grid = it
+                    prefs.grid = it
+                }
+                ToggleRow(Ic.Straighten, "수평선", "폰이 기울면 선이 노랗게, 맞으면 초록이 돼요.", level) {
+                    level = it
+                    prefs.level = it
+                }
+                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요. 중간과 심화 화면에서만 보여요.", histogram) {
+                    histogram = it
+                    prefs.histogram = it
+                }
+
+                ToggleRow(Ic.Cloud, "하늘과 기압으로 날씨 보기", "화면 위쪽 하늘 색으로 맑음, 흐림, 뿌연 날을 알아보고, 폰의 기압계로 날씨가 나빠지는 흐름을 봐요. 인터넷을 쓰지 않고, 기압 값과 시각만 이 폰에 12시간 남겨요.", weather) {
+                    weather = it
+                    prefs.weather = it
+                }
+                PlaceRows(placeNudge) {
+                    placeNudge = it
+                    prefs.placeNudge = it
+                }
+            }
+
+            Section("화면") {
+                Sub("단계")
                 for (s in UiLevel.entries) {
                     val icon = when (s) {
                         UiLevel.SIMPLE -> Ic.AutoAwesome
@@ -104,9 +133,8 @@ fun SettingsScreen(
                         if (s == UiLevel.SIMPLE || s == UiLevel.MIDDLE && prefs.mode == CaptureMode.PRO.id) prefs.mode = CaptureMode.PHOTO.id
                     }
                 }
-            }
-
-            Section("화면 모양") {
+                VGap(8.dp)
+                Sub("모양")
                 for (s in LayoutStyle.entries) {
                     val icon = when (s) {
                         LayoutStyle.OPEN -> Ic.Fullscreen
@@ -119,9 +147,8 @@ fun SettingsScreen(
                         prefs.layout = s
                     }
                 }
-            }
-
-            Section("단추 글자") {
+                VGap(8.dp)
+                Sub("단추 글자")
                 for (s in LabelStyle.entries) {
                     val icon = when (s) {
                         LabelStyle.ICON -> Ic.Apps
@@ -135,7 +162,8 @@ fun SettingsScreen(
                 }
             }
 
-            Section("찍을 때 알림") {
+            Section("찍기와 저장") {
+                Sub("찍을 때 알림")
                 for (f in Feedback.entries) {
                     val icon = when (f) {
                         Feedback.HAPTIC -> Ic.Vibration
@@ -170,35 +198,8 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-
-            Section("안내선과 안내") {
-                ToggleRow(Ic.GridOn, "격자", "화면을 가로세로 셋으로 나누는 선이에요.", grid) {
-                    grid = it
-                    prefs.grid = it
-                }
-                ToggleRow(Ic.Straighten, "수평선", "폰이 기울면 선이 노랗게, 맞으면 초록이 돼요.", level) {
-                    level = it
-                    prefs.level = it
-                }
-                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요. 중간과 심화 화면에서만 보여요.", histogram) {
-                    histogram = it
-                    prefs.histogram = it
-                }
-                ToggleRow(Ic.Lightbulb, "코치 안내", "고쳐 볼 것을 카드로 하나씩 알려 줘요. 끄면 카메라만 남아요.", coach) {
-                    coach = it
-                    prefs.coach = it
-                }
-            }
-
-            Section("장소와 때에 맞춘 제안") {
-                PlaceRows(placeNudge) {
-                    placeNudge = it
-                    prefs.placeNudge = it
-                }
-            }
-
-            Section("저장") {
+                VGap(8.dp)
+                Sub("저장")
                 ToggleRow(
                     Ic.HdrOn, "Ultra HDR",
                     "밝은 곳이 더 밝게 빛나는 사진으로 저장해요. 색감을 입힌 사진은 이 정보가 빠져요.",
@@ -322,6 +323,13 @@ fun BackRow(label: String, onBack: () -> Unit) {
             Txt(label, Type.Label, color = Ink.OnSecondary)
         }
     }
+}
+
+/** 묶음 안의 작은 제목 */
+@Composable
+private fun Sub(title: String) {
+    Txt(title, Type.Label, color = Ink.TextSoft)
+    VGap(8.dp)
 }
 
 @Composable

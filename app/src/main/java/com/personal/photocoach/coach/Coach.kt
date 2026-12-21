@@ -20,6 +20,8 @@ data class Inputs(
     val mode: String = "photo",
     /** 기압이 3시간에 바뀐 양(hPa). 기압계가 없거나 기록이 모자라면 null */
     val pressure3h: Float? = null,
+    /** 설정에서 날씨 보기를 켰나 */
+    val weather: Boolean = true,
 )
 
 /**
@@ -87,13 +89,13 @@ object Signals {
         if ((i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL) && e > RADIAL_DEG) out += "look_up_radial"
 
         // 하늘과 기압으로 어림한 날씨 (인터넷 없이)
-        when (skyOf(s, e)) {
+        if (i.weather) when (skyOf(s, e)) {
             Sky.CLEAR -> out += "sky_clear"
             Sky.OVERCAST -> out += "sky_overcast"
             Sky.HAZE -> out += "sky_haze"
             null -> Unit
         }
-        i.pressure3h?.let { if (it < -2f) out += "pressure_falling" }
+        if (i.weather) i.pressure3h?.let { if (it < -2f) out += "pressure_falling" }
 
         // 사람을 초광각으로 가까이
         if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"

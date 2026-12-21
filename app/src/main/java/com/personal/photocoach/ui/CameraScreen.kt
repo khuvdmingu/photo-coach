@@ -210,6 +210,7 @@ fun CameraScreen(
     val showLevel = remember { prefs.level }
     val showHistogram = remember { prefs.histogram }
     val coachOn = remember { prefs.coach }
+    val weatherOn = remember { prefs.weather }
     val ultraHdr = remember { prefs.ultraHdr }
     val raw = remember { prefs.raw }
     val keepOriginal = remember { prefs.keepOriginal }
@@ -230,7 +231,7 @@ fun CameraScreen(
             when (e) {
                 Lifecycle.Event.ON_START -> {
                     motion.start()
-                    barometer.start()
+                    if (weatherOn) barometer.start()
                 }
                 Lifecycle.Event.ON_STOP -> {
                     cancelTimer()
@@ -378,7 +379,7 @@ fun CameraScreen(
 
     // ---- 안내 고르기: 1초에 4번 ----
     val inputsNow by rememberUpdatedState {
-        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id, barometer.change3h)
+        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id, barometer.change3h, weather = weatherOn)
     }
     val sceneNow by rememberUpdatedState(scene)
     LaunchedEffect(owner) {
@@ -745,7 +746,7 @@ fun CameraScreen(
                 notice = null
                 framing.toggle()
             }
-            if (advanced) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
+            if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
         }
     }
 
