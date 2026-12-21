@@ -1,5 +1,17 @@
 package com.personal.photocoach.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.runtime.rememberCoroutineScope
+import com.personal.photocoach.coach.PlaceBook
+import com.personal.photocoach.data.Content
+import com.personal.photocoach.sensors.Whereabouts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,6 +68,7 @@ fun SettingsScreen(
     var level by remember { mutableStateOf(prefs.level) }
     var histogram by remember { mutableStateOf(prefs.histogram) }
     var coach by remember { mutableStateOf(prefs.coach) }
+    var placeNudge by remember { mutableStateOf(prefs.placeNudge) }
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
@@ -157,6 +170,13 @@ fun SettingsScreen(
                 }
             }
 
+            Section("장소와 때에 맞춘 제안") {
+                PlaceRows(placeNudge) {
+                    placeNudge = it
+                    prefs.placeNudge = it
+                }
+            }
+
             Section("저장") {
                 ToggleRow(
                     Ic.HdrOn, "Ultra HDR",
@@ -208,6 +228,56 @@ fun SettingsScreen(
             }
             VGap(32.dp)
         }
+    }
+}
+
+/** 장소 제안 켜기, 지금 어디로 보이는지 확인하기 */
+@Composable
+private fun PlaceRows(on: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var denied by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<String?>(null) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        denied = !it
+        onChange(it)
+    }
+    // 앱 설정에서 권한을 거둔 뒤에는 켜진 것처럼 보이지 않게 한다
+    val live = on && Whereabouts.allowed(context)
+    ToggleRow(
+        Ic.Luggage, "여행지 색감과 노을 알림",
+        "한국과 일본에서 그곳에 어울리는 색감을 하루 한 번, 해 지기 전에 한 번 권해요. 대략적인 위치만 쓰고 이 앱은 저장하거나 보내지 않아요.",
+        live,
+    ) {
+        when {
+            !it -> onChange(false)
+            Whereabouts.allowed(context) -> onChange(true)
+            else -> ask.launch(Whereabouts.PERMISSION)
+        }
+    }
+    if (denied && !live) LinkRow(Ic.Settings, "위치를 허용해 주세요", "앱 설정의 권한에서 위치를 켜면 쓸 수 있어요.") {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+    }
+    if (live) {
+        LinkRow(Ic.CenterFocusStrong, "지금 어디로 보이는지 확인", found ?: "누르면 지금 도시와 해 지는 시각을 보여 줘요.") {
+            found = "찾고 있어요"
+            scope.launch {
+                val at = Whereabouts.once(context)
+                found = when {
+                    at == null && !Whereabouts.enabled(context) -> "폰의 위치 기능이 꺼져 있어요."
+                    at == null -> "위치를 받지 못했어요. 잠시 뒤 다시 눌러 주세요."
+                    else -> withContext(Dispatchers.Default) {
+                        val p = Content.placeBook(context).find(at.latitude, at.longitude)
+                        val set = PlaceBook.sunTimes(at.latitude, at.longitude, System.currentTimeMillis())?.set
+                        if (p == null) "한국과 일본 밖이라 제안하지 않아요."
+                        else p.label + (if (p.city.isBlank()) "" else ", " + p.country) + (set?.let { s ->
+                            java.time.Instant.ofEpochMilli(s).atZone(java.time.ZoneId.systemDefault()).let { " / 해 지는 때 %d:%02d".format(it.hour, it.minute) }
+                        } ?: "")
+                    }
+                }
+            }
+        }
+        Txt("도시 자료: GeoNames(geonames.org), CC BY 4.0. 한국과 일본만 골라 줄였어요.", Type.Meta)
     }
 }
 

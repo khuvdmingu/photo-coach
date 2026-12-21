@@ -103,6 +103,9 @@ data class Look(
     /** 목록에 보일 색 셋 (0xFFRRGGBB) */
     val swatch: List<Long>,
 ) {
+    /** 앞의 연도를 뗀 이름. 문장 안에 넣을 때 쓴다 */
+    val shortTitle: String get() = title.replace(Regex("^\\d{4} "), "")
+
     /**
      * 색 행렬 3 x 4 (행마다 r, g, b 계수 + 더하기).
      * 채도 → 흑백 → 채널 곱하기 순서를 한 행렬로 합친다.

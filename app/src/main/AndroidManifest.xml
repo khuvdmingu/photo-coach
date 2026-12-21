@@ -3,15 +3,16 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      권한은 카메라, 그리고 음성 명령을 처음 쓸 때 묻는 마이크뿐이다.
+      권한은 카메라, 음성 명령을 처음 쓸 때 묻는 마이크, 장소 제안을 켤 때 묻는 대략적인 위치뿐이다.
       - INTERNET 없음: 사진과 카메라 화면은 폰 밖으로 나가지 않는다 (AI 리뷰는 4단계에서 따로 묻는다).
       - 마이크: 음성 단추를 누른 동안만 듣는다. 말 알아듣기는 폰의 음성 인식(기기 안 인식을 먼저)에 맡긴다.
-      - 위치는 2단계(2초 브이로그 스탬프, 골든아워)에서 처음 켤 때 묻는다.
+      - 위치: 설정에서 장소 제안을 켤 때만 묻는다. 대략적인 위치를 한 번 읽어 폰 안 자리표와 견주고 버린다. 정확한 위치는 쓰지 않는다.
       - 사진 저장은 MediaStore 로 하므로 안드로이드 13+ 에서 저장소 권한이 필요 없다.
     -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- 라이브러리가 몰래 더하지 못하게 막는다. 인터넷이 필요한 기능은 쓰는 사람에게 먼저 묻는다 -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
@@ -25,6 +26,8 @@
     </queries>
 
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
 
     <application
         android:allowBackup="false"

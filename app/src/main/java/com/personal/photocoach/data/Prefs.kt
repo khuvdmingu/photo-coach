@@ -65,6 +65,19 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("histogram", false)
         set(v) = bool("histogram", v)
 
+    /** 있는 곳에 맞춘 제안. 켤 때 대략적인 위치 권한을 묻는다 */
+    var placeNudge: Boolean
+        get() = sp.getBoolean("place_nudge", false)
+        set(v) = bool("place_nudge", v)
+
+    /** 제안을 마지막으로 띄운 날(하루 한 번만). 날짜만 적고 어디였는지는 적지 않는다 */
+    var placeNudgeDay: Long
+        get() = sp.getLong("place_nudge_day", 0)
+        set(v) = sp.edit().putLong("place_nudge_day", v).apply()
+    var goldenNudgeDay: Long
+        get() = sp.getLong("golden_nudge_day", 0)
+        set(v) = sp.edit().putLong("golden_nudge_day", v).apply()
+
     /** 코치 안내 카드 */
     var coach: Boolean
         get() = sp.getBoolean("coach", true)

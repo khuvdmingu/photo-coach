@@ -117,7 +117,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class Notice(val text: String, val label: String? = null, val action: (() -> Unit)? = null)
+private class Notice(val text: String, val label: String? = null, val ms: Long = 5500L, val action: (() -> Unit)? = null)
 
 /** 핀치 배율: 손가락을 떼고 잠깐 지나면 지금 배율에서 다시 시작 */
 private class Pinch {
@@ -385,7 +385,7 @@ fun CameraScreen(
 
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
-        delay(if (current.action == null) 2400L else 5500L)
+        delay(if (current.action == null) 2400L else current.ms)
         if (notice === current) notice = null
     }
     LaunchedEffect(focusAt) {
@@ -440,6 +440,43 @@ fun CameraScreen(
             prefs.lookAmount = 1f
         }
         // 비율은 사용자가 추천 설정을 명시적으로 적용할 때만 바꾼다.
+    }
+
+    // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
+    val quiet by rememberUpdatedState(
+        notice == null && !framing.active && !showLooks && !comparing && openTerm == null && review == null &&
+            !busy && countdown == 0 && voiceState == VoiceState.Idle,
+    )
+    val placeOn = remember { prefs.placeNudge }
+    LaunchedEffect(owner, bound.ready) {
+        if (!placeOn || !bound.ready) return@LaunchedEffect
+        val zone = java.time.ZoneId.systemDefault()
+        fun today() = java.time.LocalDate.now(zone).toEpochDay()
+        val book = withContext(Dispatchers.Default) { com.personal.photocoach.data.Content.placeBook(context) }
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            delay(2000)
+            while (true) {
+                val placeDone = prefs.placeNudgeDay == today()
+                val goldenDone = prefs.goldenNudgeDay == today()
+                if (placeDone && goldenDone) break
+                val at = com.personal.photocoach.sensors.Whereabouts.once(context)
+                val n = at?.let { withContext(Dispatchers.Default) { book.find(it.latitude, it.longitude) } }?.let {
+                    book.nudge(it, System.currentTimeMillis(), zone, placeDone, goldenDone) { id -> content.look(id)?.shortTitle }
+                }
+                if (n != null) {
+                    while (!quiet) delay(1000)
+                    if (n.golden) prefs.goldenNudgeDay = today() else prefs.placeNudgeDay = today()
+                    val before = look
+                    val next = content.look(n.lookId)
+                    if (next != null && next.id != before?.id) notice = Notice(n.text, "입혀 보기", ms = 9000L) {
+                        pickLook(next)
+                        notice = Notice(next.shortTitle + " 색감을 입혔어요", "되돌리기") { pickLook(before) }
+                    }
+                }
+                // 카메라를 켜 둔 채 노을 때가 오면 알리도록 가끔만 다시 본다
+                delay(10 * 60_000L)
+            }
+        }
     }
 
     fun applySetup(l: Look) {
