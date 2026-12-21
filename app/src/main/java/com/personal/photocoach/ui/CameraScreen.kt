@@ -806,10 +806,12 @@ fun CameraScreen(
     }
 
     // 간단 화면은 아래 띠가 장면, 나머지는 촬영 모드. 말로 다른 모드를 켰으면 간단에서도 모드 띠를 보여 되돌리게 한다
+    // 필름 카메라를 가로로 들면 바로 선 글자가 아래 띠를 높여 화면이 좁아진다. 그때는 아이콘만
+    val bottomLabels = if (film && landscape) LabelStyle.ICON else labelStyle
     val strips: @Composable () -> Unit = {
-        if (simple) SceneChips(scene, labelStyle, quarter = quarter, onScene = ::setScene)
+        if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
-            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, labelStyle, quarter, onMode = ::setMode)
+            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, bottomLabels, quarter, onMode = ::setMode)
         }
     }
 
@@ -819,7 +821,7 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, labels = labelStyle, film = film, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, labels = bottomLabels, film = film, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
             ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
