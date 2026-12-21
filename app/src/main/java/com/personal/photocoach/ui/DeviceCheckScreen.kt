@@ -74,6 +74,16 @@ fun DeviceCheckScreen(onBack: () -> Unit) {
                     Group("저장") {
                         Line(r.ultraHdr, "Ultra HDR")
                         Line(r.raw, "RAW (DNG)")
+                        r.photoMp?.let { Line(null, "사진 크기 최대 " + mpLabel(it)) }
+                        val hi = r.photoMaxMp
+                        Line(hi != null, if (hi != null) "고해상도 모드 최대 " + mpLabel(hi) else "고해상도 모드 (기기가 안 줘요)")
+                    }
+                    Group("손떨림과 영상 (2단계 준비)") {
+                        Line(r.ois, "광학 손떨림 보정 (OIS)")
+                        Line(r.videoStab, "영상 손떨림 보정")
+                        Line(r.uhd60, "4K 60프레임 촬영")
+                        Line(r.hevcUhd60, "HEVC로 4K 60프레임 저장")
+                        Line(r.hdrVideo, "10비트 HDR 영상")
                     }
                     Group("프로 모드") {
                         val mr = r.manual
@@ -119,3 +129,5 @@ private fun Line(ok: Boolean?, text: String) {
         Txt(text, Type.Body, color = if (ok == false) Ink.TextSoft else Ink.Text)
     }
 }
+
+private fun mpLabel(mp: Float): String = String.format(Locale.US, "%.0f", mp.toDouble()) + "MP"
