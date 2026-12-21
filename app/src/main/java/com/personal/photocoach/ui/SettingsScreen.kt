@@ -1,5 +1,17 @@
 package com.personal.photocoach.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.runtime.rememberCoroutineScope
+import com.personal.photocoach.coach.PlaceBook
+import com.personal.photocoach.data.Content
+import com.personal.photocoach.sensors.Whereabouts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,7 +46,9 @@ import androidx.compose.ui.unit.dp
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.data.LabelStyle
+import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.data.LayoutStyle
+import com.personal.photocoach.data.UiLevel
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.SoundLevel
 
@@ -50,12 +64,14 @@ fun SettingsScreen(
     onGlossary: () -> Unit,
     onReplayOnboarding: () -> Unit,
 ) {
+    var uiLevel by remember { mutableStateOf(prefs.uiLevel) }
     var layout by remember { mutableStateOf(prefs.layout) }
     var feedback by remember { mutableStateOf(prefs.feedback) }
     var grid by remember { mutableStateOf(prefs.grid) }
     var level by remember { mutableStateOf(prefs.level) }
     var histogram by remember { mutableStateOf(prefs.histogram) }
     var coach by remember { mutableStateOf(prefs.coach) }
+    var placeNudge by remember { mutableStateOf(prefs.placeNudge) }
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
@@ -73,12 +89,30 @@ fun SettingsScreen(
             Txt("설정", Type.Display)
             VGap(24.dp)
 
+            Section("화면 단계") {
+                for (s in UiLevel.entries) {
+                    val icon = when (s) {
+                        UiLevel.SIMPLE -> Ic.AutoAwesome
+                        UiLevel.MIDDLE -> Ic.Apps
+                        UiLevel.ADVANCED -> Ic.Tune
+                    }
+                    ChoiceRow(icon, s.label, s.desc, s == uiLevel) {
+                        uiLevel = s
+                        prefs.uiLevel = s
+                        // 카메라 화면에서 바꿀 때와 같게, 단추가 사라지는 기능은 끈다
+                        if (s == UiLevel.SIMPLE) prefs.timer = 0
+                        if (s == UiLevel.SIMPLE || s == UiLevel.MIDDLE && prefs.mode == CaptureMode.PRO.id) prefs.mode = CaptureMode.PHOTO.id
+                    }
+                }
+            }
+
             Section("화면 모양") {
                 for (s in LayoutStyle.entries) {
                     val icon = when (s) {
                         LayoutStyle.OPEN -> Ic.Fullscreen
                         LayoutStyle.MIXED -> Ic.Layers
                         LayoutStyle.FRAMED -> Ic.FitScreen
+                        LayoutStyle.CAMERA -> Ic.PhotoCamera
                     }
                     ChoiceRow(icon, s.label, s.desc, s == layout) {
                         layout = s
@@ -147,13 +181,20 @@ fun SettingsScreen(
                     level = it
                     prefs.level = it
                 }
-                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요.", histogram) {
+                ToggleRow(Ic.BrightnessMedium, "밝기 그래프", "어두운 곳과 밝은 곳이 얼마나 있는지 그래프로 보여 줘요. 누르면 보는 법이 나와요. 중간과 심화 화면에서만 보여요.", histogram) {
                     histogram = it
                     prefs.histogram = it
                 }
                 ToggleRow(Ic.Lightbulb, "코치 안내", "고쳐 볼 것을 카드로 하나씩 알려 줘요. 끄면 카메라만 남아요.", coach) {
                     coach = it
                     prefs.coach = it
+                }
+            }
+
+            Section("장소와 때에 맞춘 제안") {
+                PlaceRows(placeNudge) {
+                    placeNudge = it
+                    prefs.placeNudge = it
                 }
             }
 
@@ -208,6 +249,56 @@ fun SettingsScreen(
             }
             VGap(32.dp)
         }
+    }
+}
+
+/** 장소 제안 켜기, 지금 어디로 보이는지 확인하기 */
+@Composable
+private fun PlaceRows(on: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var denied by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<String?>(null) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        denied = !it
+        onChange(it)
+    }
+    // 앱 설정에서 권한을 거둔 뒤에는 켜진 것처럼 보이지 않게 한다
+    val live = on && Whereabouts.allowed(context)
+    ToggleRow(
+        Ic.Luggage, "여행지 색감과 노을 알림",
+        "한국과 일본에서 그곳에 어울리는 색감을 하루 한 번, 해 지기 전에 한 번 권해요. 대략적인 위치만 쓰고 이 앱은 저장하거나 보내지 않아요.",
+        live,
+    ) {
+        when {
+            !it -> onChange(false)
+            Whereabouts.allowed(context) -> onChange(true)
+            else -> ask.launch(Whereabouts.PERMISSION)
+        }
+    }
+    if (denied && !live) LinkRow(Ic.Settings, "위치를 허용해 주세요", "앱 설정의 권한에서 위치를 켜면 쓸 수 있어요.") {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+    }
+    if (live) {
+        LinkRow(Ic.CenterFocusStrong, "지금 어디로 보이는지 확인", found ?: "누르면 지금 도시와 해 지는 시각을 보여 줘요.") {
+            found = "찾고 있어요"
+            scope.launch {
+                val at = Whereabouts.once(context)
+                found = when {
+                    at == null && !Whereabouts.enabled(context) -> "폰의 위치 기능이 꺼져 있어요."
+                    at == null -> "위치를 받지 못했어요. 잠시 뒤 다시 눌러 주세요."
+                    else -> withContext(Dispatchers.Default) {
+                        val p = Content.placeBook(context).find(at.latitude, at.longitude)
+                        val set = PlaceBook.sunTimes(at.latitude, at.longitude, System.currentTimeMillis())?.set
+                        if (p == null) "한국과 일본 밖이라 제안하지 않아요."
+                        else p.label + (if (p.city.isBlank()) "" else ", " + p.country) + (set?.let { s ->
+                            java.time.Instant.ofEpochMilli(s).atZone(java.time.ZoneId.systemDefault()).let { " / 해 지는 때 %d:%02d".format(it.hour, it.minute) }
+                        } ?: "")
+                    }
+                }
+            }
+        }
+        Txt("도시 자료: GeoNames(geonames.org), CC BY 4.0. 한국과 일본만 골라 줄였어요.", Type.Meta)
     }
 }
 

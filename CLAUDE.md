@@ -9,8 +9,8 @@
 - 기준 기기는 갤럭시 S25 Ultra (`device/DeviceProfile.kt`).
 - 빌드는 GitHub Actions 로만 한다. 이 PC 에 JDK, Android SDK 를 깔지 않는다. 컴파일 확인도 푸시해서 Actions 기록으로 한다.
 - 1단계는 INTERNET 권한이 없다. 넣어야 하면(4단계 AI 리뷰) 쓰는 사람에게 먼저 묻는다.
-- 디자인은 Duo 토큰(`ui/Tokens.kt`)에서만 색을 정한다. 간격 4dp 단위, 해요체, 왼쪽 정렬, 가운뎃점(·) 없이. 아이콘은 `ui/Icons.kt`(Material Symbols)에서, 뜻이 헷갈리면 글자를 같이. 카메라 위 패널은 Haze 유리(`ui/Glass.kt`).
-- 안내 문장과 용어, 색감은 코드가 아니라 `app/src/main/assets/coach/tips.json`, `terms.json`, `looks.json`(만드는 스크립트 `tools/make_looks.py`) 에서 고친다. 코드는 '언제'(`coach/Coach.kt` 의 Signals)만 정한다.
+- 디자인은 Duo 토큰(`ui/Tokens.kt`)에서만 색을 정한다. 간격 4dp 단위, 해요체, 왼쪽 정렬, 가운뎃점(·) 없이. 아이콘은 `ui/Icons.kt`(Material Symbols)에서, 뜻이 헷갈리면 글자를 같이. 카메라 화면 위 단추와 안내 카드는 불투명하게, 그림자와 어두운 그라데이션 없이(12-22 사용자 결정). 유리(`ui/Glass.kt`)는 시트와 '섞은 화면'에만.
+- 안내 문장과 용어, 색감은 코드가 아니라 `app/src/main/assets/coach/tips.json`, `terms.json`, `looks.json`(만드는 스크립트 `tools/make_looks.py`), 장소 제안은 `nudges.json`과 `places.json`(`tools/make_places.py`) 에서 고친다. 코드는 '언제'(`coach/Coach.kt` 의 Signals)만 정한다.
 - 큰 기능은 `feat/<이름>` 브랜치에서 컴파일을 통과시킨 뒤 main 에 합친다.
 - 서명 키와 시크릿 값을 출력하지 않는다.
 - 이 PC 의 Git Bash 에서 `.bat`, `.jar` 파일을 복사하면 명령이 멈춘다. PowerShell 로 한다.
@@ -25,6 +25,8 @@
 - 2026-12-21 v0.2.29 다른 세션 브랜치 셋 통합([검토와 결과](docs/Duet-feedback.md) 0-0절). 기기 점검에 고해상도, 손떨림, 4K60 항목, 구도 추적 유지, 가로 사진 질감 방향, 음성 오인식 고침. main #29 통과, 서명 APK 게시. 지시서 10절 33~37 실기기 확인 대기. 다음 큰 일은 AI 구도([인계](docs/scene-ai-handoff.md)), 같은 날 v0.2.32 에서 구현.
 - 2026-12-21 v0.2.32 [AI 구도 안내](docs/scene-guide.md): 폰 안 피사체 인식(LiteRT), 소실점, 지평선, 추천과 까닭, 장면 추천 색감, 날짜 도장. INTERNET 권한은 빌드가 검사한다. 기능 브랜치 #30, #31 통과. 실제 거리와 폰 속도는 못 쟀다. 지시서 10절 38~46 실기기 확인 대기.
 - 2026-12-22 v0.2.36: 색감 둘(2026 도시의 초록, 2019 리코 GR), 밝기 그래프(설정, 기본 끔), 구도 안내 다섯과 용어 일곱. 지시서 10절 47~49 실기기 확인 대기.
+- 2026-12-22 밤: 장소와 때에 맞춘 제안(한국, 일본. 대략 위치만, 기본 끔, 저장과 전송 안 함), 화면 단계 셋(`UiLevel` 간단, 중간, 심화), 불투명 단추와 따뜻한 색, 화면 모양 필름 카메라(`ui/FilmBody.kt`), 색 만들기 모듈(`color/`, 라이트룸 프리셋 가져오기), 색감 2026 안개 낀 산, 구도 용어 넷. 지시서 10절 50~56 실기기 확인 대기.
+- 다음에 할 것: 필름 카메라의 카메라 그림을 코덱스나 나노 바나나로 실사풍 또는 우표 느낌으로 다시 만들기(12-22 사용자. 지금은 코드 그림이 임시). 날씨, 온습도 제안은 INTERNET 권한이 필요해 사용자 결정 대기.
 - 저장소 khuvdmingu/photo-coach(비공개). 기본 브랜치는 아직 feat/stage1 (main 으로 바꾸는 건 사용자 몫).
 
 ## 빌드 기록 읽기

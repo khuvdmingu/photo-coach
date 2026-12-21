@@ -86,6 +86,10 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     fun look(id: String?): Look? = id?.let { lookById[it] }
 
     companion object {
+        /** 장소 제안을 켰을 때만 읽는다 */
+        fun placeBook(context: Context) =
+            com.personal.photocoach.coach.PlaceBook(context.readAsset("coach/places.json"), context.readAsset("coach/nudges.json"))
+
         fun load(context: Context): Content {
             val root = JSONObject(context.readAsset("coach/tips.json"))
             val tips = parseTips(root)

@@ -609,6 +609,76 @@
    "text": "창문이나 의자처럼 같은 모양이 모인 곳을 화면 가득 담아 보세요. 하나만 다르면 거기로 눈이 가요.",
    "why": "",
    "term": "pattern"
+  },
+  {
+   "id": "idle_three_ways",
+   "signal": "idle",
+   "scenes": [],
+   "priority": 20,
+   "text": "한 장 더 찍는다면 다가가서 한 장, 옆으로 돌아 배경을 바꿔 한 장, 높이를 바꿔 한 장 찍어 보세요.",
+   "why": "거리는 크기를, 방향은 배경을, 높이는 어디를 돋보이게 할지를 바꿔요. 같은 것을 다르게 찍어 비교하면 빨리 늘어요."
+  },
+  {
+   "id": "idle_space",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel",
+    "object"
+   ],
+   "priority": 20,
+   "text": "배경이 단순하면 주인공을 작게 한쪽에 두고 나머지는 비워 보세요.",
+   "why": "",
+   "term": "negative_space"
+  },
+  {
+   "id": "idle_curve",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 20,
+   "text": "굽은 길이나 물가가 있으면 그 곡선이 앞에서 뒤로 이어지게 담아 보세요.",
+   "why": "",
+   "term": "s_curve"
+  },
+  {
+   "id": "idle_triangle",
+   "signal": "idle",
+   "scenes": [
+    "people",
+    "food",
+    "object"
+   ],
+   "priority": 20,
+   "text": "셋을 찍을 때는 한 줄로 세우지 말고 세모가 되게 앞뒤와 높낮이를 어긋나게 놓아 보세요.",
+   "why": "",
+   "term": "triangle"
+  },
+  {
+   "id": "idle_dutch",
+   "signal": "idle",
+   "scenes": [
+    "people",
+    "fullbody"
+   ],
+   "priority": 20,
+   "text": "춤이나 달리기처럼 움직이는 장면은 폰을 일부러 확 기울여도 좋아요.",
+   "why": "",
+   "term": "dutch_angle"
+  },
+  {
+   "id": "idle_symmetry",
+   "signal": "idle",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 20,
+   "text": "물에 비친 풍경이나 좌우가 닮은 건물은 한쪽으로 치우치지 말고 가운데에 두세요.",
+   "why": "",
+   "term": "symmetry"
   }
  ],
  "framing": {
@@ -698,8 +768,8 @@
  "picks": {
   "landscape": [
    "y1990",
+   "y2026m",
    "s_superia",
-   "f_iwai",
    "s_acros"
   ],
   "people": [

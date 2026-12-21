@@ -2,13 +2,28 @@ package com.personal.photocoach.data
 
 /** 카메라 화면 모양. 설정에서 바꾼다 */
 enum class LayoutStyle(val id: String, val label: String, val desc: String) {
-    OPEN("open", "열린 화면", "카메라 화면을 끝까지 펼치고 단추만 위에 띄워요."),
+    OPEN("open", "열린 화면", "카메라 화면을 끝까지 펼치고 단추만 위에 올려요."),
     MIXED("mixed", "섞은 화면", "화면은 끝까지 펼치고, 위아래 단추 자리만 유리처럼 흐리게 깔아요."),
     FRAMED("framed", "틀 있는 화면", "화면을 둥근 틀 안에 넣고 단추는 틀 밖에 둬요."),
+    CAMERA("camera", "필름 카메라", "검은 카메라 몸체처럼 단추를 아래에 모아요. 색감을 카메라 그림으로 고르고, 찍으면 사진이 인화되듯 나타나요."),
     ;
 
     companion object {
         fun of(id: String?): LayoutStyle = entries.firstOrNull { it.id == id } ?: OPEN
+    }
+}
+
+/** 화면에 단추를 얼마나 꺼내 둘지. 카메라 화면 위 단추와 설정에서 바꾼다 */
+enum class UiLevel(val id: String, val label: String, val desc: String) {
+    SIMPLE("simple", "간단", "무엇을 찍는지, 배율, 색감, 셔터만 보여요. 나머지는 앱이 알아서 맞춰요."),
+    MIDDLE("middle", "중간", "촬영 모드, 타이머, 비율, 구도 단추까지 보여요."),
+    ADVANCED("advanced", "심화", "ISO와 셔터 숫자, 프로 모드, 용어 모음까지 다 보여요."),
+    ;
+
+    fun next(): UiLevel = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        fun of(id: String?): UiLevel = entries.firstOrNull { it.id == id } ?: MIDDLE
     }
 }
 

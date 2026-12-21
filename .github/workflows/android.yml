@@ -67,6 +67,7 @@ jobs:
           ls -l "$APK"
           test -s "$RUNNER_TEMP/perm.txt"
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/perm.txt"; then echo "인터넷 권한이 들어갔어요"; exit 1; fi
+          if grep -qE "ACCESS_(FINE|BACKGROUND)_LOCATION" "$RUNNER_TEMP/perm.txt"; then echo "정확한 위치 권한이 들어갔어요"; exit 1; fi
           unzip -l "$APK" | grep -q "assets/models/subjects.tflite"
           unzip -l "$APK" | grep "lib/"
 

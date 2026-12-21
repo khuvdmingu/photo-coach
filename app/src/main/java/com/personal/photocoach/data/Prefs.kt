@@ -38,6 +38,10 @@ class Prefs(context: Context) {
         get() = LayoutStyle.of(sp.getString("layout", null))
         set(v) = str("layout", v.id)
 
+    var uiLevel: UiLevel
+        get() = UiLevel.of(sp.getString("ui_level", null))
+        set(v) = str("ui_level", v.id)
+
     var feedback: Feedback
         get() = Feedback.of(sp.getString("feedback", null))
         set(v) = str("feedback", v.id)
@@ -64,6 +68,19 @@ class Prefs(context: Context) {
     var histogram: Boolean
         get() = sp.getBoolean("histogram", false)
         set(v) = bool("histogram", v)
+
+    /** 있는 곳에 맞춘 제안. 켤 때 대략적인 위치 권한을 묻는다 */
+    var placeNudge: Boolean
+        get() = sp.getBoolean("place_nudge", false)
+        set(v) = bool("place_nudge", v)
+
+    /** 제안을 마지막으로 띄운 날(하루 한 번만). 날짜만 적고 어디였는지는 적지 않는다 */
+    var placeNudgeDay: Long
+        get() = sp.getLong("place_nudge_day", 0)
+        set(v) = sp.edit().putLong("place_nudge_day", v).apply()
+    var goldenNudgeDay: Long
+        get() = sp.getLong("golden_nudge_day", 0)
+        set(v) = sp.edit().putLong("golden_nudge_day", v).apply()
 
     /** 코치 안내 카드 */
     var coach: Boolean
@@ -106,6 +123,14 @@ class Prefs(context: Context) {
         set(v) = str("mode", v)
 
     /** 고른 색감 id. 빈 글자면 원래 색 */
+    /** 색 만들기: 지금 값과 저장한 내 필터들 (color/Grade.kt 의 JSON) */
+    var grade: String
+        get() = sp.getString("grade", "") ?: ""
+        set(v) = str("grade", v)
+    var myGrades: String
+        get() = sp.getString("my_grades", "") ?: ""
+        set(v) = str("my_grades", v)
+
     var lookId: String
         get() = sp.getString("look", "") ?: ""
         set(v) = str("look", v)
