@@ -88,6 +88,8 @@ import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.WbPreset
+import com.personal.photocoach.color.ColorLabPanel
+import com.personal.photocoach.color.Grade
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.guideZoom
@@ -285,6 +287,15 @@ fun CameraScreen(
     var print by remember { mutableStateOf<Print?>(null) }
     BackHandler(framing.active && countdown == 0) { framing.toggle() }
     var comparing by remember { mutableStateOf(false) }
+    // 색 만들기: 카메라 화면을 보며 만지도록 다른 단추를 모두 치운다
+    var labOpen by remember { mutableStateOf(false) }
+    var grade by remember { mutableStateOf(Grade.parse(prefs.grade)) }
+    var mine by remember { mutableStateOf(Grade.list(prefs.myGrades)) }
+    BackHandler(labOpen) { labOpen = false }
+    LaunchedEffect(grade) {
+        delay(400)
+        prefs.grade = if (grade.isIdentity) "" else grade.json().toString()
+    }
     var split by remember { mutableFloatStateOf(0.5f) }
     BackHandler(comparing) { comparing = false }
     // 색감 목록 썸네일: 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
@@ -303,8 +314,9 @@ fun CameraScreen(
 
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
-    val params = LookParams(look, amount, warmth, texture)
-    val canCompare = !params.isIdentity && (look == null || amount > 0.001f)
+    val params = LookParams(look, amount, warmth, texture, grade)
+    val canCompare = !params.isIdentity && (look == null || amount > 0.001f || !grade.isIdentity)
+    val clear = comparing || labOpen
     LaunchedEffect(canCompare) { if (!canCompare) comparing = false }
     val landscape = hold == 90 || hold == 270
 
@@ -466,7 +478,7 @@ fun CameraScreen(
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && !framing.active && !showLooks && !comparing && openTerm == null && review == null &&
+        notice == null && !framing.active && !showLooks && !clear && openTerm == null && review == null &&
             !busy && countdown == 0 && voiceState == VoiceState.Idle,
     )
     val placeOn = remember { prefs.placeNudge }
@@ -572,10 +584,10 @@ fun CameraScreen(
         notice = null
         shutterFx.shot(feedback, soundLevel)
         val l = look
-        val p = LookParams(l, amount, warmth, texture)
+        val p = LookParams(l, amount, warmth, texture, grade)
         val guideAtShot = if (framing.active) framing.guide else null
         val zoomAtShot = controller.zoom.value
-        val colorAtShot = if (p.isIdentity) "원본" else l?.title ?: "색온도 조절"
+        val colorAtShot = if (p.isIdentity) "원본" else l?.title ?: grade.name.ifBlank { if (grade.isIdentity) "색온도 조절" else "내가 만든 색" }
         controller.takePhoto(
             look = p,
             cinema = l?.cinemaRatio?.takeIf { amount > 0f },
@@ -890,9 +902,9 @@ fun CameraScreen(
                 lookGuide = look?.guide?.takeIf { amount > 0f },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
             )
-            if (!comparing) focusAt?.let { FocusRing(it) }
+            if (!clear) focusAt?.let { FocusRing(it) }
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
-            if (!comparing && !landscape && !open) {
+            if (!clear && !landscape && !open) {
                 tipArea(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))
             }
         }
@@ -911,7 +923,7 @@ fun CameraScreen(
             preview(pmod.align(Alignment.TopCenter))
 
             // 위
-            if (!comparing) Column(
+            if (!clear) Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .then(
                         when {
@@ -931,7 +943,7 @@ fun CameraScreen(
             }
 
             // 아래
-            if (!comparing) Column(
+            if (!clear) Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
             ) {
                 if (!landscape) tipArea(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
@@ -959,18 +971,18 @@ fun CameraScreen(
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 // 필름 카메라는 단추가 모두 아래에 있어 위에는 가로 화면이 시작할 자리만 잰다
                 if (film) Spacer(Modifier.fillMaxWidth().height(8.dp).onGloballyPositioned { topEdge = it.boundsInRoot().bottom })
-                else if (!comparing) topIcons()
-                if (!comparing && !landscape && !film) {
+                else if (!clear) topIcons()
+                if (!clear && !landscape && !film) {
                     if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
                 }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = if (comparing) Alignment.Center else Alignment.TopCenter) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = if (clear) Alignment.Center else Alignment.TopCenter) {
                     val shape = remember { SquircleShape(if (film) 12.dp else Radii.Card, Radii.SMOOTHING) }
                     preview(
                         (if (ar == null) Modifier.fillMaxSize() else Modifier.aspectRatio(ar))
                             .clip(shape),
                     )
-                    if (film && !comparing) {
+                    if (film && !clear) {
                         if (!landscape) Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 4.dp)) {
                             if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                             readouts()
@@ -980,8 +992,8 @@ fun CameraScreen(
                         }
                     }
                 }
-                if (!comparing && !landscape) proPanel()
-                if (!comparing) Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
+                if (!clear && !landscape) proPanel()
+                if (!clear) Column(Modifier.fillMaxWidth().onGloballyPositioned { bottomEdge = it.boundsInRoot().top }) {
                     Spacer(Modifier.height(4.dp))
                     zoomBar()
                     strips()
@@ -992,7 +1004,7 @@ fun CameraScreen(
         }
 
         // ---- 가로로 들었을 때: 위 아이콘과 아래 단추 사이 칸을 가로 화면으로 돌려 쓴다 ----
-        if (!comparing && print == null && landscape && bottomEdge > topEdge + 100f) {
+        if (!clear && print == null && landscape && bottomEdge > topEdge + 100f) {
             val d = LocalDensity.current
             Box(
                 Modifier.fillMaxSize().padding(
@@ -1034,7 +1046,26 @@ fun CameraScreen(
                         back = { comparing = false }, done = { comparing = false; showLooks = false })
                 }
             }
-            Sheet(visible = showLooks && !comparing, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
+            if (labOpen) {
+                Box(if (landscape) Modifier.fillMaxSize().padding(8.dp) else Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
+                    val sc = LocalConfiguration.current
+                    ColorLabPanel(
+                        grade = grade,
+                        mine = mine,
+                        // 카메라 화면이 절반은 보이게
+                        maxHeight = if (landscape) (sc.screenWidthDp - 32).dp else (sc.screenHeightDp * 0.42f).dp,
+                        modifier = if (landscape) Modifier.align(if (sheetSide > 0) Alignment.CenterEnd else Alignment.CenterStart).fillMaxWidth(0.45f)
+                        else Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp),
+                        onGrade = { grade = it },
+                        onMine = { l ->
+                            mine = l
+                            prefs.myGrades = Grade.list(l)
+                        },
+                        onClose = { labOpen = false },
+                    )
+                }
+            }
+            Sheet(visible = showLooks && !clear, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
                 LooksContent(
                     looks = content.looks,
                     picks = content.picks[scene.id].orEmpty(),
@@ -1056,6 +1087,14 @@ fun CameraScreen(
                     onApplySetup = { applySetup(it); showLooks = false },
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
+                    onLab = {
+                        voice.cancel()
+                        cancelTimer()
+                        showLooks = false
+                        labOpen = true
+                    },
+                    onLabReset = { grade = Grade.NONE },
+                    labOn = !grade.isIdentity,
                     onCompare = if (!canCompare || countdown > 0 || busy) null else ({
                         voice.cancel()
                         cancelTimer()

@@ -9,12 +9,15 @@ import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.hardware.HardwareBuffer
 import android.media.ImageReader
+import com.personal.photocoach.color.Grade
+import com.personal.photocoach.color.LutBaker
+import com.personal.photocoach.color.LutShader
 import com.personal.photocoach.data.Look
 
 /** 지금 입힐 색: 색감 + 세기 + 따뜻하게/차갑게 + 질감 세기(알갱이, 먼지, 긁힘, 종이 결 같은 것만 줄인다) */
-data class LookParams(val look: Look?, val amount: Float, val warmth: Float, val texture: Float = 1f) {
+data class LookParams(val look: Look?, val amount: Float, val warmth: Float, val texture: Float = 1f, val grade: Grade = Grade.NONE) {
     /** 아무것도 안 바꾸면 셰이더를 끈다 */
-    val isIdentity: Boolean get() = (look == null || amount <= 0.001f) && kotlin.math.abs(warmth) < 0.001f
+    val isIdentity: Boolean get() = (look == null || amount <= 0.001f) && kotlin.math.abs(warmth) < 0.001f && grade.isIdentity
 }
 
 /**
@@ -24,7 +27,7 @@ data class LookParams(val look: Look?, val amount: Float, val warmth: Float, val
  *
  * 순서: 색 번짐 → 부드럽게(흐림) → 또렷하게 → 붉은 번짐 → 색 행렬(채도, 흑백, 색 씌우기) → 빨강만 남기기
  *       → 따뜻하게 → 대비 → 밝은 곳, 어두운 곳 색 → 바랜 검정, 눌린 흰색 → 종이 결 → 새어 든 빛
- *       → 비네팅(색 있는) → 판 가장자리 → 먼지 → 긁힘 → 알갱이 → 세기만큼 섞기
+ *       → 비네팅(색 있는) → 판 가장자리 → 먼지 → 긁힘 → 알갱이 → 세기만큼 섞기 → 색 만들기(색 표)
  * 질감(먼지, 긁힘, 종이, 빛, 판)은 그림 없이 숫자로 만든다. 위치는 높이 1000 기준 좌표(u)라 미리보기와 저장이 같다.
  */
 object LookShader {
@@ -43,6 +46,18 @@ uniform float4 tex;
 uniform float4 tex2;
 uniform float4 edgeC;
 uniform float4 wipe;
+uniform shader lut;
+uniform float lab;
+
+float3 grade(float3 c) {
+    float n = 25.0;
+    float3 p = clamp(c, 0.0, 1.0) * (n - 1.0);
+    float z = min(floor(p.b), n - 2.0);
+    float2 at = float2(p.r + 0.5 + z * n, p.g + 0.5);
+    float3 a = float3(lut.eval(at).rgb);
+    float3 b = float3(lut.eval(at + float2(n, 0.0)).rgb);
+    return mix(a, b, p.b - z);
+}
 
 float hash(float2 p) {
     float3 p3 = fract(float3(p.xyx) * 0.1031);
@@ -205,6 +220,9 @@ half4 main(float2 xy) {
     }
 
     c = mix(orig, clamp(c, 0.0, 1.0), tone.w);
+    if (lab > 0.5) {
+        c = grade(c);
+    }
     return half4(half3(c), 1.0);
 }
 """
@@ -244,6 +262,10 @@ half4 main(float2 xy) {
         setFloatUniform("tex2", (look?.chroma ?: 0f) * t, (look?.sharp ?: 0f) * t, (look?.plate ?: 0f) * t, 0f)
         val e = look?.edge ?: listOf(0f, 0f, 0f)
         setFloatUniform("edgeC", e[0], e[1], e[2], 0f)
+        // 색 만들기(color/Grade.kt)는 색 표 한 장으로 맨 끝에 얹는다. 색이 아니라 값이라 색 공간을 바꾸지 않는 입력으로 넣는다
+        check(LutBaker.N == 25)
+        setInputBuffer("lut", LutShader.of(p.grade))
+        setFloatUniform("lab", if (p.grade.isIdentity) 0f else 1f)
     }
 
     /** 미리보기용. [seed] 를 조금씩 바꾸면 알갱이가 필름처럼 움직인다 */

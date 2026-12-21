@@ -123,6 +123,14 @@ class Prefs(context: Context) {
         set(v) = str("mode", v)
 
     /** 고른 색감 id. 빈 글자면 원래 색 */
+    /** 색 만들기: 지금 값과 저장한 내 필터들 (color/Grade.kt 의 JSON) */
+    var grade: String
+        get() = sp.getString("grade", "") ?: ""
+        set(v) = str("grade", v)
+    var myGrades: String
+        get() = sp.getString("my_grades", "") ?: ""
+        set(v) = str("my_grades", v)
+
     var lookId: String
         get() = sp.getString("look", "") ?: ""
         set(v) = str("look", v)

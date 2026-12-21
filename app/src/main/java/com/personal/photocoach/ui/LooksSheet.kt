@@ -64,6 +64,10 @@ fun ColumnScope.LooksContent(
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
     onCompare: (() -> Unit)?,
+    /** 색 만들기 열기. [labOn] 이면 만든 색이 지금 얹혀 있다 */
+    onLab: () -> Unit,
+    onLabReset: () -> Unit,
+    labOn: Boolean,
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
     thumbs: Map<String, ImageBitmap> = emptyMap(),
@@ -107,9 +111,11 @@ fun ColumnScope.LooksContent(
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Chip(scene + " 추천", group == null) { group = null }
         for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
-        LinkButton("원래대로", color = if (current == null && warmth == 0f) Ink.TextFaint else Ink.OnSecondary) {
+        LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
+        LinkButton("원래대로", color = if (current == null && warmth == 0f && !labOn) Ink.TextFaint else Ink.OnSecondary) {
             onPick(null)
             onWarmth(0f)
+            onLabReset()
         }
     }
     Spacer(Modifier.size(12.dp))
