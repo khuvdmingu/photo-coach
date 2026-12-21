@@ -193,6 +193,7 @@ fun CameraScreen(
     val scope = rememberCoroutineScope()
     val controller = remember { CameraController(context) }
     val motion = remember { Motion(context) }
+    val barometer = remember { com.personal.photocoach.sensors.Barometer(context) }
     val coach = remember { Coach(content.tips) }
     val shutterFx = remember { ShutterFeedback(context) }
     val voice = remember { Voice(context) }
@@ -209,6 +210,7 @@ fun CameraScreen(
     val showLevel = remember { prefs.level }
     val showHistogram = remember { prefs.histogram }
     val coachOn = remember { prefs.coach }
+    val weatherOn = remember { prefs.weather }
     val ultraHdr = remember { prefs.ultraHdr }
     val raw = remember { prefs.raw }
     val keepOriginal = remember { prefs.keepOriginal }
@@ -227,10 +229,14 @@ fun CameraScreen(
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
             when (e) {
-                Lifecycle.Event.ON_START -> motion.start()
+                Lifecycle.Event.ON_START -> {
+                    motion.start()
+                    if (weatherOn) barometer.start()
+                }
                 Lifecycle.Event.ON_STOP -> {
                     cancelTimer()
                     motion.stop()
+                    barometer.stop()
                     // 화면을 떠나면 듣기도 멈춘다 (안드로이드 11+ 는 뒤에서 마이크를 막는다)
                     voice.cancel()
                 }
@@ -373,7 +379,7 @@ fun CameraScreen(
 
     // ---- 안내 고르기: 1초에 4번 ----
     val inputsNow by rememberUpdatedState {
-        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id)
+        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id, barometer.change3h, weather = weatherOn)
     }
     val sceneNow by rememberUpdatedState(scene)
     LaunchedEffect(owner) {
@@ -740,7 +746,7 @@ fun CameraScreen(
                 notice = null
                 framing.toggle()
             }
-            if (advanced) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
+            if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
         }
     }
 
@@ -903,6 +909,8 @@ fun CameraScreen(
                 level = showLevel,
                 lookGuide = look?.guide?.takeIf { amount > 0f },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
+                radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) &&
+                    motionState.value.elevDeg > Signals.RADIAL_DEG,
             )
             if (!clear) focusAt?.let { FocusRing(it) }
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)

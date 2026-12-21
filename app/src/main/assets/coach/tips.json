@@ -669,6 +669,67 @@
    "term": "dutch_angle"
   },
   {
+   "id": "look_up_radial",
+   "signal": "look_up_radial",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 45,
+   "text": "하늘을 향한 구도예요. 건물 끝이 화면 가운데 한 점으로 모이게 하고, 선들이 고르게 퍼지게 폰을 살짝 돌려 보세요.",
+   "why": "높은 건물 사이에서 바로 위를 보면 건물이 사방에서 하늘 한 점으로 모여요. 어중간하게 올려다보면 건물이 넘어가 보이지만, 확 올려다보면 일부러 찍은 사진이 돼요.",
+   "term": "radial"
+  },
+  {
+   "id": "sky_clear",
+   "signal": "sky_clear",
+   "scenes": [
+    "landscape",
+    "travel",
+    "people"
+   ],
+   "priority": 36,
+   "text": "맑고 파란 하늘이에요. 해를 등지고 찍으면 하늘이 가장 진하게 나와요.",
+   "why": "해를 등지면 하늘 빛이 고르게 진해지고, 해 쪽을 보면 하늘이 하얗게 바래요. 진한 색감은 1990 풍경 슬라이드가 어울려요.",
+   "term": "golden_hour"
+  },
+  {
+   "id": "sky_overcast",
+   "signal": "sky_overcast",
+   "scenes": [
+    "landscape",
+    "travel",
+    "people",
+    "fullbody"
+   ],
+   "priority": 36,
+   "text": "흐린 날이에요. 그림자가 부드러워 얼굴이 곱게 나와요. 하얀 하늘은 조금만 담아요.",
+   "why": "구름이 커다란 반사판처럼 빛을 고르게 펴 줘요. 대신 하늘은 밋밋한 흰색이라, 화면에서 하늘을 줄이고 사람이나 가까운 것을 크게 담는 편이 좋아요."
+  },
+  {
+   "id": "sky_haze",
+   "signal": "sky_haze",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 36,
+   "text": "뿌연 날이에요. 멀리 있는 산이나 건물이 겹겹이 옅어지는 모습을 담아 보세요.",
+   "why": "안개나 먼지가 있으면 멀수록 옅어져 앞뒤가 저절로 나뉘어요. 2026 안개 낀 산 색감이 어울려요.",
+   "term": "layers"
+  },
+  {
+   "id": "pressure_falling",
+   "signal": "pressure_falling",
+   "scenes": [
+    "landscape",
+    "travel"
+   ],
+   "priority": 38,
+   "text": "기압이 빠르게 내려가고 있어요. 곧 구름이 몰려올 수 있어서, 극적인 하늘을 찍을 기회예요.",
+   "why": "폰 안의 기압계로 몇 시간 동안의 변화를 봤어요. 3시간에 2hPa 넘게 떨어지면 날씨가 나빠지는 일이 많아요. 위치는 쓰지 않고 인터넷도 쓰지 않아요."
+  },
+  {
    "id": "idle_symmetry",
    "signal": "idle",
    "scenes": [

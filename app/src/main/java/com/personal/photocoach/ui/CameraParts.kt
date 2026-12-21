@@ -288,6 +288,8 @@ fun Guides(
     level: Boolean,
     lookGuide: String?,
     cinema: Float?,
+    /** 하늘을 향해 올려다볼 때: 가운데로 모이는 선 */
+    radial: Boolean = false,
 ) {
     val corner by animateColorAsState(if (good) Ink.Good else Color.White.copy(alpha = 0.5f), label = "corner")
     val levelOk = abs(tiltDeg) < Signals.LEVEL_OK_DEG
@@ -310,7 +312,20 @@ fun Guides(
             }
         }
 
-        when (lookGuide) {
+        when (if (radial) "radial" else lookGuide) {
+            "radial" -> {
+                // 가운데 한 점에서 사방으로 퍼지는 선 여덟 개. 건물 끝을 이 점으로 모은다
+                val c = Offset(w / 2f, h / 2f)
+                val r = 10.dp.toPx()
+                for (k in 0 until 8) {
+                    val a = Math.PI * k / 4.0 + Math.PI / 8.0
+                    val dx = kotlin.math.cos(a).toFloat()
+                    val dy = kotlin.math.sin(a).toFloat()
+                    val far = maxOf(w, h)
+                    drawLine(Ink.Grid, Offset(c.x + dx * r, c.y + dy * r), Offset(c.x + dx * far, c.y + dy * far), stroke)
+                }
+                drawCircle(Ink.Grid, r, c, style = Stroke(stroke))
+            }
             "center" -> {
                 // 가운데 십자와 가운데 칸 (대칭 구도)
                 drawLine(Ink.Grid, Offset(w / 2f, 0f), Offset(w / 2f, h), stroke)

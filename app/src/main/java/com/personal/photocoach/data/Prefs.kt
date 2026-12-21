@@ -69,6 +69,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("histogram", false)
         set(v) = bool("histogram", v)
 
+    /** 하늘 색과 기압으로 날씨 어림. 기압 기록은 이 폰 안에만 12시간 */
+    var weather: Boolean
+        get() = sp.getBoolean("weather", true)
+        set(v) = bool("weather", v)
+
     /** 있는 곳에 맞춘 제안. 켤 때 대략적인 위치 권한을 묻는다 */
     var placeNudge: Boolean
         get() = sp.getBoolean("place_nudge", false)
