@@ -578,6 +578,7 @@ class CameraController(private val context: Context) {
         look: LookParams,
         cinema: Float?,
         keepOriginal: Boolean,
+        stamp: Boolean,
         label: String,
         onSaved: (Uri?) -> Unit,
         onFail: (String) -> Unit,
@@ -589,7 +590,7 @@ class CameraController(private val context: Context) {
         val jpeg = ImageCapture.OutputFileOptions.Builder(
             resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, entry(name, "image/jpeg"),
         ).build()
-        val needPost = !look.isIdentity || cinema != null
+        val needPost = !look.isIdentity || cinema != null || stamp
         // 바로 선 사진을 세로 화면(미리보기) 방향으로 되돌리는 각도. 시계 방향
         val screenTurn = when (rotationNow) {
             Surface.ROTATION_270 -> 270
@@ -612,13 +613,13 @@ class CameraController(private val context: Context) {
                 processing = true
                 ioExecutor.execute {
                     val out = try {
-                        PostProcess.apply(context, uri, look, cinema, keepOriginal, label, name, screenTurn)
+                        PostProcess.apply(context, uri, look, cinema, keepOriginal, label, name, screenTurn, stamp)
                     } catch (_: Throwable) {
                         null
                     }
                     main.post {
                         _busy.value = false
-                        if (out != null) onSaved(out) else onFail("색을 입히지 못했어요. 원래 사진은 저장했어요")
+                        if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요" else "색을 입히지 못했어요. 원래 사진은 저장했어요")
                     }
                 }
             }

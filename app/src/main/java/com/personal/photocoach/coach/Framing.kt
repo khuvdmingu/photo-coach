@@ -21,7 +21,14 @@ enum class LayoutGuide(val target: Spot) {
     CENTER(Spot(0.5f, 0.5f)),
     LEFT(Spot(1f / 3f, 0.5f)),
     RIGHT(Spot(2f / 3f, 0.5f)),
-    STREET(Spot(0.5f, 0.5f));
+    STREET(Spot(0.5f, 0.5f)),
+    /** 지평선을 아래 1/3 에: 하늘이 넓다 */
+    SKY(Spot(0.5f, 2f / 3f)),
+    /** 지평선을 위 1/3 에: 땅과 바다가 넓다 */
+    GROUND(Spot(0.5f, 1f / 3f));
+
+    /** 높이만 맞추는 구도 */
+    val flat get() = this == SKY || this == GROUND
 
     companion object {
         fun suggest(spot: Spot, street: Boolean) = when {
@@ -52,6 +59,8 @@ fun guideZoom(zoom: Float, maximum: Float, guide: LayoutGuide, room: Float = 99f
     val factor = when (guide) {
         LayoutGuide.CENTER -> 1.4f
         LayoutGuide.STREET -> 1.2f
+        // 지평선은 폰 높이만 맞추면 된다
+        LayoutGuide.SKY, LayoutGuide.GROUND -> 1f
         else -> 1.3f
     }
     return min(min((zoom * min(factor, room) * 10).roundToInt() / 10f, maximum), 5f).coerceAtLeast(zoom)

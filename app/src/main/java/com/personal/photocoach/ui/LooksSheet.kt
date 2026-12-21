@@ -49,6 +49,9 @@ import kotlin.math.roundToInt
 @Composable
 fun ColumnScope.LooksContent(
     looks: List<Look>,
+    /** 지금 장면에 어울리는 색감 id (tips.json 의 picks) */
+    picks: List<String>,
+    scene: String,
     current: Look?,
     amount: Float,
     warmth: Float,
@@ -65,8 +68,12 @@ fun ColumnScope.LooksContent(
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
     thumbs: Map<String, ImageBitmap> = emptyMap(),
 ) {
-    var group by remember { mutableStateOf(current?.group ?: LookGroup.ERA) }
-    val list = remember(group, looks) { looks.filter { it.group == group }.sortedBy { it.year } }
+    // null 은 '추천': 지금 장면에 어울리는 몇 개만
+    var group by remember { mutableStateOf(current?.takeIf { it.id !in picks }?.group) }
+    val list = remember(group, looks, picks) {
+        if (group == null) picks.mapNotNull { id -> looks.firstOrNull { it.id == id } }
+        else looks.filter { it.group == group }.sortedBy { it.year }
+    }
     val listState = androidx.compose.runtime.key(group) { rememberLazyListState() }
     LaunchedEffect(group) {
         val i = list.indexOfFirst { it.id == current?.id }
@@ -94,6 +101,7 @@ fun ColumnScope.LooksContent(
     Txt(if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Chip(scene + " 추천", group == null) { group = null }
         for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
         LinkButton("원래대로", color = if (current == null && warmth == 0f) Ink.TextFaint else Ink.OnSecondary) {
             onPick(null)

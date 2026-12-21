@@ -136,8 +136,53 @@ class SceneTest {
         assertNull(session.box)
     }
 
+    @Test fun findsHorizonAndAims() {
+        val r = Random(5)
+        fun sea(y: Int) = IntArray(w * h) { (if (it / w < y) 190 else 90) + r.nextInt(-5, 6) }
+        assertEquals(0.4f, requireNotNull(HorizonFinder.find(sea(51), w, h)), 0.03f)
+        assertNull("벽", HorizonFinder.find(IntArray(w * h) { 180 }, w, h))
+        assertNull("블라인드", HorizonFinder.find(IntArray(w * h) { if (it / w % 30 < 15) 200 else 80 }, w, h))
+        assertNull("공", HorizonFinder.find(IntArray(w * h) {
+            val dx = it % w - 48
+            val dy = it / w - 64
+            if (dx * dx + dy * dy < 900) 60 else 190
+        }, w, h))
+
+        val session = GuideSession()
+        session.select(null)
+        session.read(emptyList(), null, null, 0, 0.4f)
+        assertNull(session.target)
+        session.read(emptyList(), null, null, 0, 0.41f)
+        assertEquals(LayoutGuide.GROUND, session.guide)
+        assertEquals(0.41f, requireNotNull(session.target).y, 0.001f)
+        // 지평선이 1/3 보다 아래에 보이면 폰을 아래로 내려야 위로 올라간다
+        val aim = Aim(session.guide, requireNotNull(session.target), 1f, guideZoom(1f, 10f, session.guide))
+        assertEquals("폰을 아래로", aim.direction)
+        assertEquals(1f, aim.scale, 0.001f)
+        // 직접 누른 주인공이 먼저
+        session.select(Spot(.2f, .5f))
+        session.place(Spot(.2f, .5f), false)
+        session.read(emptyList(), null, Spot(.2f, .5f), 0, 0.4f)
+        session.read(emptyList(), null, Spot(.2f, .5f), 0, 0.4f)
+        assertEquals(LayoutGuide.LEFT, session.guide)
+        // 큰 주인공이나 길이 있으면 지평선은 쓰지 않는다
+        assertEquals("side", Advice.of(person(.1f, .2f, .4f, .9f), null, 0.4f)?.reason)
+    }
+
+    @Test fun stampReadsExifTime() {
+        assertEquals("2026. 12. 21. 18:30", com.personal.photocoach.camera.PostProcess.stampText("2026:12:21 18:30:05"))
+        assertTrue(com.personal.photocoach.camera.PostProcess.stampText(null).length == 19)
+    }
+
     @Test fun copyIsComplete() {
         val root = JSONObject(File("src/main/assets/coach/tips.json").readText(Charsets.UTF_8))
+        for (g in LayoutGuide.entries) assertEquals(2, root.getJSONObject("framing").getJSONArray(g.name).length())
+        val ids = File("src/main/assets/coach/looks.json").readText(Charsets.UTF_8)
+        for (s in com.personal.photocoach.data.Scene.entries) {
+            val a = root.getJSONObject("picks").getJSONArray(s.id)
+            assertTrue(a.length() >= 3)
+            for (i in 0 until a.length()) assertTrue(a.getString(i), Regex("\"id\":\\s*\"" + a.getString(i) + "\"").containsMatchIn(ids))
+        }
         for (r in Advice.REASONS) assertTrue(r, root.getJSONObject("reasons").getString(r).isNotBlank())
         assertEquals("사람", root.getJSONObject("subjects").getString("0"))
         assertEquals("차", root.getJSONObject("subjects").getString("2"))

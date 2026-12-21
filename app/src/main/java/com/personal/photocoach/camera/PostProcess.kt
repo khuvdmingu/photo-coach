@@ -4,10 +4,18 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.ui.Ink
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * 찍은 사진(카메라가 저장한 JPEG)에 색감을 입혀 다시 저장한다.
@@ -15,6 +23,8 @@ import android.provider.MediaStore
  * 원래 사진 정보(찍은 시각, 기기, 노출)는 EXIF 로 옮겨 적는다.
  */
 object PostProcess {
+    private val STAMP get() = Ink.Warn.toArgb()
+
     /** 비트맵 하나가 이보다 크면 그리기에서 막히므로 줄여서 연다 (100MB 제한 아래) */
     private const val MAX_BYTES = 90_000_000L
 
@@ -42,11 +52,12 @@ object PostProcess {
      * @param keepOriginal true 면 원본은 두고 색 입힌 사진을 새로 저장
      * @param name 원본 이름(확장자 없이). RAW, 원본과 이름이 짝이 맞게 이어 쓴다
      * @param screenTurn 바로 선 사진을 미리보기(세로 화면) 방향으로 돌리는 각도. 질감을 미리보기와 같은 방향, 크기로 입히려고
+     * @param stamp 오른쪽 아래에 찍은 날짜와 시각을 넣는다
      * @return 색 입힌 사진의 주소
      */
     fun apply(
         context: Context, uri: Uri, params: LookParams, cinema: Float?, keepOriginal: Boolean,
-        label: String, name: String, screenTurn: Int,
+        label: String, name: String, screenTurn: Int, stamp: Boolean = false,
     ): Uri? {
         val cr = context.contentResolver
 
@@ -91,7 +102,7 @@ object PostProcess {
         }
 
         // 5) 색 입히기 (GPU)
-        val out = if (params.isIdentity) {
+        var out = if (params.isIdentity) {
             bmp
         } else {
             val screen = turned(bmp, screenTurn.toFloat())
@@ -100,11 +111,14 @@ object PostProcess {
             turned(colored, (360 - screenTurn) % 360f)
         }
 
+        // 6) 날짜 도장. 색과 질감 위에 찍는다
+        if (stamp) out = stamped(out, stampText(tags[ExifInterface.TAG_DATETIME_ORIGINAL] ?: tags[ExifInterface.TAG_DATETIME]))
+
         // 완성본을 공개할 때까지 원본은 그대로 둔다. 실패 시 미완성 항목만 정리한다.
         var pending: Uri? = null
         try {
             val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, (if (label.isEmpty()) name + "_color" else name + "_" + label) + ".jpg")
+                put(MediaStore.MediaColumns.DISPLAY_NAME, (if (label.isNotEmpty()) name + "_" + label else if (params.isIdentity) name + "_date" else name + "_color") + ".jpg")
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -129,6 +143,29 @@ object PostProcess {
             out.recycle()
             pending?.let { runCatching { cr.delete(it, null, null) } }
         }
+    }
+
+    /** EXIF 의 2026:12:21 18:30:05 를 2026. 12. 21. 18:30 으로. 읽을 수 없으면 지금 시각 */
+    fun stampText(exif: String?): String {
+        val m = Regex("""(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2})""").find(exif ?: "")
+            ?: return SimpleDateFormat("yyyy. MM. dd. HH:mm", Locale.US).format(Date())
+        val (y, mo, d, t) = m.destructured
+        return "$y. $mo. $d. $t"
+    }
+
+    /** 필름 날짜처럼 오른쪽 아래에 주황 글자 */
+    private fun stamped(src: Bitmap, text: String): Bitmap {
+        val b = if (src.isMutable) src else src.copy(Bitmap.Config.ARGB_8888, true).also { src.recycle() }
+        val short = minOf(b.width, b.height)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = STAMP
+            textSize = short * 0.032f
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+            setShadowLayer(short * 0.004f, 0f, 0f, 0x99000000.toInt())
+        }
+        Canvas(b).drawText(text, b.width - short * 0.045f, b.height - short * 0.045f, paint)
+        return b
     }
 
     /** 시계 방향으로 돌린다. 돌렸으면 앞의 것은 비운다 */

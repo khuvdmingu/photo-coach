@@ -78,6 +78,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("keep_original", false)
         set(v) = bool("keep_original", v)
 
+    /** 사진 오른쪽 아래에 찍은 날짜와 시각을 넣나 */
+    var stamp: Boolean
+        get() = sp.getBoolean("stamp", false)
+        set(v) = bool("stamp", v)
+
     var ratio: Ratio
         get() = Ratio.of(sp.getString("ratio", null))
         set(v) = str("ratio", v.id)

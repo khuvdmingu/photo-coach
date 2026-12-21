@@ -6,9 +6,13 @@ import kotlin.math.min
 /** 추천 구도 하나와 까닭. 까닭의 글은 tips.json 의 reasons 에 있다 */
 data class Advice(val guide: LayoutGuide, val reason: String) {
     companion object {
-        val REASONS = listOf("road", "road_subject", "road_side", "big", "side", "center")
+        val REASONS = listOf("road", "road_subject", "road_side", "big", "side", "center", "sky", "ground")
 
-        fun of(subject: Subject?, road: Road?): Advice? = when {
+        /** @param horizon 지평선 높이. 풍경과 여행 장면에서만 넘긴다 */
+        fun of(subject: Subject?, road: Road?, horizon: Float? = null): Advice? = when {
+            // 하늘이 지금 더 넓으면 더 넓게, 아니면 땅을 넓게. 멀리 있는 작은 주인공은 지평선을 먼저 맞춘다
+            road == null && horizon != null && (subject == null || subject.box.area < 0.08f) ->
+                if (horizon >= 0.5f) Advice(LayoutGuide.SKY, "sky") else Advice(LayoutGuide.GROUND, "ground")
             subject == null && road == null -> null
             subject == null -> Advice(LayoutGuide.STREET, "road")
             subject.box.area > 0.4f -> Advice(LayoutGuide.CENTER, "big")

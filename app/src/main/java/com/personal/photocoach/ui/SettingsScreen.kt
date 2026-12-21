@@ -58,6 +58,7 @@ fun SettingsScreen(
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
+    var stamp by remember { mutableStateOf(prefs.stamp) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
     var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
     // 소리 크기를 고르면 그 크기로 한 번 들려준다
@@ -168,7 +169,11 @@ fun SettingsScreen(
                     raw = it
                     prefs.raw = it
                 }
-                ToggleRow(Ic.PhotoLibrary, "색감을 입힐 때 원본도 저장", "색을 입힌 사진과 원래 사진을 둘 다 남겨요.", keepOriginal) {
+                ToggleRow(Ic.Timer, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. Ultra HDR 정보는 빠져요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
+                    stamp = it
+                    prefs.stamp = it
+                }
+                ToggleRow(Ic.PhotoLibrary, "고친 사진과 원본을 둘 다 저장", "색감이나 날짜를 넣은 사진과 원래 사진을 같이 남겨요.", keepOriginal) {
                     keepOriginal = it
                     prefs.keepOriginal = it
                 }

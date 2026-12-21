@@ -73,6 +73,9 @@ class GuideSession {
     var byHand = false
         private set
     private val roads = RoadMemory()
+    private val horizons = HorizonMemory()
+    private var horizon by mutableStateOf<Float?>(null)
+    private var horizonDrift: Spot? = null
     private var misses = 0
     private var drift: Spot? = null
     private var nextAdvice: Advice? = null
@@ -91,11 +94,20 @@ class GuideSession {
         }
 
     /** 원에 맞출 자리. 소실점 구도에서 길을 찾았으면 길이 모이는 점 */
-    val target: Spot? get() = if (guide == LayoutGuide.STREET && road != null) road?.point else point
+    val target: Spot?
+        get() {
+            val at = if (guide == LayoutGuide.STREET && road != null) road?.point else point
+            if (!guide.flat) return at
+            // 하늘과 땅 구도는 높이만 본다. 지평선을 못 찾았으면 누른 자리의 높이로
+            return (if (byHand) at?.y else horizon ?: at?.y)?.let { Spot(0.5f, it) }
+        }
 
     /** 추적 결과를 반영한다. 추적을 놓쳐도 AI 가 찾은 자리가 있으면 그것을 쓴다 */
     fun place(at: Spot?, travel: Boolean) {
         seen = at
+        val line = horizons.y
+        val base = horizonDrift
+        horizon = if (line != null && at != null && base != null) line + at.y - base.y else line
         val s = subject
         point = if (byHand || s == null) {
             at
@@ -103,11 +115,14 @@ class GuideSession {
             val from = drift
             if (at != null && from != null) Spot(s.spot.x + at.x - from.x, s.spot.y + at.y - from.y) else s.spot
         }
-        if (at != null && s == null && road == null && suggestion == null) suggestion = LayoutGuide.suggest(at, travel)
+        if (at != null && s == null && road == null && horizon == null && suggestion == null) suggestion = LayoutGuide.suggest(at, travel)
     }
 
     /** AI 결과를 반영한다. [at] 은 그 장면을 뜬 순간 추적기가 보던 자리 */
-    fun read(all: List<Subject>, found: Road?, at: Spot?, quarter: Int) {
+    fun read(all: List<Subject>, found: Road?, at: Spot?, quarter: Int, line: Float? = null) {
+        horizons.add(line)
+        horizon = horizons.y
+        horizonDrift = at
         roads.add(found)
         road = roads.road
         val hand = point
@@ -120,15 +135,16 @@ class GuideSession {
             // 추적기가 다른 것을 보고 있으면 AI 가 찾은 자리로 옮긴다
             if (!byHand && (at == null || !pick.box.has(at))) {
                 drift = null
+                horizonDrift = null
                 tapped = pick.spot.upright((4 - quarter) % 4)
             }
         } else if (++misses >= 3) {
             subject = null
             drift = null
         }
-        if (subject != null || road != null) scanning = false
+        if (subject != null || road != null || horizon != null) scanning = false
         // 추천이 한 장마다 바뀌면 따라가기 힘들다. 두 번 잇따라 같을 때만 바꾼다
-        val advice = Advice.of(subject, road)
+        val advice = Advice.of(subject, road, horizon.takeIf { !byHand })
         if (advice == null) reason = null
         else if (advice == nextAdvice || reason == null) {
             suggestion = advice.guide
@@ -145,6 +161,9 @@ class GuideSession {
         reason = null
         nextAdvice = null
         misses = 0
+        horizons.clear()
+        horizon = null
+        horizonDrift = null
         repeat(2) { roads.add(null) }
         road = null
     }
@@ -239,11 +258,12 @@ fun TrackSubject(session: GuideSession, view: PreviewView, quarter: Int, travel:
  * 폰 안에서만 처리하고, 구도 안내가 켜져 있고 앱이 앞에 있을 때만 돈다. 모델을 못 열면 예전처럼 추적만 한다.
  */
 @Composable
-fun ReadScene(session: GuideSession, view: PreviewView, quarter: Int, paused: Boolean, kinds: Set<Int>) {
+fun ReadScene(session: GuideSession, view: PreviewView, quarter: Int, paused: Boolean, kinds: Set<Int>, wide: Boolean) {
     val context = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     val quarterNow by rememberUpdatedState(quarter)
     val pausedNow by rememberUpdatedState(paused)
+    val wideNow by rememberUpdatedState(wide)
     LaunchedEffect(session, quarter) { session.forgetScene() }
     LaunchedEffect(session, view, owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -270,11 +290,11 @@ fun ReadScene(session: GuideSession, view: PreviewView, quarter: Int, paused: Bo
                             if (small !== bitmap) small.recycle()
                             val img = Upright.of(px, w, h, q)
                             val (gray, gw, gh) = img.gray(128)
-                            runCatching { model?.find(img) }.getOrNull().orEmpty() to RoadFinder.find(gray, gw, gh)
+                            Triple(runCatching { model?.find(img) }.getOrNull().orEmpty(), RoadFinder.find(gray, gw, gh), HorizonFinder.find(gray, gw, gh))
                         } finally { bitmap.recycle() }
                     }
                     // 그 사이 돌리거나 다시 골랐으면 버린다
-                    if (q == quarterNow && round == session.revision && !pausedNow) session.read(result.first, result.second, at, q)
+                    if (q == quarterNow && round == session.revision && !pausedNow) session.read(result.first, result.second, at, q, result.third.takeIf { wideNow })
                 }
             } finally {
                 model?.close()
@@ -332,8 +352,8 @@ fun FrameMarks(guide: LayoutGuide, aim: Aim?, modifier: Modifier = Modifier, rev
         if (guide == LayoutGuide.STREET && !hasRoad) {
             for (x in listOf(0f,w)) for (y in listOf(0f,h)) line(Offset(x,y),center)
         } else {
-            line(Offset(center.x,0f),Offset(center.x,h))
-            if (guide == LayoutGuide.CENTER || guide == LayoutGuide.STREET) line(Offset(0f,center.y), Offset(w,center.y))
+            if (!guide.flat) line(Offset(center.x,0f),Offset(center.x,h))
+            if (guide.flat || guide == LayoutGuide.CENTER || guide == LayoutGuide.STREET) line(Offset(0f,center.y), Offset(w,center.y))
         }
         if (review) return@Canvas
         val tint = if (aim?.aligned == true) Ink.Good else Ink.Text
@@ -349,6 +369,7 @@ fun FrameMarks(guide: LayoutGuide, aim: Aim?, modifier: Modifier = Modifier, rev
         drawCircle(tint, 16*thin, center, style = Stroke(2*thin))
         if (aim != null) {
             val dot = Offset(aim.point.x*w, aim.point.y*h)
+            if (guide.flat) drawLine(Ink.Good, Offset(0f, dot.y), Offset(w, dot.y), 2*thin)
             if (!aim.aligned) line(dot, center)
             drawCircle(Ink.Bg, 9*thin, dot)
             drawCircle(Ink.Good, 7*thin, dot)

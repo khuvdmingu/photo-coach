@@ -323,7 +323,8 @@ fun CameraScreen(
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
-        ReadScene(framing, trackingView, quarter, paused = busy, kinds = content.subjects.keys)
+        ReadScene(framing, trackingView, quarter, paused = busy, kinds = content.subjects.keys,
+            wide = scene == Scene.LANDSCAPE || scene == Scene.TRAVEL)
     }
     val aim = if (guideVisible && !framing.applied) framing.target?.let { at ->
         val box = framing.box
@@ -519,6 +520,7 @@ fun CameraScreen(
             look = p,
             cinema = l?.cinemaRatio?.takeIf { amount > 0f },
             keepOriginal = keepOriginal,
+            stamp = prefs.stamp,
             label = l?.id ?: "",
             onSaved = { uri ->
                 val text = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요"
@@ -953,6 +955,8 @@ fun CameraScreen(
             Sheet(visible = showLooks && !comparing, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
                 LooksContent(
                     looks = content.looks,
+                    picks = content.picks[scene.id].orEmpty(),
+                    scene = scene.label,
                     current = look,
                     amount = amount,
                     warmth = warmth,
