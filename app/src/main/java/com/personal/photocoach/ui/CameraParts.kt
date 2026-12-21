@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.camera.FrameStats
 import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.coach.Signals
 import com.personal.photocoach.data.Scene
@@ -158,6 +159,45 @@ private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
         Txt(label, Type.Meta.floating(), color = Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout.floating())
+    }
+}
+
+/**
+ * 밝기 그래프. 왼쪽이 어두운 곳, 오른쪽이 밝은 곳. 끝이 뭉개지면 끝 막대가 노래지고 옆에 글로도 알린다.
+ * 색감을 입히기 전 카메라 화면을 잰 값이다.
+ */
+@Composable
+fun Histogram(stats: FrameStats, onClick: () -> Unit) {
+    val note = when {
+        stats.whiteOut && stats.blackOut -> "밝은 곳과 어두운 곳이 뭉개져요"
+        stats.whiteOut -> "밝은 곳이 하얗게 뭉개져요"
+        stats.blackOut -> "어두운 곳이 까맣게 뭉개져요"
+        else -> null
+    }
+    Row(
+        Modifier.padding(horizontal = 16.dp).press(onClick)
+            .semantics { contentDescription = "밝기 그래프. " + (note ?: "뭉개진 곳이 거의 없어요") }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(width = 96.dp, height = 40.dp)) {
+            val n = stats.bars.size
+            if (n == 0) return@Canvas
+            // 흰 벽 앞에서도 막대가 보이게 아주 옅게만 깐다
+            drawRect(Color.Black.copy(alpha = 0.25f))
+            val w = size.width / n
+            stats.bars.forEachIndexed { i, v ->
+                val h = maxOf(v * size.height, 1.dp.toPx())
+                val hot = (i == n - 1 && stats.whiteOut) || (i == 0 && stats.blackOut)
+                val at = Offset(i * w, size.height - h)
+                val bar = androidx.compose.ui.geometry.Size(w + 0.5f, h)
+                drawRect(if (hot) Ink.Warn else Color.White.copy(alpha = 0.8f), at, bar)
+            }
+        }
+        if (note != null) {
+            Spacer(Modifier.size(8.dp))
+            Txt(note, Type.Meta.floating(), color = Ink.Text)
+        }
     }
 }
 

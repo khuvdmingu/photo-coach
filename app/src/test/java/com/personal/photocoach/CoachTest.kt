@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.camera.CaptureInfo
 import com.personal.photocoach.camera.FrameStats
+import com.personal.photocoach.camera.barsOf
 import com.personal.photocoach.camera.inTopThird
 import com.personal.photocoach.coach.Coach
 import com.personal.photocoach.coach.Inputs
@@ -37,6 +38,29 @@ class CoachTest {
         assertTrue("sky_clipped" in Signals.active(sky))
         assertFalse("sky_clipped" in Signals.active(sky.copy(ev = -2f / 3)))
         assertFalse("highlights_clipped" in Signals.active(sky.copy(ev = -0.5f)))
+    }
+
+    /** 끝 막대가 치솟아도 가운데 모양이 납작해지지 않아야 한다 */
+    @Test fun histogramKeepsMiddleReadable() {
+        assertEquals(listOf(1f, 0.5f, 1f, 0f), barsOf(intArrayOf(900, 5, 10, 0)))
+        assertEquals(listOf(0f, 0f, 0f, 1f), barsOf(intArrayOf(0, 0, 0, 7)))
+        assertEquals(List(4) { 0f }, barsOf(IntArray(4)))
+        val s = FrameStats(0.5f, 0.05f, 0f, 0.5f, 0f, 0.5f, 0.5f)
+        assertTrue(s.whiteOut)
+        assertFalse(s.blackOut)
+    }
+
+    /** 안내가 가리키는 용어가 용어 모음에 다 있어야 한다 */
+    @Test fun everyTipTermExists() {
+        fun read(n: String) = org.json.JSONObject(java.io.File("src/main/assets/coach/$n").readText(Charsets.UTF_8))
+        val terms = read("terms.json").getJSONArray("terms").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
+        assertEquals(terms.size, terms.toSet().size)
+        assertTrue("histogram" in terms)
+        val tips = read("tips.json").getJSONArray("tips")
+        for (i in 0 until tips.length()) {
+            val t = tips.getJSONObject(i).optString("term", "")
+            if (t.isNotBlank()) assertTrue(t, t in terms)
+        }
     }
 
     @Test fun noRepeatPortraitMode() {
