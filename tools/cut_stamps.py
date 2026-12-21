@@ -30,9 +30,12 @@ def runs(line, need, least):
 def cut(path):
     im = Image.open(path).convert("RGB")
     lum = np.asarray(im.convert("L")) > 60
-    cols = runs(lum.mean(0), 0.25, im.width // 10)
-    rows = runs(lum.mean(1), 0.25, im.height // 10)
+    cols = runs(lum.mean(0), 0.05, im.width // 10)
+    rows = runs(lum.mean(1), 0.05, im.height // 10)
     assert len(cols) == 4 and len(rows) == 3, (path, cols, rows)
+    # 우표 밖으로 나온 그림(즉석 사진 종이)은 다른 줄 높이에 맞춰 자른다
+    low = min(b - a for a, b in rows)
+    rows = [(a, a + low if b - a > low * 1.04 else b) for a, b in rows]
     for y0, y1 in rows:
         for x0, x1 in cols:
             p = 6
