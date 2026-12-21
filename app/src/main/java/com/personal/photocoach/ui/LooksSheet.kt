@@ -67,7 +67,10 @@ fun ColumnScope.LooksContent(
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
     thumbs: Map<String, ImageBitmap> = emptyMap(),
+    /** 목록 대신 카메라 그림을 네 개씩 늘어놓는다 (화면 모양 필름 카메라) */
+    cameras: Boolean = false,
 ) {
+    val per = if (cameras) 4 else 1
     // null 은 '추천': 지금 장면에 어울리는 몇 개만
     var group by remember { mutableStateOf(current?.takeIf { it.id !in picks }?.group) }
     val list = remember(group, looks, picks) {
@@ -77,12 +80,13 @@ fun ColumnScope.LooksContent(
     val listState = androidx.compose.runtime.key(group) { rememberLazyListState() }
     LaunchedEffect(group) {
         val i = list.indexOfFirst { it.id == current?.id }
-        if (i >= 0) listState.scrollToItem(i)
+        if (i >= 0) listState.scrollToItem(i / per)
     }
     // 고를 때는 펼친 조절 막대가 아래로 잘릴 때만 움직인다 (손가락 밑 목록이 튀지 않게)
     LaunchedEffect(current?.id) {
-        val i = list.indexOfFirst { it.id == current?.id }
-        if (i < 0) return@LaunchedEffect
+        val at = list.indexOfFirst { it.id == current?.id }
+        if (at < 0) return@LaunchedEffect
+        val i = at / per
         androidx.compose.runtime.withFrameNanos { }
         androidx.compose.runtime.withFrameNanos { }
         val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i } ?: return@LaunchedEffect
@@ -111,7 +115,35 @@ fun ColumnScope.LooksContent(
     Spacer(Modifier.size(12.dp))
 
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxH), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(list, key = { it.id }) { l ->
+        if (cameras) {
+            for (shelf in list.chunked(per)) {
+                item(key = shelf.first().id) {
+                    Column {
+                        Row(Modifier.fillMaxWidth()) {
+                            for (l in shelf) CameraCell(l, l.id == current?.id, Modifier.weight(1f)) { onPick(if (l.id == current?.id) null else l) }
+                            repeat(per - shelf.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                        // 고른 카메라가 있는 줄 아래에 설명과 조절 막대를 펼친다
+                        shelf.firstOrNull { it.id == current?.id }?.let { l ->
+                        LookRow(
+                            look = l,
+                            thumb = thumbs[l.id],
+                            selected = l.id == current?.id,
+                            amount = amount,
+                            warmth = warmth,
+                            onPick = { onPick(if (l.id == current?.id) null else l) },
+                            onAmount = onAmount,
+                            onWarmth = onWarmth,
+                            texture = texture,
+                            onTexture = onTexture,
+                            onApplySetup = { onApplySetup(l) },
+                            onTerm = onTerm,
+                        )
+                        }
+                    }
+                }
+            }
+        } else items(list, key = { it.id }) { l ->
             LookRow(
                 look = l,
                 thumb = thumbs[l.id],

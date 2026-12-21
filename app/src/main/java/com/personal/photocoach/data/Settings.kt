@@ -5,6 +5,7 @@ enum class LayoutStyle(val id: String, val label: String, val desc: String) {
     OPEN("open", "열린 화면", "카메라 화면을 끝까지 펼치고 단추만 위에 올려요."),
     MIXED("mixed", "섞은 화면", "화면은 끝까지 펼치고, 위아래 단추 자리만 유리처럼 흐리게 깔아요."),
     FRAMED("framed", "틀 있는 화면", "화면을 둥근 틀 안에 넣고 단추는 틀 밖에 둬요."),
+    CAMERA("camera", "필름 카메라", "검은 카메라 몸체처럼 단추를 아래에 모아요. 색감을 카메라 그림으로 고르고, 찍으면 사진이 인화되듯 나타나요."),
     ;
 
     companion object {

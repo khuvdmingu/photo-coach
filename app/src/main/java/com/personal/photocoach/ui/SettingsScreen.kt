@@ -92,7 +92,7 @@ fun SettingsScreen(
             Section("화면 단계") {
                 for (s in UiLevel.entries) {
                     val icon = when (s) {
-                        UiLevel.SIMPLE -> Ic.PhotoCamera
+                        UiLevel.SIMPLE -> Ic.AutoAwesome
                         UiLevel.MIDDLE -> Ic.Apps
                         UiLevel.ADVANCED -> Ic.Tune
                     }
@@ -112,6 +112,7 @@ fun SettingsScreen(
                         LayoutStyle.OPEN -> Ic.Fullscreen
                         LayoutStyle.MIXED -> Ic.Layers
                         LayoutStyle.FRAMED -> Ic.FitScreen
+                        LayoutStyle.CAMERA -> Ic.PhotoCamera
                     }
                     ChoiceRow(icon, s.label, s.desc, s == layout) {
                         layout = s
