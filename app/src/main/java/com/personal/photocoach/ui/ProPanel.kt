@@ -190,7 +190,7 @@ private fun Ends(left: String, right: String, ft: (TextStyle) -> TextStyle) {
 private fun ProTabItem(label: String, value: String, on: Boolean, onClick: () -> Unit) {
     // 고른 칸은 흰 글자 굵게, 나머지는 조금 흐리게 (장면, 모드 줄과 같은 규칙)
     Column(Modifier.press(onClick).padding(horizontal = 10.dp, vertical = 4.dp)) {
-        Txt(label, Type.Meta.floating(), color = if (on) Ink.Text else Ink.TextSoft, maxLines = 1)
+        Txt(label, Type.Meta.floating(), color = if (on) Ink.Text else Ink.Text.copy(alpha = 0.8f), maxLines = 1)
         Txt(
             value,
             Type.Label.copy(fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium).floating(),

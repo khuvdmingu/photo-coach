@@ -86,6 +86,7 @@ import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.guideZoom
+import com.personal.photocoach.coach.roomToZoom
 import com.personal.photocoach.coach.Coach
 import com.personal.photocoach.coach.Inputs
 import com.personal.photocoach.coach.Signals
@@ -322,9 +323,12 @@ fun CameraScreen(
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
+        ReadScene(framing, trackingView, quarter, paused = busy, kinds = content.subjects.keys)
     }
-    val aim = if (guideVisible && !framing.applied) framing.point?.let {
-        Aim(framing.guide, it, zoom, guideZoom(zoom, zoomRange.endInclusive, framing.guide))
+    val aim = if (guideVisible && !framing.applied) framing.target?.let { at ->
+        val box = framing.box
+        val room = if (box == null) 99f else roomToZoom(framing.guide, at, box)
+        Aim(framing.guide, at, zoom, guideZoom(zoom, zoomRange.endInclusive, framing.guide, room))
     } else null
 
     // ---- 카메라 묶기: 모드, 비율, 저장 형식이 바뀌면 다시 ----
@@ -340,6 +344,8 @@ fun CameraScreen(
         val b = bound
         if (b.ready && b.mode.ext != ExtensionMode.NONE && b.mode != CaptureMode.PHOTO && !b.usingExtension) {
             notifyUser("이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요")
+        } else if (b.ready && raw && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
+            notifyUser("이 모드에서는 RAW를 같이 남길 수 없어요. 프로 모드에서 돼요")
         }
     }
 
@@ -516,7 +522,10 @@ fun CameraScreen(
             label = l?.id ?: "",
             onSaved = { uri ->
                 val text = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요"
+                prefs.shots += 1
                 notice = when {
+                    prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
+                    prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
                     uri == null -> Notice(text)
                     guideAtShot != null -> Notice(text, "구도 보기") {
                         review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot)
@@ -655,7 +664,7 @@ fun CameraScreen(
                 notice = null
                 framing.toggle()
             }
-            IconBtn(Ic.MenuBook, rot, "용어 모음", bg = iconBg, badge = learned.size.toString(), onClick = onOpenGlossary)
+            IconBtn(Ic.MenuBook, rot, "용어 모음", bg = iconBg, badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
         }
     }
 
@@ -685,7 +694,7 @@ fun CameraScreen(
                     notice = null
                     message.action?.invoke()
                 }
-                framing.active -> GuideBar(framing, aim, content.framing, hz) { suggested ->
+                framing.active -> GuideBar(framing, aim, content.framing, content.reasons, hz) { suggested ->
                     framing.applied = true
                     controller.setZoom(suggested)
                 }
@@ -794,7 +803,9 @@ fun CameraScreen(
             )
             if (comparing) CompareDivider(quarter, split) { split = it }
             else if (framing.active) {
-                FrameMarks(framing.guide, aim, Modifier.fillMaxSize().rotateLayout(quarter), review = framing.applied)
+                if (guideVisible && !framing.applied) SceneMarks(framing, content.subjects, Modifier.fillMaxSize().rotateLayout(quarter))
+                FrameMarks(framing.guide, aim, Modifier.fillMaxSize().rotateLayout(quarter), review = framing.applied,
+                    hasRoad = !framing.applied && framing.road != null)
             } else Guides(
                 scene = scene,
                 tiltDeg = motionState.value.tiltDeg,

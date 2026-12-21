@@ -155,7 +155,7 @@ fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier
 @Composable
 private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
     Row(Modifier.press(onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Txt(label, Type.Meta.floating(), color = Ink.TextSoft)
+        Txt(label, Type.Meta.floating(), color = Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout.floating())
     }

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.personal.photocoach.camera.SubjectModel
 import com.personal.photocoach.coach.*
 import com.personal.photocoach.device.zoomLabel
 import dev.chrisbanes.haze.HazeState
@@ -60,7 +61,97 @@ class GuideSession {
         if (tapped == null) tracker = SpotTracker()
     }
 
+    /** AI 가 찾은 주인공과 길. 사람이 보는 방향 좌표 */
+    var subject by mutableStateOf<Subject?>(null)
+        private set
+    var road by mutableStateOf<Road?>(null)
+        private set
+    /** 추천한 까닭 (tips.json 의 reasons) */
+    var reason by mutableStateOf<String?>(null)
+        private set
+    /** 사용자가 눌러서 고른 주인공이면 AI 가 바꾸지 않는다 */
+    var byHand = false
+        private set
+    private val roads = RoadMemory()
+    private var misses = 0
+    private var drift: Spot? = null
+    private var nextAdvice: Advice? = null
+
+    /** 추적기가 본 자리. AI 는 1초에 한 번이라 그 사이 움직임을 여기서 이어 붙인다 */
+    var seen: Spot? = null
+        private set
+
+    /** 지금 보여 줄 주인공 네모 (추적한 만큼 옮긴 것) */
+    val box: Area?
+        get() {
+            val s = subject ?: return null
+            val p = point ?: return null
+            if (byHand) return s.box.takeIf { it.has(p, 0.03f) }
+            return s.box.moved(p.x - s.spot.x, p.y - s.spot.y)
+        }
+
+    /** 원에 맞출 자리. 소실점 구도에서 길을 찾았으면 길이 모이는 점 */
+    val target: Spot? get() = if (guide == LayoutGuide.STREET && road != null) road?.point else point
+
+    /** 추적 결과를 반영한다. 추적을 놓쳐도 AI 가 찾은 자리가 있으면 그것을 쓴다 */
+    fun place(at: Spot?, travel: Boolean) {
+        seen = at
+        val s = subject
+        point = if (byHand || s == null) {
+            at
+        } else {
+            val from = drift
+            if (at != null && from != null) Spot(s.spot.x + at.x - from.x, s.spot.y + at.y - from.y) else s.spot
+        }
+        if (at != null && s == null && road == null && suggestion == null) suggestion = LayoutGuide.suggest(at, travel)
+    }
+
+    /** AI 결과를 반영한다. [at] 은 그 장면을 뜬 순간 추적기가 보던 자리 */
+    fun read(all: List<Subject>, found: Road?, at: Spot?, quarter: Int) {
+        roads.add(found)
+        road = roads.road
+        val hand = point
+        val pick = if (byHand) all.filter { hand != null && it.box.has(hand, 0.03f) }.minByOrNull { it.box.area }
+        else SubjectDecoder.pick(all, subject)
+        if (pick != null) {
+            misses = 0
+            subject = pick
+            drift = at
+            // 추적기가 다른 것을 보고 있으면 AI 가 찾은 자리로 옮긴다
+            if (!byHand && (at == null || !pick.box.has(at))) {
+                drift = null
+                tapped = pick.spot.upright((4 - quarter) % 4)
+            }
+        } else if (++misses >= 3) {
+            subject = null
+            drift = null
+        }
+        if (subject != null || road != null) scanning = false
+        // 추천이 한 장마다 바뀌면 따라가기 힘들다. 두 번 잇따라 같을 때만 바꾼다
+        val advice = Advice.of(subject, road)
+        if (advice == null) reason = null
+        else if (advice == nextAdvice || reason == null) {
+            suggestion = advice.guide
+            reason = advice.reason
+        }
+        nextAdvice = advice
+    }
+
+    /** 폰을 돌리면 좌표가 달라지므로 다시 읽는다 */
+    fun forgetScene() {
+        subject = null
+        drift = null
+        seen = null
+        reason = null
+        nextAdvice = null
+        misses = 0
+        repeat(2) { roads.add(null) }
+        road = null
+    }
+
     fun select(spot: Spot?) {
+        forgetScene()
+        byHand = spot != null
         tracker = SpotTracker()
         trackedZoom = 0f
         tapped = spot
@@ -135,19 +226,98 @@ fun TrackSubject(session: GuideSession, view: PreviewView, quarter: Int, travel:
                 if (session.tracker !== tracker) continue
                 val seen = next?.upright(quarterNow)
                 session.scanning = false
-                session.point = seen
-                if (seen != null) {
-                    if (session.tapped === tap) session.tapped = null
-                    if (session.suggestion == null) session.suggestion = LayoutGuide.suggest(seen, travelNow)
-                }
+                session.place(seen, travelNow)
+                if (seen != null && session.tapped === tap) session.tapped = null
                 delay(300)
             }
         }
     }
 }
 
+/**
+ * 1초에 한 번 장면을 읽는다: 무엇이 있는지(AI), 길이 어디로 모이는지(선 찾기).
+ * 폰 안에서만 처리하고, 구도 안내가 켜져 있고 앱이 앞에 있을 때만 돈다. 모델을 못 열면 예전처럼 추적만 한다.
+ */
 @Composable
-fun FrameMarks(guide: LayoutGuide, aim: Aim?, modifier: Modifier = Modifier, review: Boolean = false) {
+fun ReadScene(session: GuideSession, view: PreviewView, quarter: Int, paused: Boolean, kinds: Set<Int>) {
+    val context = LocalContext.current.applicationContext
+    val owner = LocalLifecycleOwner.current
+    val quarterNow by rememberUpdatedState(quarter)
+    val pausedNow by rememberUpdatedState(paused)
+    LaunchedEffect(session, quarter) { session.forgetScene() }
+    LaunchedEffect(session, view, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var model: SubjectModel? = null
+            try {
+                withContext(Dispatchers.Default) {
+                    model = runCatching { SubjectModel(context, kinds) }.getOrNull()
+                }
+                while (true) {
+                    delay(if (pausedNow) 300 else 700)
+                    if (pausedNow || view.width <= 0 || view.height <= 0) continue
+                    val q = quarterNow
+                    val at = session.seen
+                    val round = session.revision
+                    val k = 320f / maxOf(view.width, view.height)
+                    val w = (view.width * k).roundToInt().coerceIn(1, 320)
+                    val h = (view.height * k).roundToInt().coerceIn(1, 320)
+                    val bitmap = runCatching { view.smallFrame(w, h) ?: view.bitmap }.getOrNull() ?: continue
+                    val result = withContext(Dispatchers.Default) {
+                        try {
+                            val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+                            val px = IntArray(w * h)
+                            small.getPixels(px, 0, w, 0, 0, w, h)
+                            if (small !== bitmap) small.recycle()
+                            val img = Upright.of(px, w, h, q)
+                            val (gray, gw, gh) = img.gray(128)
+                            runCatching { model?.find(img) }.getOrNull().orEmpty() to RoadFinder.find(gray, gw, gh)
+                        } finally { bitmap.recycle() }
+                    }
+                    // 그 사이 돌리거나 다시 골랐으면 버린다
+                    if (q == quarterNow && round == session.revision && !pausedNow) session.read(result.first, result.second, at, q)
+                }
+            } finally {
+                model?.close()
+            }
+        }
+    }
+}
+
+/** 찾은 주인공의 옅은 네모와 이름, 길의 양쪽 선. 손가락 입력은 막지 않는다 */
+@Composable
+fun SceneMarks(session: GuideSession, names: Map<Int, String>, modifier: Modifier = Modifier) {
+    val box = session.box
+    val road = session.road.takeIf { session.guide == LayoutGuide.STREET }
+    val name = session.subject?.let { names[it.kind] }
+    BoxWithConstraints(modifier) {
+        Canvas(Modifier.fillMaxSize()) {
+            val thin = 1.dp.toPx()
+            if (road != null) {
+                val from = Offset(road.point.x * size.width, road.point.y * size.height)
+                for (end in listOf(road.left, road.right)) {
+                    val to = Offset(end.x * size.width, end.y * size.height)
+                    drawLine(Ink.GuideShadow, from, to, 4 * thin)
+                    drawLine(Ink.Good, from, to, 2 * thin)
+                }
+            }
+            if (box != null) {
+                drawRoundRect(
+                    Ink.Text.copy(alpha = 0.7f), Offset(box.left * size.width, box.top * size.height),
+                    androidx.compose.ui.geometry.Size(box.width * size.width, box.height * size.height),
+                    androidx.compose.ui.geometry.CornerRadius(12 * thin), Stroke(1.5f * thin),
+                )
+            }
+        }
+        if (box != null && name != null) {
+            Txt(name, Type.Label.floating(), Modifier.offset(
+                x = maxWidth * box.left.coerceIn(0f, 0.8f) + 8.dp, y = maxHeight * box.top.coerceIn(0f, 0.9f) + 4.dp,
+            ), color = Ink.Text, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+fun FrameMarks(guide: LayoutGuide, aim: Aim?, modifier: Modifier = Modifier, review: Boolean = false, hasRoad: Boolean = false) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -159,11 +329,11 @@ fun FrameMarks(guide: LayoutGuide, aim: Aim?, modifier: Modifier = Modifier, rev
             drawLine(Ink.GuideShadow, a, b, 3f * thin)
             drawLine(Ink.Text.copy(alpha = 0.82f), a, b, thin)
         }
-        if (guide == LayoutGuide.STREET) {
+        if (guide == LayoutGuide.STREET && !hasRoad) {
             for (x in listOf(0f,w)) for (y in listOf(0f,h)) line(Offset(x,y),center)
         } else {
             line(Offset(center.x,0f),Offset(center.x,h))
-            if (guide == LayoutGuide.CENTER) line(Offset(0f,center.y), Offset(w,center.y))
+            if (guide == LayoutGuide.CENTER || guide == LayoutGuide.STREET) line(Offset(0f,center.y), Offset(w,center.y))
         }
         if (review) return@Canvas
         val tint = if (aim?.aligned == true) Ink.Good else Ink.Text
@@ -187,7 +357,7 @@ fun FrameMarks(guide: LayoutGuide, aim: Aim?, modifier: Modifier = Modifier, rev
 }
 
 @Composable
-fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, haze: HazeState?, apply: (Float) -> Unit) {
+fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, reasons: Map<String, String>, haze: HazeState?, apply: (Float) -> Unit) {
     val guide = session.guide
     val note = copy.getValue(guide.name)
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
@@ -216,7 +386,9 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
             }
         }
         VGap(8.dp)
-        Txt(if (!session.applied && aim != null && !aim.aligned) "초록 점을 원에 맞춰요. 다른 곳을 눌러 바꿀 수 있어요." else note[1],
+        // 사용자가 구도를 직접 골랐으면 그 구도의 설명을, 추천이면 까닭을 보여 준다
+        val why = session.reason?.takeIf { session.manual == null }?.let { reasons[it] }
+        Txt(why ?: if (!session.applied && aim != null && !aim.aligned) "초록 점을 원에 맞춰요. 다른 곳을 눌러 바꿀 수 있어요." else note[1],
             Type.Meta, color = Ink.Text)
     }
 }

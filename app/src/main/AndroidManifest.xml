@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       권한은 카메라, 그리고 음성 명령을 처음 쓸 때 묻는 마이크뿐이다.
@@ -11,6 +12,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 라이브러리가 몰래 더하지 못하게 막는다. 인터넷이 필요한 기능은 쓰는 사람에게 먼저 묻는다 -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- 안드로이드 11+ 에서 폰의 음성 인식 서비스를 찾으려면 적어 둬야 한다 -->
     <queries>

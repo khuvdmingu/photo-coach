@@ -17,6 +17,8 @@ android {
         targetSdk = 36
         // GitHub Actions 빌드 번호로 올린다 (덮어 설치가 되려면 매번 커져야 함)
         versionCode = (System.getenv("PC_VERSION_CODE") ?: "1").toInt()
+        // 기준 기기(S25 Ultra)만 넣어 AI 실행 라이브러리 크기를 줄인다
+        ndk { abiFilters += "arm64-v8a" }
         versionName = System.getenv("PC_VERSION_NAME") ?: "0.1.0"
     }
 
@@ -46,6 +48,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // 모델은 압축하지 않아야 파일째로 메모리에 올린다
+    androidResources { noCompress += "tflite" }
 
     buildFeatures {
         compose = true
@@ -87,4 +92,7 @@ dependencies {
     // 카메라 위 유리 패널(뒤 흐림): Haze (Apache-2.0, chrisbanes/haze).
     // 2.x 는 Kotlin 2.4, Compose 1.13 을 요구해서 지금 빌드 판(Kotlin 2.2)에 맞는 1.6.10 을 쓴다.
     implementation("dev.chrisbanes.haze:haze:1.6.10")
+
+    // 폰 안에서 사물 알아보기: LiteRT (Apache-2.0). 모델은 assets/models/subjects.tflite
+    implementation("com.google.ai.edge.litert:litert:1.4.0")
 }

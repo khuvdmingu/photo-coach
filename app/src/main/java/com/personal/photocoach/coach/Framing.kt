@@ -47,13 +47,14 @@ data class Aim(val guide: LayoutGuide, val point: Spot, val zoom: Float, val pro
     }
 }
 
-fun guideZoom(zoom: Float, maximum: Float, guide: LayoutGuide): Float {
+/** @param room 주인공이 잘리지 않고 더 당길 수 있는 배수 */
+fun guideZoom(zoom: Float, maximum: Float, guide: LayoutGuide, room: Float = 99f): Float {
     val factor = when (guide) {
         LayoutGuide.CENTER -> 1.4f
         LayoutGuide.STREET -> 1.2f
         else -> 1.3f
     }
-    return min(min((zoom * factor * 10).roundToInt() / 10f, maximum), 5f).coerceAtLeast(zoom)
+    return min(min((zoom * min(factor, room) * 10).roundToInt() / 10f, maximum), 5f).coerceAtLeast(zoom)
 }
 
 /**
@@ -103,11 +104,16 @@ class SpotTracker {
             var best = Int.MAX_VALUE
             var bx = cx
             var by = cy
+            val refMean = ref.sum() / 81
             for (y in (cy-10).coerceAtLeast(R)..(cy+10).coerceAtMost(H-R-1)) {
                 for (x in (cx-10).coerceAtLeast(R)..(cx+10).coerceAtMost(W-R-1)) {
                     var error = 14 * (abs(x-cx) + abs(y-cy))
+                    // 노출이 바뀌어 전체가 밝아지거나 어두워져도 같은 무늬로 본다
+                    var mean = 0
+                    for (k in ref.indices) mean += a[(y + k/9 - R)*W + x + k%9 - R]
+                    mean = mean / 81 - refMean
                     for (k in ref.indices) {
-                        error += abs(ref[k] - a[(y + k/9 - R)*W + x + k%9 - R])
+                        error += abs(ref[k] - a[(y + k/9 - R)*W + x + k%9 - R] + mean)
                         if (error >= best) break
                     }
                     if (error < best) { best = error; bx = x; by = y }
@@ -116,6 +122,8 @@ class SpotTracker {
             if (best > 81 * 27 || contrast(a,bx.coerceIn(5,W-6),by.coerceIn(5,H-6)) < 120) return null
             cx = bx
             cy = by
+            // 잘 맞을 때만 무늬를 조금씩 새로 익힌다 (주인공이 천천히 돌아도 이어진다)
+            if (best < 81 * 9) for (k in ref.indices) ref[k] = (4 * ref[k] + a[(cy + k/9 - R)*W + cx + k%9 - R]) / 5
         }
         return Spot((cx+0.5f)/W, (cy+0.5f)/H)
     }

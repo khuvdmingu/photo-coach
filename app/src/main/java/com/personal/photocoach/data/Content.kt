@@ -73,7 +73,11 @@ data class Term(
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
 }
 
-class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>, val framing: Map<String, List<String>>) {
+class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>, val framing: Map<String, List<String>>,
+    /** 구도를 추천한 까닭 */
+    val reasons: Map<String, String>,
+    /** AI 가 알아보는 것의 번호와 화면 이름. 여기 없는 것은 주인공으로 잡지 않는다 */
+    val subjects: Map<Int, String>) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -87,7 +91,11 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val framing = guides.keys().asSequence().associateWith { guides.getJSONArray(it).strings() }
             val terms = parseTerms(context.readAsset("coach/terms.json"))
             val looks = Looks.parse(context.readAsset("coach/looks.json"))
-            return Content(tips, terms, looks, framing)
+            val why = root.getJSONObject("reasons")
+            val reasons = why.keys().asSequence().associateWith { why.getString(it) }
+            val names = root.getJSONObject("subjects")
+            val subjects = names.keys().asSequence().associate { it.toInt() to names.getString(it) }
+            return Content(tips, terms, looks, framing, reasons, subjects)
         }
 
         private fun Context.readAsset(path: String): String =

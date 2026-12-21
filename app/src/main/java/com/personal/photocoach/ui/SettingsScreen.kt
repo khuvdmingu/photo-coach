@@ -2,6 +2,9 @@ package com.personal.photocoach.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -253,7 +254,10 @@ private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: 
 
 @Composable
 private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().semantics { stateDescription = if (on) "켬" else "끔" }.press { onChange(!on) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().toggleable(
+        value = on, role = Role.Switch, indication = null,
+        interactionSource = remember { MutableInteractionSource() }, onValueChange = onChange,
+    ).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, tint = if (on) Ink.Primary else Ink.TextSoft, size = 22.dp)
         HGap(12.dp)
         Column(Modifier.weight(1f)) {

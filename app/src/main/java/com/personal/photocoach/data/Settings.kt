@@ -29,7 +29,7 @@ enum class Ratio(val id: String, val label: String, val w: Int, val h: Int) {
     R3_4("3:4", "3:4", 3, 4),
     R9_16("9:16", "9:16", 9, 16),
     R1_1("1:1", "1:1", 1, 1),
-    FULL("full", "꽉", 0, 0),
+    FULL("full", "전체", 0, 0),
     ;
 
     fun next(): Ratio = entries[(ordinal + 1) % entries.size]

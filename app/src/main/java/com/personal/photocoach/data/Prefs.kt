@@ -27,6 +27,11 @@ class Prefs(context: Context) {
         sp.edit().putStringSet("learned", now).apply()
     }
 
+    /** 지금까지 찍은 수. 색감과 음성을 처음 몇 장 뒤에 한 번씩 알리는 데 쓴다 */
+    var shots: Int
+        get() = sp.getInt("shots", 0)
+        set(v) = sp.edit().putInt("shots", v).apply()
+
     // ---- 화면과 촬영 설정 (v0.2) ----
 
     var layout: LayoutStyle
@@ -37,12 +42,12 @@ class Prefs(context: Context) {
         get() = Feedback.of(sp.getString("feedback", null))
         set(v) = str("feedback", v.id)
 
-    /** 셔터 소리 크기 (처음은 작게) */
     /** 카메라 단추 글자 (처음은 아이콘과 글자) */
     var labelStyle: LabelStyle
         get() = LabelStyle.of(sp.getInt("label_style", 1))
         set(v) = sp.edit().putInt("label_style", v.id).apply()
 
+    /** 셔터 소리 크기 (처음은 작게) */
     var soundLevel: SoundLevel
         get() = SoundLevel.of(sp.getInt("sound_level", 0))
         set(v) = sp.edit().putInt("sound_level", v.id).apply()
@@ -95,12 +100,12 @@ class Prefs(context: Context) {
         get() = sp.getString("look", "") ?: ""
         set(v) = str("look", v)
 
-    /** 색감 세기 0..1 */
     /** 색감의 질감 세기 (알갱이, 먼지, 긁힘, 종이 결) */
     var lookTexture: Float
         get() = sp.getFloat("look_texture", 1f)
         set(v) = sp.edit().putFloat("look_texture", v).apply()
 
+    /** 색감 세기 0..1 */
     var lookAmount: Float
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()

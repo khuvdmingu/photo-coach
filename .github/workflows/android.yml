@@ -59,6 +59,17 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/photo-coach.apk"
           fi
 
+      - name: 권한과 크기 확인 (인터넷 권한이 끼면 멈춤)
+        run: |
+          APK="$RUNNER_TEMP/photo-coach.apk"
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)"
+          "$AAPT" dump permissions "$APK" | tee "$RUNNER_TEMP/perm.txt"
+          ls -l "$APK"
+          test -s "$RUNNER_TEMP/perm.txt"
+          if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/perm.txt"; then echo "인터넷 권한이 들어갔어요"; exit 1; fi
+          unzip -l "$APK" | grep -q "assets/models/subjects.tflite"
+          unzip -l "$APK" | grep "lib/"
+
       - name: Artifacts 에 보관
         uses: actions/upload-artifact@v4
         with:

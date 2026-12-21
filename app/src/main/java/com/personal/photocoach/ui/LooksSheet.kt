@@ -68,9 +68,18 @@ fun ColumnScope.LooksContent(
     var group by remember { mutableStateOf(current?.group ?: LookGroup.ERA) }
     val list = remember(group, looks) { looks.filter { it.group == group }.sortedBy { it.year } }
     val listState = androidx.compose.runtime.key(group) { rememberLazyListState() }
-    LaunchedEffect(group, current?.id) {
+    LaunchedEffect(group) {
         val i = list.indexOfFirst { it.id == current?.id }
-        if (i >= 0 || current != null) listState.scrollToItem(i.coerceAtLeast(0))
+        if (i >= 0) listState.scrollToItem(i)
+    }
+    // 고를 때는 펼친 조절 막대가 아래로 잘릴 때만 움직인다 (손가락 밑 목록이 튀지 않게)
+    LaunchedEffect(current?.id) {
+        val i = list.indexOfFirst { it.id == current?.id }
+        if (i < 0) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        androidx.compose.runtime.withFrameNanos { }
+        val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i } ?: return@LaunchedEffect
+        if (row.offset < 0 || row.offset + row.size > listState.layoutInfo.viewportEndOffset) listState.animateScrollToItem(i)
     }
     val maxH = maxListHeight ?: (LocalConfiguration.current.screenHeightDp * 0.5f).dp
 

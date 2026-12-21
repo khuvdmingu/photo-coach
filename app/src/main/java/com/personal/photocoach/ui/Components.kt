@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -136,14 +137,16 @@ fun PillButton(
     }
 }
 
-/** 작은 글자 단추 (누르는 넓이 40dp 넘게) */
+/** 작은 글자 단추 (누르는 높이 48dp) */
 @Composable
 fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Unit) {
     Box(
         Modifier
             .press(onClick)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Txt(label, Type.Label.copy(fontSize = 14.sp), color = color, maxLines = 1)
     }
@@ -173,7 +176,7 @@ fun InfoDot(modifier: Modifier = Modifier, onClick: () -> Unit) {
         modifier
             .press(onClick)
             .semantics { contentDescription = "용어 설명 열기" }
-            .padding(8.dp)
+            .padding(12.dp)
             .size(24.dp)
             .clip(CircleShape)
             .border(1.5.dp, Ink.TextSoft, CircleShape),
