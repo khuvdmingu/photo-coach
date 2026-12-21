@@ -15,14 +15,14 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /** 알아낸 곳. 이 값은 메모리에만 두고 저장하지 않는다 */
-data class Place(val city: String, val cc: String, val lat: Double, val lon: Double, val spot: Spot? = null) {
+data class Place(val city: String, val cc: String, val lat: Double, val lon: Double, val spot: Town? = null) {
     val country get() = if (cc == "JP") "일본" else "한국"
     /** 한글 이름을 모르는 도시는 나라 이름으로 부른다 */
     val label get() = city.ifBlank { country }
 }
 
 data class NudgeText(val look: String, val text: String)
-class Spot(val name: String, val cc: String, val lat: Double, val lon: Double, val km: Double, val day: NudgeText?, val night: NudgeText?)
+class Town(val name: String, val cc: String, val lat: Double, val lon: Double, val km: Double, val day: NudgeText?, val night: NudgeText?)
 private class City(val name: String, val cc: String, val lat: Double, val lon: Double, val people: Int)
 private class Season(val cc: String, val from: MonthDay, val to: MonthDay, val nudge: NudgeText)
 
@@ -38,7 +38,7 @@ data class Sun(val rise: Long, val set: Long)
  */
 class PlaceBook(placesJson: String, nudgesJson: String) {
     private val cities: List<City>
-    private val spots: List<Spot>
+    private val spots: List<Town>
     private val seasons: List<Season>
     private val countries: Map<String, Pair<NudgeText?, NudgeText?>>
     private val golden: NudgeText
@@ -58,7 +58,7 @@ class PlaceBook(placesJson: String, nudgesJson: String) {
         val s = root.getJSONArray("spots")
         spots = List(s.length()) { i ->
             val o = s.getJSONObject(i)
-            Spot(o.getString("name"), o.getString("cc"), o.getDouble("lat"), o.getDouble("lon"), o.getDouble("km"),
+            Town(o.getString("name"), o.getString("cc"), o.getDouble("lat"), o.getDouble("lon"), o.getDouble("km"),
                 text(o.optJSONObject("day")), text(o.optJSONObject("night")))
         }
         val e = root.getJSONArray("seasons")
