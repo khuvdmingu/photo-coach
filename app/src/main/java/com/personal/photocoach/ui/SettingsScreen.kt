@@ -94,7 +94,8 @@ fun SettingsScreen(
                 ToggleRow(Ic.Lightbulb, "코치 안내", "고쳐 볼 것을 카드로 하나씩 알려 줘요. 끄면 카메라만 남아요.", coach) {
                     coach = it
                     prefs.coach = it
-                }                ToggleRow(Ic.GridOn, "격자", "화면을 가로세로 셋으로 나누는 선이에요.", grid) {
+                }
+                ToggleRow(Ic.GridOn, "격자", "화면을 가로세로 셋으로 나누는 선이에요.", grid) {
                     grid = it
                     prefs.grid = it
                 }
