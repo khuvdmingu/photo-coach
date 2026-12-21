@@ -24,6 +24,12 @@ data class FrameStats(
     val edgeMean: Float,
     /** 밝기 그래프: 왼쪽이 어두운 곳, 오른쪽이 밝은 곳. 높이 0..1 ([barsOf]) */
     val bars: List<Float> = emptyList(),
+    /** 화면 위 1/3 의 색 진하기 (0 이 회색) */
+    val topSat: Float = 0f,
+    /** 화면 위 1/3 이 얼마나 파란가 (+면 파랑, -면 노랑) */
+    val topBlue: Float = 0f,
+    /** 밝기가 퍼진 폭: 어두운 5% 와 밝은 5% 사이 (0..1). 안개 낀 날은 좁다 */
+    val spread: Float = 1f,
 ) {
     /** 하얗게 또는 까맣게 뭉개진 곳이 눈에 띄게 있는가 (그래프 끝 색과 글) */
     val whiteOut get() = clipHigh > END_LIMIT
@@ -39,6 +45,19 @@ data class FrameStats(
  * 밝기별 점 개수를 그래프 높이로 바꾼다. 가장 높은 막대가 1.
  * 양쪽 끝은 하늘이나 밤 배경에서 혼자 치솟아 나머지를 납작하게 누르므로, 기준에서 빼고 1 에서 자른다.
  */
+/** 밝기별 점 개수에서 어두운 5% 와 밝은 5% 사이 폭 */
+internal fun spreadOf(counts: IntArray): Float {
+    val n = counts.sum()
+    if (n == 0) return 1f
+    var acc = 0
+    var lo = 0
+    var hi = counts.size - 1
+    for (i in counts.indices) { acc += counts[i]; if (acc >= n * 0.05f) { lo = i; break } }
+    acc = 0
+    for (i in counts.indices.reversed()) { acc += counts[i]; if (acc >= n * 0.05f) { hi = i; break } }
+    return ((hi - lo + 1).toFloat() / counts.size).coerceIn(0f, 1f)
+}
+
 internal fun barsOf(counts: IntArray): List<Float> {
     if (counts.size < 3 || counts.all { it == 0 }) return List(counts.size) { 0f }
     val inner = counts.copyOfRange(1, counts.size - 1).max()
@@ -91,6 +110,12 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         var edgeSum = 0L
         var edgeN = 0
         val counts = IntArray(FrameStats.BARS)
+        // 하늘 색: 위 1/3 에서 U(파랑 쪽), V(빨강 쪽) 판을 같이 읽는다
+        val uPlane = image.planes.getOrNull(1)
+        val vPlane = image.planes.getOrNull(2)
+        var satSum = 0f
+        var blueSum = 0f
+        var colN = 0
 
         val step = 4
         var y = 0
@@ -120,6 +145,13 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
                     topSum += v
                     topN++
                     if (v >= 245) topHigh++
+                    if (uPlane != null && vPlane != null) {
+                        val cu = (uPlane.buffer.get((y / 2) * uPlane.rowStride + (x / 2) * uPlane.pixelStride).toInt() and 0xFF) - 128
+                        val cv = (vPlane.buffer.get((y / 2) * vPlane.rowStride + (x / 2) * vPlane.pixelStride).toInt() and 0xFF) - 128
+                        satSum += kotlin.math.sqrt((cu * cu + cv * cv).toFloat()) / 128f
+                        blueSum += (cu - cv) / 256f
+                        colN++
+                    }
                 }
                 if (fx in 0.3f..0.7f && fy in 0.3f..0.7f) {
                     cenSum += v
@@ -143,6 +175,9 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
             centerMean = avg(cenSum, cenN),
             edgeMean = avg(edgeSum, edgeN),
             bars = barsOf(counts),
+            topSat = if (colN == 0) 0f else satSum / colN,
+            topBlue = if (colN == 0) 0f else blueSum / colN,
+            spread = spreadOf(counts),
         )
     }
 }
@@ -178,6 +213,8 @@ fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
     var edgeSum = 0L
     var edgeN = 0
     val counts = IntArray(FrameStats.BARS)
+    var satSum = 0f
+    var blueSum = 0f
     for (y in 0 until h) {
         for (x in 0 until w) {
             val c = px[y * w + x]
@@ -195,6 +232,10 @@ fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
                 topSum += v
                 topN++
                 if (v >= 245) topHigh++
+                val cu = (-43 * r - 85 * g + 128 * b) shr 8
+                val cv = (128 * r - 107 * g - 21 * b) shr 8
+                satSum += kotlin.math.sqrt((cu * cu + cv * cv).toFloat()) / 128f
+                blueSum += (cu - cv) / 256f
             }
             if (fx in 0.3f..0.7f && fy in 0.3f..0.7f) {
                 cenSum += v
@@ -216,5 +257,8 @@ fun statsFromBitmap(src: android.graphics.Bitmap, clockwise: Int): FrameStats {
         centerMean = avg(cenSum, cenN),
         edgeMean = avg(edgeSum, edgeN),
         bars = barsOf(counts),
+        topSat = if (topN == 0) 0f else satSum / topN,
+        topBlue = if (topN == 0) 0f else blueSum / topN,
+        spread = spreadOf(counts),
     )
 }

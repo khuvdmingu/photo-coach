@@ -18,6 +18,8 @@ data class Inputs(
     val ev: Float,
     /** 지금 촬영 모드 id (photo, night, portrait, hdr, retouch, pro) */
     val mode: String = "photo",
+    /** 기압이 3시간에 바뀐 양(hPa). 기압계가 없거나 기록이 모자라면 null */
+    val pressure3h: Float? = null,
 )
 
 /**
@@ -27,6 +29,9 @@ data class Inputs(
 object Signals {
     /** 수평이 맞았다고 보는 범위(도) */
     const val LEVEL_OK_DEG = 1.0f
+
+    /** 이보다 더 올려다보면 방사형 구도로 본다(도) */
+    const val RADIAL_DEG = 60f
 
     fun active(i: Inputs): Set<String> {
         val out = mutableSetOf<String>()
@@ -78,6 +83,17 @@ object Signals {
         if (i.scene == Scene.PEOPLE && upright && e < -15f) out += "people_high_angle"
         // 풍경, 여행에서 폰이 위를 봄 (건물 세로선)
         if ((i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL) && e in 12f..60f) out += "pitched_up"
+        // 일부러 하늘을 향해 확 올려다봄: 바로 세우라는 대신 선을 한 점으로 모으는 구도
+        if ((i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL) && e > RADIAL_DEG) out += "look_up_radial"
+
+        // 하늘과 기압으로 어림한 날씨 (인터넷 없이)
+        when (skyOf(s, e)) {
+            Sky.CLEAR -> out += "sky_clear"
+            Sky.OVERCAST -> out += "sky_overcast"
+            Sky.HAZE -> out += "sky_haze"
+            null -> Unit
+        }
+        i.pressure3h?.let { if (it < -2f) out += "pressure_falling" }
 
         // 사람을 초광각으로 가까이
         if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"
