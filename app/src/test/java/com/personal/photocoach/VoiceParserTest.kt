@@ -20,6 +20,9 @@ class VoiceParserTest {
         assertEquals(1972, lookOf("1970년대 따뜻하게")?.year)
         assertTrue(VoiceCmd.Warm(1) in parser.parse("1970년대 따뜻하게"))
         assertEquals("f_wes", lookOf("웨스 앤더슨")?.id)
+        assertEquals("y2026", lookOf("도시 초록으로 바꿔")?.id)
+        assertEquals("f_matrix", lookOf("초록빛")?.id)
+        assertEquals("s_gr", lookOf("리코 색감으로")?.id)
         assertEquals(
             listOf(VoiceCmd.Zoom(2f), VoiceCmd.Timer(3), VoiceCmd.Shoot),
             parser.parse("두배 줌하고 3초 뒤 찍어"),
