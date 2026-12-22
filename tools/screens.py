@@ -127,7 +127,17 @@ def look_back(name):
     tap("사진 찍기", exact=True, wait=2)
     if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12):
         shot(name)
-        tap("닫기", exact=True)
+        if name == "look_back" and tap("주인공 살리기", exact=True, wait=6):
+            until("새 사진으로 저장", seconds=60)
+            shot("spotlight")
+            tap("원본", exact=True)
+            shot("spotlight_before")
+            tap("새 사진으로 저장", exact=True, wait=3)
+            until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+            shot("spotlight_saved")
+            time.sleep(3)
+        else:
+            tap("닫기", exact=True)
     else:
         shot(name + "_missed")
 
@@ -177,6 +187,10 @@ def main():
     # 이 사진처럼 찍기
     tap("색감 고르기", wait=3)
     tap("추천", wait=2)
+    shot("looks_picks")
+    if tap("영화", exact=True, wait=2):
+        shot("looks_film")
+        tap("추천", wait=2)
     if tap("이 사진처럼 찍기", wait=4):
         shot("photo_picker")
         if tap("Photo taken", wait=4) or tap("Media", wait=4):
@@ -191,6 +205,14 @@ def main():
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
         shot("glossary")
+        if tap("관절 자르기", exact=True, wait=3):
+            shot("practice_pair")
+            tap("사진 B", wait=2)
+            shot("practice_answer")
+            back()
+        if tap("화이트밸런스", exact=True, wait=3):
+            shot("practice_white")
+            back()
         back()
     time.sleep(3)
     if tap("설정", exact=True, wait=3):

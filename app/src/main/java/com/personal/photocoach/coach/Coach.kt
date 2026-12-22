@@ -20,6 +20,8 @@ data class Inputs(
     val mode: String = "photo",
     /** 기압이 3시간에 바뀐 양(hPa). 기압계가 없거나 기록이 모자라면 null */
     val pressure3h: Float? = null,
+    /** 주인공 뒤에 눈길을 뺏을 사람이 있나 (Spotlight.crowd) */
+    val crowd: Boolean = false,
     /** 설정에서 날씨 보기를 켰나 */
     val weather: Boolean = true,
 )
@@ -101,6 +103,8 @@ object Signals {
         if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"
         // 사람인데 1배: 배경 흐림 팁
         if (i.scene == Scene.PEOPLE && i.mode != "portrait" && i.zoom in 0.95f..1.5f) out += "people_bokeh"
+
+        if (i.crowd) out += "crowd"
 
         // 음식: 위에서 찍으려다 덜 눕힘 / 다 눕힘
         if (i.scene == Scene.FOOD) {

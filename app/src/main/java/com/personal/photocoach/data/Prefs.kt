@@ -105,6 +105,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("raw", false)
         set(v) = bool("raw", v)
 
+    /** 색감 목록 그림을 우표 대신 지금 카메라 화면으로 */
+    var liveThumbs: Boolean
+        get() = sp.getBoolean("live_thumbs", false)
+        set(v) = bool("live_thumbs", v)
+
     /** 색감을 입힐 때 원본도 따로 남기나 */
     var keepOriginal: Boolean
         get() = sp.getBoolean("keep_original", false)

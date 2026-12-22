@@ -18,25 +18,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-/** 한 번 읽은 우표. 44장을 다 들고 있어도 10MB 남짓이다. 못 읽은 것은 null 로 적어 다시 읽지 않는다 */
+/** 한 번 읽은 우표. 카메라와 장면 88장을 다 들고 있어도 20MB 남짓이다. 못 읽은 것은 null 로 적어 다시 읽지 않는다 */
 private class Loaded(val image: ImageBitmap?)
 
 private val stamps = ConcurrentHashMap<String, Loaded>()
 
 /**
- * 색감 하나를 카메라가 그려진 우표 한 장으로 보여 준다. 그림은 assets/stamps/(색감 id).webp
+ * 색감 하나를 우표 한 장으로 보여 준다. 카메라 우표는 assets/stamps/(색감 id).webp, [scene] 이면 장면 우표 assets/scenes/(색감 id).webp
  * (자르는 스크립트 tools/cut_stamps.py). 아직 그림이 없는 색감은 코드 그림([CameraGlyph])으로 대신한다.
  */
 @Composable
-fun Stamp(look: Look, modifier: Modifier = Modifier) {
+fun Stamp(look: Look, modifier: Modifier = Modifier, scene: Boolean = false) {
+    val path = (if (scene) "scenes/" else "stamps/") + look.id + ".webp"
     val assets = LocalContext.current.applicationContext.assets
-    val loaded = produceState(stamps[look.id], look.id) {
-        value = stamps[look.id] ?: withContext(Dispatchers.IO) {
+    val loaded = produceState(stamps[path], path) {
+        value = stamps[path] ?: withContext(Dispatchers.IO) {
             Loaded(
                 runCatching {
-                    assets.open("stamps/" + look.id + ".webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
+                    assets.open(path).use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
                 }.getOrNull(),
-            ).also { stamps[look.id] = it }
+            ).also { stamps[path] = it }
         }
     }.value
     Box(modifier, contentAlignment = Alignment.Center) {
