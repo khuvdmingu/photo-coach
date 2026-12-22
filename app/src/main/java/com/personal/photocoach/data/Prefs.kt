@@ -46,9 +46,9 @@ class Prefs(context: Context) {
         get() = Feedback.of(sp.getString("feedback", null))
         set(v) = str("feedback", v.id)
 
-    /** 카메라 단추 글자 (처음은 아이콘과 글자) */
+    /** 카메라 버튼 이름 표시 (처음은 화면 단계에 맞춤) */
     var labelStyle: LabelStyle
-        get() = LabelStyle.of(sp.getInt("label_style", 1))
+        get() = LabelStyle.of(sp.getInt("label_style", 3))
         set(v) = sp.edit().putInt("label_style", v.id).apply()
 
     /** 셔터 소리 크기 (처음은 작게) */

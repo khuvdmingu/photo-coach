@@ -67,7 +67,7 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                     VGap(24.dp)
                     HorizonLesson()
                     VGap(24.dp)
-                    Txt("실제로 찍을 때는 폰을 살짝 돌려요. 밝기나 배율은 안내에 있는 단추로 바꿀 수 있어요.", Type.Soft)
+                    Txt("실제로 찍을 때는 폰을 살짝 돌려요. 밝기나 배율은 안내에 있는 버튼으로 바꿀 수 있어요.", Type.Soft)
                 } else {
                     Txt("무엇을 자주 찍으세요?", Type.Display)
                     VGap(8.dp)

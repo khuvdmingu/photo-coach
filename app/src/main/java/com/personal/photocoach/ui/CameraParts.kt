@@ -246,7 +246,7 @@ fun FloatChoice(
 ) {
     val showText = icon == null || when (labels) {
         LabelStyle.ICON -> false
-        LabelStyle.BOTH -> true
+        LabelStyle.BOTH, LabelStyle.AUTO -> true
         LabelStyle.FEW -> on
     }
     val fill by animateColorAsState(if (on) Ink.Primary else Ink.Muted, label = "choice")

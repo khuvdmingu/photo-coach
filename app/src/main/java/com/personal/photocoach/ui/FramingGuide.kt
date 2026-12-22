@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.SubjectModel
 import com.personal.photocoach.coach.*
+import com.personal.photocoach.data.Term
 import com.personal.photocoach.device.zoomLabel
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -416,10 +417,19 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
     }
 }
 
-data class ShotInfo(val uri: Uri, val guide: LayoutGuide, val zoom: Float, val look: String)
+data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
 
 @Composable
-fun ColumnScope.ShotCard(shot: ShotInfo, copy: Map<String, List<String>>, close: () -> Unit, gallery: () -> Unit) {
+fun ColumnScope.ShotCard(
+    shot: ShotInfo,
+    copy: Map<String, List<String>>,
+    words: Map<String, String>,
+    term: Term?,
+    numbers: Boolean,
+    close: () -> Unit,
+    onTerm: (Term) -> Unit,
+    gallery: () -> Unit,
+) {
     val context = LocalContext.current
     var lines by remember { mutableStateOf(true) }
     val image by produceState<ImageBitmap?>(null, shot.uri) {
@@ -434,22 +444,57 @@ fun ColumnScope.ShotCard(shot: ShotInfo, copy: Map<String, List<String>>, close:
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("촬영 기록", Type.Title, Modifier.weight(1f))
+        Txt("돌아보기", Type.Title, Modifier.weight(1f))
         LinkButton("닫기", onClick = close)
     }
     image?.let { bitmap ->
-        Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 360.dp).aspectRatio(bitmap.width.toFloat() / bitmap.height)
+        Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 280.dp).aspectRatio(bitmap.width.toFloat() / bitmap.height)
             .clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
             Image(bitmap, "방금 찍은 사진", Modifier.fillMaxSize())
-            if (lines) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)
+            if (lines && shot.guide != null) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)
         }
     }
     VGap(12.dp)
-    Txt(copy.getValue(shot.guide.name)[0] + "   /   " + zoomLabel(shot.zoom) + "   /   " + shot.look, Type.Label)
-    Txt(Build.MODEL + "   /   " + copy.getValue(shot.guide.name)[1], Type.Soft)
+    val l = shot.lesson
+    if (l.good) {
+        Txt(words.getValue("good"), Type.Body)
+        VGap(12.dp)
+    }
+    if (l.head != null && l.tip != null) {
+        Txt(words.getValue(l.head), Type.Label, color = Ink.TextSoft)
+        VGap(4.dp)
+        Txt(l.tip, Type.Body)
+        if (l.why.isNotBlank()) {
+            VGap(4.dp)
+            Txt(l.why, Type.Soft)
+        }
+        if (term != null) LinkButton(term.name + " 알아보기") { onTerm(term) }
+        VGap(8.dp)
+    }
+    val light = listOfNotNull(l.light, "slow".takeIf { l.slow }).joinToString(" ") { words.getValue(it) }
+    if (light.isNotBlank()) {
+        Txt("찍을 때의 빛", Type.Label, color = Ink.TextSoft)
+        VGap(4.dp)
+        Txt(light, Type.Soft)
+        VGap(12.dp)
+    }
+    val guideNote = shot.guide?.let { copy.getValue(it.name) }
+    if (guideNote != null) {
+        Txt("구도: " + guideNote[0], Type.Label, color = Ink.TextSoft)
+        VGap(4.dp)
+        Txt(guideNote[1], Type.Soft)
+        VGap(12.dp)
+    }
+    // 숫자는 심화 단계에서만
+    val facts = listOfNotNull(
+        zoomLabel(shot.zoom), shot.look,
+        l.iso?.takeIf { numbers }?.let { "ISO $it" },
+        l.exposureNs?.takeIf { numbers }?.let { shutterText(it) },
+    )
+    Txt(facts.joinToString(", "), Type.Meta)
     VGap(8.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
+        if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
         Spacer(Modifier.weight(1f))
         PillButton("갤러리에서 보기", height = 44.dp, onClick = gallery)
     }
