@@ -476,7 +476,7 @@ fun ColumnScope.ShotCard(
             VGap(4.dp)
             Txt(l.why, Type.Soft)
         }
-        if (term != null) LinkButton(term.name + " 알아보기") { onTerm(term) }
+        if (term != null) Row(Modifier.offset(x = (-12).dp)) { LinkButton(term.name + " 알아보기", color = Ink.Primary) { onTerm(term) } }
         VGap(8.dp)
     }
     val light = listOfNotNull(l.light, "slow".takeIf { l.slow }).joinToString(" ") { words.getValue(it) }
