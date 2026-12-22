@@ -122,22 +122,55 @@ def launch():
     time.sleep(5)
 
 
+def grab():
+    import io
+    from PIL import Image
+    return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", raw=True))).convert("RGB")
+
+
 def look_back(name):
-    """한 장 찍고, 알림이 사라지기 전에 돌아보기를 누른다"""
-    tap("사진 찍기", wait=0.5)
+    """한 장 찍고 돌아보기를 누른다. 알림은 5초쯤만 떠 있어서 버튼 찾기(느림) 대신 화면 색으로 알림을 알아본다"""
+    at = find("사진 찍기", exact=True)
+    if not at:
+        log("못 찾음: 사진 찍기")
+        return
+    adb("shell", "input", "tap", str(at[0]), str(at[1]))
     end = time.time() + 60
     while time.time() < end:
-        at = find("돌아보기", exact=True)
-        if at:
-            adb("shell", "input", "tap", str(at[0]), str(at[1]))
-            time.sleep(2.5)
-            if find("갤러리에서 보기"):
-                shot(name)
-                tap("닫기", exact=True)
-                return
-        time.sleep(0.3)
+        im = grab()
+        w, h = im.size
+        # 저장 알림은 한 줄이라 안내 카드보다 낮다: 아래쪽은 카드 색, 위쪽은 카메라 화면
+        card = lambda y: max(abs(c - k) for c, k in zip(im.getpixel((int(w * 0.5), int(h * y))), (0x1C, 0x19, 0x16))) < 10
+        # 오른쪽 끝에 버튼 글자가 있을 때만 (저장 중 알림에는 없다)
+        label = any(min(im.getpixel((x, int(h * 0.718)))) > 150 for x in range(int(w * 0.8), int(w * 0.92), 2))
+        if card(0.718) and not card(0.665) and label:
+            adb("shell", "input", "tap", str(int(w * 0.86)), str(int(h * 0.718)))
+            time.sleep(3)
+            shot(name)
+            back()
+            return
     log("못 찾음: 돌아보기")
     shot(name + "_missed")
+
+
+def hold(side):
+    """폰을 세로로, 또는 가로로 든 것처럼 중력을 바꾼다"""
+    v = {"up": "0:9.8:0", "left": "9.8:0:0", "right": "-9.8:0:0"}[side]
+    adb("emu", "sensor", "set", "acceleration", v)
+    time.sleep(4)
+
+
+def movie():
+    """이어 붙인 영상을 꺼내 길이, 소리, 장면을 본다"""
+    names = [n for n in adb("shell", "ls", "/sdcard/Movies/PhotoCoach").split() if n.endswith(".mp4")]
+    if not names:
+        log("!! 갤러리에 영상이 없음")
+        return
+    adb("pull", "/sdcard/Movies/PhotoCoach/" + names[-1], "/tmp/v.mp4", timeout=120)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
+    log("영상: " + r.stdout.strip().replace("\n", " / "))
+    for s in (1, 3, 5):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%ds.jpg" % s)])
 
 
 def main():
@@ -160,9 +193,11 @@ def main():
 
     # 색감
     tap("색감 고르기", wait=4)
+    until("시대", seconds=20)
     shot("looks_picks")
-    tap("시대", exact=True, wait=2)
+    tap("시대", exact=True, wait=2, tries=5)
     shot("looks_era")
+    until("은판 사진", seconds=20)
     if tap("은판 사진", wait=2):
         shot("look_chosen")
     tap("닫기", exact=True)
@@ -208,8 +243,19 @@ def main():
             shot("vlog_exporting")
             until("영상 보기", "만들지 못했어요", seconds=240)
             shot("vlog_done")
+            movie()
         tap("사진으로", wait=5)
         shot("camera_back")
+
+    # 가로로 들기
+    for side in ("left", "right"):
+        hold(side)
+        shot("land_" + side)
+    tap("색감 고르기", wait=4)
+    shot("land_looks")
+    back()
+    hold("up")
+    shot("portrait_again")
 
     # 심화, 간단 단계
     tap("화면 단계", wait=3)
@@ -226,6 +272,9 @@ def main():
         back()
         time.sleep(4)
         shot("film_body")
+        hold("left")
+        shot("film_land")
+        hold("up")
         tap("색감 고르기", wait=4)
         shot("film_looks")
 
