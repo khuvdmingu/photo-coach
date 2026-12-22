@@ -36,6 +36,8 @@ jobs:
 
       - name: 가상 폰 준비
         run: |
+          exec > "$RUNNER_TEMP/prep.log" 2>&1
+          set -x
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -59,7 +61,9 @@ jobs:
       - name: 화면을 브랜치에 남기기
         if: always()
         run: |
-          [ -d shots ] || { mkdir shots; tail -50 "$RUNNER_TEMP/emu.log" > shots/emulator.txt || true; }
+          [ -d shots ] || { mkdir shots; true; }
+          tail -40 "$RUNNER_TEMP/prep.log" > shots/prep.txt || true
+          tail -40 "$RUNNER_TEMP/emu.log" > shots/emulator.txt || true
           git config user.name "screens"
           git config user.email "screens@users.noreply.github.com"
           git add -f shots
