@@ -1,0 +1,78 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+찍음: look_back
+누름: 색감 고르기
+찍음: looks_picks
+누름: 시대
+찍음: looks_era
+누름: 세피아 인화
+찍음: look_chosen
+누름: 닫기
+찍음: camera_with_look
+못 찾음: 사진 찍기
+못 찾음: 색감 고르기
+누름: 추천
+못 찾음: 이 사진처럼 찍기
+누름: 닫기
+누름: 용어 모음
+찍음: glossary
+누름: 설정
+찍음: settings_1
+찍음: settings_2
+찍음: settings_3
+찍음: settings_4
+찍음: settings_5
+못 찾음: 2초 영상
+찍음: land_left
+찍음: land_right
+못 찾음: 색감 고르기
+찍음: land_looks
+찍음: portrait_again
+못 찾음: 화면 단계
+찍음: camera_advanced
+못 찾음: 화면 단계
+찍음: camera_simple
+못 찾음: 설정
+---- 꺼진 기록 ----
+--------- beginning of crash
+12-22 10:20:01.244   373   420 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 420 (binder:373_3), pid 373 (binder:373_2)
+12-22 10:20:03.416  5205  5205 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-22 10:20:03.416  5205  5205 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys'
+12-22 10:20:03.416  5205  5205 F DEBUG   : Revision: '0'
+12-22 10:20:03.416  5205  5205 F DEBUG   : ABI: 'x86_64'
+12-22 10:20:03.416  5205  5205 F DEBUG   : Timestamp: 2026-12-22 10:20:02.047068010+0000
+12-22 10:20:03.416  5205  5205 F DEBUG   : Process uptime: 0s
+12-22 10:20:03.416  5205  5205 F DEBUG   : Cmdline: /vendor/bin/hw/android.hardware.camera.provider.ranchu
+12-22 10:20:03.416  5205  5205 F DEBUG   : pid: 373, tid: 420, name: binder:373_3  >>> /vendor/bin/hw/android.hardware.camera.provider.ranchu <<<
+12-22 10:20:03.416  5205  5205 F DEBUG   : uid: 1000
+12-22 10:20:03.416  5205  5205 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-22 10:20:03.416  5205  5205 F DEBUG   : Abort message: 'CameraDeviceSession:waitFlushingDone:354: 8 buffers are still in flight after 1000ms of waiting, some buffers might have leaked'
+12-22 10:20:03.416  5205  5205 F DEBUG   :     rax 0000000000000000  rbx 0000766e0dec0e58  rcx 00007670a392bb90  rdx 0000000000000006
+12-22 10:20:03.416  5205  5205 F DEBUG   :     r8  0000766e0dec1f00  r9  0000766e0dec1f00  r10 0000766e0dec0e60  r11 0000000000000207
+12-22 10:20:03.416  5205  5205 F DEBUG   :     r12 0000008a816cef50  r13 000076701e0d7920  r14 0000000000000175  r15 00000000000001a4
+12-22 10:20:03.416  5205  5205 F DEBUG   :     rdi 0000000000000175  rsi 00000000000001a4
+12-22 10:20:03.416  5205  5205 F DEBUG   :     rbp 0000000000000252  rsp 0000766e0dec0e50  rip 00007670a392bb90
+12-22 10:20:03.416  5205  5205 F DEBUG   : 13 total frames
+12-22 10:20:03.416  5205  5205 F DEBUG   : backtrace:
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #00 pc 000000000005cb90  /apex/com.android.runtime/lib64/bionic/libc.so (abort+192) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #01 pc 000000000000beea  /system/lib64/liblog.so (__android_log_default_aborter+10) (BuildId: 6cb9f6fa9266e709849c2e2e18f75f37)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #02 pc 000000000000c065  /system/lib64/liblog.so (__android_log_assert+325) (BuildId: 6cb9f6fa9266e709849c2e2e18f75f37)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #03 pc 000000000002284e  /vendor/bin/hw/android.hardware.camera.provider.ranchu (android::hardware::camera::provider::implementation::CameraDeviceSession::waitFlushingDone(std::__1::chrono::time_point<std::__1::chrono::steady_clock, std::__1::chrono::duration<long long, std::__1::ratio<1l, 1000000000l>>>)+446) (BuildId: b6da93acf74be189dd11bda7294f4f0f)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #04 pc 0000000000020641  /vendor/bin/hw/android.hardware.camera.provider.ranchu (android::hardware::camera::provider::implementation::CameraDeviceSession::flush()+33) (BuildId: b6da93acf74be189dd11bda7294f4f0f)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #05 pc 000000000003f906  /vendor/bin/hw/android.hardware.camera.provider.ranchu (aidl::android::hardware::camera::device::_aidl_android_hardware_camera_device_ICameraDeviceSession_onTransact(AIBinder*, unsigned int, AParcel const*, AParcel*)+806) (BuildId: b6da93acf74be189dd11bda7294f4f0f)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #06 pc 0000000000014e90  /system/lib64/libbinder_ndk.so (ABBinder::onTransact(unsigned int, android::Parcel const&, android::Parcel*, unsigned int)+144) (BuildId: 005d625a22527f0eebb2c4bfca6d5b6f)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #07 pc 0000000000059486  /system/lib64/libbinder.so (android::IPCThreadState::executeCommand(int)+1526) (BuildId: 9787e923a8c93596d3c1f09a7fc9023a)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #08 pc 0000000000058131  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+929) (BuildId: 9787e923a8c93596d3c1f09a7fc9023a)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #09 pc 0000000000070437  /system/lib64/libbinder.so (android::PoolThread::threadLoop()+23) (BuildId: 9787e923a8c93596d3c1f09a7fc9023a)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #10 pc 0000000000016936  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+166) (BuildId: f128755c26519c61f5cd218576eff285)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #11 pc 000000000006d62a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+12-22 10:20:03.416  5205  5205 F DEBUG   :       #12 pc 0000000000060348  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+56) (BuildId: eb58b4d427279994f00c0e1818477e4f)
+
+---- 앱 오류 줄 ----
+12-22 10:13:41.738  4039  4237 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
