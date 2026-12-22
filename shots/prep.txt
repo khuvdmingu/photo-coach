@@ -1,11 +1,11 @@
-+ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'
 + sudo tee /etc/udev/rules.d/99-kvm4all.rules
++ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'
 KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"
 + sudo udevadm control --reload-rules
 + sudo udevadm trigger --name-match=kvm
 + mkdir -p /home/runner/avd
-++ sort -V
 ++ tail -1
+++ sort -V
 ++ ls -d /usr/local/lib/android/sdk/cmdline-tools/latest/bin
 + SDKM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin
 + /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
