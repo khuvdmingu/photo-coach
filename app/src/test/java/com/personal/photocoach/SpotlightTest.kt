@@ -29,7 +29,7 @@ class SpotlightTest {
         val g = Spotlight.of(Subject(46, 0.8f, Area(0.2f, 0.4f, 0.4f, 0.6f)))
         assertEquals(0.3f, g.x, 0.001f)
         assertEquals(0.5f, g.y, 0.001f)
-        assertTrue(g.rx >= 0.1f && g.ry >= 0.1f)
+        assertTrue(g.rx >= 0.2f && g.ry >= 0.2f)
     }
 
     @Test

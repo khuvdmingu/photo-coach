@@ -8,7 +8,7 @@ data class Glow(val x: Float, val y: Float, val rx: Float, val ry: Float)
  * 윤곽을 따는 모델이 아니라 네모로 찾은 자리를 둥글게 쓰므로 바로 옆 사람도 조금 밝아질 수 있다.
  */
 object Spotlight {
-    private const val MIN = 0.1f
+    private const val MIN = 0.2f
     private const val MAX = 0.5f
 
     fun of(s: Subject): Glow {
@@ -17,7 +17,7 @@ object Spotlight {
         val standing = s.kind == Subject.PERSON && b.height > b.width * 1.2f
         val cy = if (standing) b.top + b.height * 0.24f else (b.top + b.bottom) / 2
         val ry = if (standing) b.height * 0.32f else b.height * 0.55f
-        return Glow((b.left + b.right) / 2, cy, (b.width * 0.65f).coerceIn(MIN, MAX), ry.coerceIn(MIN, MAX))
+        return Glow((b.left + b.right) / 2, cy, (b.width * 0.8f).coerceIn(MIN, MAX), ry.coerceIn(MIN, MAX))
     }
 
     /** 손으로 고른 자리. 그 자리에 찾은 것이 있으면 그것, 없으면 누른 곳 둘레 */

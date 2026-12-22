@@ -19,7 +19,7 @@ uniform float power;
 half4 main(float2 xy) {
     float3 c = clamp(float3(content.eval(xy).rgb), 0.0, 1.0);
     float2 q = xy / size;
-    float m = 1.0 - smoothstep(0.6, 2.4, length((q - glow.xy) / glow.zw));
+    float m = 1.0 - smoothstep(0.2, 3.4, length((q - glow.xy) / glow.zw));
     float inside = m * power;
     float outside = (1.0 - m) * power;
 
@@ -29,10 +29,12 @@ half4 main(float2 xy) {
 
     float foot = min(glow.y + glow.w, 0.85);
     float low = smoothstep(foot, foot + 0.45, q.y);
-    c *= (1.0 - 0.42 * outside) * (1.0 - 0.25 * low * outside);
+    c *= (1.0 - 0.38 * outside) * (1.0 - 0.25 * low * outside);
     c *= mix(float3(1.0), float3(0.94, 1.0, 1.07), outside);
 
-    c += c * (1.0 - c) * 0.6 * inside;
+    // 이미 밝은 하늘이나 벽은 더 밝히지 않는다. 밝히면 사람 둘레에 둥근 자국이 보인다
+    float bright = smoothstep(0.55, 0.95, dot(c, float3(0.299, 0.587, 0.114)));
+    c += c * (1.0 - c) * 0.75 * (1.0 - bright) * inside;
     c *= mix(float3(1.0), float3(1.04, 1.01, 0.95), inside);
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }
