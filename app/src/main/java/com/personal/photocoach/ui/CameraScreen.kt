@@ -714,6 +714,11 @@ fun CameraScreen(
         content.term(id)?.let { openTerm = it }
     }
 
+    /** 찍는 중에 화면을 떠나면 카메라가 꺼져 사진이나 색이 빠질 수 있다. 저장이 끝난 뒤에만 옮긴다 */
+    fun leave(go: () -> Unit) {
+        if (busy) notifyUser("사진을 저장하고 있어요. 잠깐만요") else go()
+    }
+
     // ---- 이 사진처럼 찍기: 고른 사진의 촬영 값을 읽어 배율, 밝기, 모드로 옮긴다 ----
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -785,7 +790,7 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBtn(Ic.Settings, rot, "설정", onClick = onOpenSettings)
+            IconBtn(Ic.Settings, rot, "설정") { leave(onOpenSettings) }
             IconBtn(null, rot, "화면 단계 " + uiLevel.label + ". 누르면 " + uiLevel.next().label, text = uiLevel.label) { setLevel(uiLevel.next()) }
             IconBtn(
                 when (flash) {
@@ -816,7 +821,7 @@ fun CameraScreen(
                 notice = null
                 framing.toggle()
             }
-            if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString(), onClick = onOpenGlossary)
+            if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { leave(onOpenGlossary) }
         }
     }
 
