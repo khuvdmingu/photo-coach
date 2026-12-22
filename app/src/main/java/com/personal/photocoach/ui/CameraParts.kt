@@ -427,7 +427,7 @@ fun TipCard(
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Warn))
             Spacer(Modifier.size(10.dp))
-            Txt(tip.text, Type.Body.copy(fontSize = 15.sp, lineHeight = 21.sp), modifier = Modifier.weight(1f), maxLines = 2)
+            Txt(tip.text, Type.Body.copy(fontSize = 15.sp, lineHeight = 21.sp), modifier = Modifier.weight(1f), maxLines = 3)
             if (term != null) {
                 Spacer(Modifier.size(8.dp))
                 InfoDot { onTerm(term) }
@@ -493,7 +493,7 @@ fun GoodBadge(
             Txt("좋아요, 찍으세요", Type.Label, color = Ink.Good, maxLines = 1)
             if (idle != null) {
                 Spacer(Modifier.size(12.dp))
-                Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f, fill = false), maxLines = 2)
+                Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f, fill = false), maxLines = 3)
                 idle.term?.let { id ->
                     Spacer(Modifier.size(8.dp))
                     InfoDot { onTerm(id) }

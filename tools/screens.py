@@ -108,7 +108,7 @@ def until(*labels, seconds=60):
 
 
 def swipe_up():
-    adb("shell", "input", "swipe", "700", "2200", "700", "900", "500")
+    adb("shell", "input", "swipe", "360", "1100", "360", "450", "500")
     time.sleep(1)
 
 
@@ -123,25 +123,41 @@ def launch():
 
 
 def look_back(name):
-    """한 장 찍고, 알림이 사라지기 전에 돌아보기를 누른다"""
-    tap("사진 찍기", wait=0.5)
-    end = time.time() + 60
-    while time.time() < end:
-        at = find("돌아보기", exact=True)
-        if at:
-            adb("shell", "input", "tap", str(at[0]), str(at[1]))
-            time.sleep(2.5)
-            if find("갤러리에서 보기"):
-                shot(name)
-                tap("닫기", exact=True)
-                return
-        time.sleep(0.3)
-    log("못 찾음: 돌아보기")
-    shot(name + "_missed")
+    """한 장 찍고 돌아보기를 누른다 (개발용 판은 알림이 오래 떠 있다)"""
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12):
+        shot(name)
+        tap("닫기", exact=True)
+    else:
+        shot(name + "_missed")
+
+
+def hold(side):
+    """폰을 세로로, 또는 가로로 든 것처럼 중력을 바꾼다"""
+    v = {"up": "0:9.8:0", "left": "9.8:0:0", "right": "-9.8:0:0"}[side]
+    adb("emu", "sensor", "set", "acceleration", v)
+    time.sleep(4)
+
+
+def movie(name):
+    """이어 붙인 영상을 꺼내 길이, 소리, 장면을 본다"""
+    names = [n for n in adb("shell", "ls", "/sdcard/Movies/PhotoCoach").split() if n.endswith(".mp4")]
+    if not names:
+        log("!! 갤러리에 영상이 없음")
+        return
+    adb("pull", "/sdcard/Movies/PhotoCoach/" + names[-1], "/tmp/v.mp4", timeout=120)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
+    log("영상: " + r.stdout.strip().replace("\n", " / "))
+    for s in (1, 3, 5):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
 
 def main():
     log(adb("install", "-r", apk, timeout=240).strip())
+    # 그래픽 칩이 없는 가상 폰이라 화면을 작게 줄여야 색감 셰이더를 버틴다
+    adb("shell", "wm", "size", "720x1560")
+    adb("shell", "wm", "density", "280")
+    time.sleep(3)
     for p in ("CAMERA", "RECORD_AUDIO"):
         adb("shell", "pm", "grant", APP, "android.permission." + p)
     adb("logcat", "-c")
@@ -157,17 +173,6 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     look_back("look_back")
-
-    # 색감
-    tap("색감 고르기", wait=4)
-    shot("looks_picks")
-    tap("시대", exact=True, wait=2)
-    shot("looks_era")
-    if tap("은판 사진", wait=2):
-        shot("look_chosen")
-    tap("닫기", exact=True)
-    shot("camera_with_look")
-    look_back("look_back_color")
 
     # 이 사진처럼 찍기
     tap("색감 고르기", wait=3)
@@ -208,8 +213,19 @@ def main():
             shot("vlog_exporting")
             until("영상 보기", "만들지 못했어요", seconds=240)
             shot("vlog_done")
+            movie("plain")
         tap("사진으로", wait=5)
         shot("camera_back")
+
+    # 가로로 들기
+    for side in ("left", "right"):
+        hold(side)
+        shot("land_" + side)
+    tap("색감 고르기", wait=4)
+    shot("land_looks")
+    back()
+    hold("up")
+    shot("portrait_again")
 
     # 심화, 간단 단계
     tap("화면 단계", wait=3)
@@ -226,8 +242,41 @@ def main():
         back()
         time.sleep(4)
         shot("film_body")
+        hold("left")
+        shot("film_land")
+        hold("up")
         tap("색감 고르기", wait=4)
         shot("film_looks")
+        shot("film_era")
+        back()
+
+    # 색감. 알갱이가 움직이는 색감은 화면이 멈추지 않아 버튼을 못 찾으므로 알갱이 없는 것으로 본다
+    if tap("설정", exact=True, wait=3):
+        for _ in range(6):
+            if tap("열린 화면", exact=True, wait=1, tries=1):
+                break
+            swipe_up()
+        back()
+        time.sleep(4)
+    tap("화면 단계", wait=3)
+    tap("색감 고르기", wait=4)
+    until("시대", seconds=20)
+    time.sleep(6)
+    shot("looks_picks")
+    if tap("안개 낀 산", wait=4):
+        shot("look_chosen")
+    tap("닫기", exact=True, wait=3)
+    shot("camera_with_look")
+    look_back("look_back_color")
+    hold("left")
+    shot("land_with_look")
+    hold("up")
+    if tap("2초 영상", wait=6):
+        shot("vlog_color")
+        if tap("잇기", exact=True, wait=3):
+            until("영상 보기", "만들지 못했어요", seconds=240)
+            shot("vlog_color_done")
+            movie("color")
 
 
 try:
