@@ -18,6 +18,8 @@ jobs:
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +43,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME"
           SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)"
           yes | "$SDKM/sdkmanager" --licenses > /dev/null || true
           "$SDKM/sdkmanager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
@@ -49,7 +52,7 @@ jobs:
             echo "hw.camera.back=virtualscene"
             echo "hw.ramSize=4096"
             echo "hw.keyboard=yes"
-          } >> "$HOME/.android/avd/phone.avd/config.ini"
+          } >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
 
       - name: 눌러 보며 찍기
         run: |
