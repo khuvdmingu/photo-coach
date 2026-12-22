@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -73,7 +74,8 @@ fun ColumnScope.RecipeCard(
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (r.changes.isNotEmpty()) PillButton("느낌 맞추기", tone = Tone.PRIMARY, height = 48.dp, onClick = onFeel)
-        LinkButton("다른 사진 고르기", onClick = onOther)
+        // 버튼 하나만 있을 때는 글자가 왼쪽 줄에 맞게 안쪽 여백만큼 당긴다
+        Row(if (r.changes.isEmpty()) Modifier.offset(x = (-12).dp) else Modifier) { LinkButton("다른 사진 고르기", onClick = onOther) }
     }
     if (numbers && r.exact != null) {
         VGap(12.dp)
