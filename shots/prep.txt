@@ -3,15 +3,18 @@
 KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"
 + sudo udevadm control --reload-rules
 + sudo udevadm trigger --name-match=kvm
++ mkdir -p /home/runner/avd
 ++ sort -V
 ++ tail -1
 ++ ls -d /usr/local/lib/android/sdk/cmdline-tools/latest/bin
 + SDKM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin
-+ yes
 + /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
++ yes
 yes: standard output: Broken pipe
 + /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager platform-tools emulator 'system-images;android-35;google_apis;x86_64'
 + echo no
 + /usr/local/lib/android/sdk/cmdline-tools/latest/bin/avdmanager create avd -n phone -k 'system-images;android-35;google_apis;x86_64' -d pixel_7_pro --force
 Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
-/home/runner/work/_temp/50a95d13-bf99-4d10-9bb3-91f2964a93ec.sh: line 14: /home/runner/.android/avd/phone.avd/config.ini: No such file or directory
++ echo hw.camera.back=virtualscene
++ echo hw.ramSize=4096
++ echo hw.keyboard=yes
