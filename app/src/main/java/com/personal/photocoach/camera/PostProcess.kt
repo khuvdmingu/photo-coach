@@ -12,6 +12,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.ui.Ink
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -59,6 +60,54 @@ object PostProcess {
         context: Context, uri: Uri, params: LookParams, cinema: Float?, keepOriginal: Boolean,
         label: String, name: String, screenTurn: Int, stamp: Boolean = false,
     ): Uri? {
+        val (opened, tags) = open(context, uri) ?: return null
+        var bmp = opened
+
+        // 1) 영화 비율 (가로 사진만)
+        if (cinema != null && bmp.width > bmp.height) {
+            val targetH = (bmp.width / cinema).toInt()
+            if (targetH in 1 until bmp.height) {
+                val top = (bmp.height - targetH) / 2
+                val c = Bitmap.createBitmap(bmp, 0, top, bmp.width, targetH)
+                if (c !== bmp) bmp.recycle()
+                bmp = c
+            }
+        }
+
+        // 2) 색 입히기 (GPU)
+        var out = if (params.isIdentity) {
+            bmp
+        } else {
+            val screen = turned(bmp, screenTurn.toFloat())
+            val colored = LookShader.render(screen, params)
+            screen.recycle()
+            turned(colored, (360 - screenTurn) % 360f)
+        }
+
+        // 3) 날짜 도장. 색과 질감 위에 찍는다
+        if (stamp) out = stamped(out, stampText(tags[ExifInterface.TAG_DATETIME_ORIGINAL] ?: tags[ExifInterface.TAG_DATETIME]))
+
+        val saved = save(
+            context, out, tags,
+            name = if (label.isNotEmpty()) name + "_" + label else if (params.isIdentity) name + "_date" else name + "_color",
+            label = label,
+        )
+        if (saved != null && !keepOriginal) runCatching { context.contentResolver.delete(uri, null, null) }
+        return saved
+    }
+
+    /** 주인공 살리기. 원본은 그대로 두고 새 사진으로 저장한다 */
+    fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float): Uri? {
+        val (bmp, tags) = open(context, uri) ?: return null
+        val name = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }?.substringBeforeLast('.') ?: "PhotoCoach"
+        val out = SpotShader.render(bmp, glow, power)
+        bmp.recycle()
+        return save(context, out, tags, name + "_focus", "focus")
+    }
+
+    /** 바로 세운 사진과 새 사진에 옮겨 적을 EXIF */
+    private fun open(context: Context, uri: Uri): Pair<Bitmap, Map<String, String>>? {
         val cr = context.contentResolver
 
         // 1) 원래 EXIF 읽기
@@ -79,7 +128,7 @@ object PostProcess {
             inPreferredConfig = Bitmap.Config.ARGB_8888
             inSampleSize = sample
         }
-        var bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
 
         // 3) 방향 바로 세우기
         val deg = when (orientation) {
@@ -88,37 +137,16 @@ object PostProcess {
             ExifInterface.ORIENTATION_ROTATE_270 -> 270f
             else -> 0f
         }
-        bmp = turned(bmp, deg)
+        return turned(bmp, deg) to tags
+    }
 
-        // 4) 영화 비율 (가로 사진만)
-        if (cinema != null && bmp.width > bmp.height) {
-            val targetH = (bmp.width / cinema).toInt()
-            if (targetH in 1 until bmp.height) {
-                val top = (bmp.height - targetH) / 2
-                val c = Bitmap.createBitmap(bmp, 0, top, bmp.width, targetH)
-                if (c !== bmp) bmp.recycle()
-                bmp = c
-            }
-        }
-
-        // 5) 색 입히기 (GPU)
-        var out = if (params.isIdentity) {
-            bmp
-        } else {
-            val screen = turned(bmp, screenTurn.toFloat())
-            val colored = LookShader.render(screen, params)
-            screen.recycle()
-            turned(colored, (360 - screenTurn) % 360f)
-        }
-
-        // 6) 날짜 도장. 색과 질감 위에 찍는다
-        if (stamp) out = stamped(out, stampText(tags[ExifInterface.TAG_DATETIME_ORIGINAL] ?: tags[ExifInterface.TAG_DATETIME]))
-
-        // 완성본을 공개할 때까지 원본은 그대로 둔다. 실패 시 미완성 항목만 정리한다.
+    /** 완성본을 공개할 때까지 미완성으로 둔다. 실패하면 그 항목만 지운다. [out] 은 쓰고 비운다 */
+    private fun save(context: Context, out: Bitmap, tags: Map<String, String>, name: String, label: String): Uri? {
+        val cr = context.contentResolver
         var pending: Uri? = null
         try {
             val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, (if (label.isNotEmpty()) name + "_" + label else if (params.isIdentity) name + "_date" else name + "_color") + ".jpg")
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name + ".jpg")
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -137,7 +165,6 @@ object PostProcess {
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             if (cr.update(target, publish, null, null) != 1) return null
             pending = null
-            if (!keepOriginal) runCatching { cr.delete(uri, null, null) }
             return target
         } finally {
             out.recycle()

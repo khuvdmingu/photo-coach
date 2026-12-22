@@ -77,6 +77,7 @@ fun SettingsScreen(
     var ultraHdr by remember { mutableStateOf(prefs.ultraHdr) }
     var raw by remember { mutableStateOf(prefs.raw) }
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
+    var liveThumbs by remember { mutableStateOf(prefs.liveThumbs) }
     var stamp by remember { mutableStateOf(prefs.stamp) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
     var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
@@ -225,6 +226,10 @@ fun SettingsScreen(
                 ToggleRow(Ic.PhotoLibrary, "고친 사진과 원본을 둘 다 저장", "색감이나 날짜를 넣은 사진과 원래 사진을 같이 남겨요.", keepOriginal) {
                     keepOriginal = it
                     prefs.keepOriginal = it
+                }
+                ToggleRow(Ic.Palette, "색감 목록을 내 화면으로 보기", "우표 그림 대신 지금 카메라에 보이는 장면에 색감을 입혀 보여 줘요.", liveThumbs) {
+                    liveThumbs = it
+                    prefs.liveThumbs = it
                 }
             }
 

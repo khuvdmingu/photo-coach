@@ -1,6 +1,8 @@
 """우표 시트(4x3, 검은 바탕)를 잘라 assets/stamps/(색감 id).webp 로 만든다.
 
-  python tools/cut_stamps.py <시트가 있는 폴더> [확인용 그림.png]
+  python tools/cut_stamps.py <시트가 있는 폴더> [확인용 그림.png] [stamps 또는 scenes]
+
+카메라 우표는 stamps, 색감 목록의 장면 우표는 scenes(원본 work/photo-coach-assets/looks-2026-12-22, 코덱스).
 
 시트는 sheet1.png ~ sheet4.png. 원본은 work/photo-coach-assets/stamps-2026-12-22 (저장소 밖).
 """
@@ -13,7 +15,7 @@ y1998 y2005 y2011 y2026 y2026m s_superia s_pro400h s_eterna s_cchrome s_acros s_
 s_m9 s_monochrom s_lauthentic s_lvivid s_gr f_wes f_wkw f_iwai f_matrix f_amelie f_schindler f_br2049
 f_fincher f_lalaland f_madmax f_godard f_technicolor f_kubrick f_bong f_parkcw""".split()
 W, H, OVER = 264, 208, 4
-out = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "assets", "stamps")
+out = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "assets", sys.argv[3] if len(sys.argv) > 3 else "stamps")
 
 
 def runs(line, need, least):
