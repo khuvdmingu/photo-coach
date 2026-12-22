@@ -576,10 +576,11 @@ fun ModeBar(
     onMode: (CaptureMode) -> Unit,
 ) {
     ChoiceTrack(modifier) {
+        // 뒤에 두면 밀어야 보인다. iOS 카메라처럼 영상을 사진 앞에 둔다
+        FloatChoice("2초 영상", false, Modifier.rotateLayout(quarter), icon = Ic.Movie, labels = labels, onClick = onVlog)
         for (m in modes) {
             FloatChoice(m.label, m == mode, Modifier.rotateLayout(quarter), icon = modeIcon(m), labels = labels) { onMode(m) }
         }
-        FloatChoice("2초 영상", false, Modifier.rotateLayout(quarter), icon = Ic.Movie, labels = labels, onClick = onVlog)
     }
 }
 

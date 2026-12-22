@@ -95,7 +95,7 @@ fun Txt(
     BasicText(
         text = text,
         modifier = modifier,
-        style = if (color == Color.Unspecified) style else style.copy(color = color),
+        style = (if (color == Color.Unspecified) style else style.copy(color = color)).merge(KoreanWrap),
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
     )
