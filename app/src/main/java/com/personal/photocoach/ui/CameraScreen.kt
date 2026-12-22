@@ -160,6 +160,7 @@ fun CameraScreen(
     onLearn: (String) -> Unit,
     onOpenGlossary: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVlog: () -> Unit,
 ) {
     val context = LocalContext.current
     var granted by remember {
@@ -892,7 +893,7 @@ fun CameraScreen(
     val strips: @Composable () -> Unit = {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
-            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, bottomLabels, quarter, onMode = ::setMode)
+            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, bottomLabels, quarter, onVlog = { leave(onOpenVlog) }, onMode = ::setMode)
         }
     }
 
