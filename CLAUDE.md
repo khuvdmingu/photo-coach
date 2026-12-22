@@ -9,7 +9,7 @@
 - 기준 기기는 갤럭시 S25 Ultra (`device/DeviceProfile.kt`).
 - 빌드는 GitHub Actions 로만 한다. 이 PC 에 JDK, Android SDK 를 깔지 않는다. 컴파일 확인도 푸시해서 Actions 기록으로 한다.
 - 1단계는 INTERNET 권한이 없다. 넣어야 하면(4단계 AI 리뷰) 쓰는 사람에게 먼저 묻는다.
-- 디자인은 Duo 토큰(`ui/Tokens.kt`)에서만 색을 정한다. 간격 4dp 단위, 해요체, 왼쪽 정렬, 가운뎃점(·) 없이. 아이콘은 `ui/Icons.kt`(Material Symbols)에서, 뜻이 헷갈리면 글자를 같이. 카메라 화면 위 단추와 안내 카드는 불투명하게, 그림자와 어두운 그라데이션 없이(12-22 사용자 결정). 유리(`ui/Glass.kt`)는 시트와 '섞은 화면'에만.
+- 디자인은 Duo 토큰(`ui/Tokens.kt`)에서만 색을 정한다. 간격 4dp 단위, 해요체, 왼쪽 정렬, 가운뎃점(·) 없이. 아이콘은 `ui/Icons.kt`(Material Symbols)에서, 뜻이 헷갈리면 글자를 같이. 카메라 화면 위 단추와 안내 카드는 불투명하게, 그림자와 어두운 그라데이션 없이(12-22 사용자 결정). 유리(`ui/Glass.kt`)는 시트에만. 화면에 보이는 말은 '단추'가 아니라 '버튼'(12-22 사용자 지적).
 - 안내 문장과 용어, 색감은 코드가 아니라 `app/src/main/assets/coach/tips.json`, `terms.json`, `looks.json`(만드는 스크립트 `tools/make_looks.py`), 장소 제안은 `nudges.json`과 `places.json`(`tools/make_places.py`) 에서 고친다. 코드는 '언제'(`coach/Coach.kt` 의 Signals)만 정한다.
 - 큰 기능은 `feat/<이름>` 브랜치에서 컴파일을 통과시킨 뒤 main 에 합친다.
 - 서명 키와 시크릿 값을 출력하지 않는다.

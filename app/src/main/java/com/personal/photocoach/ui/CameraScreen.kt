@@ -61,7 +61,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -97,6 +96,7 @@ import com.personal.photocoach.coach.roomToZoom
 import com.personal.photocoach.coach.Coach
 import com.personal.photocoach.coach.Inputs
 import com.personal.photocoach.coach.Signals
+import com.personal.photocoach.coach.lookBack
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.LabelStyle
@@ -136,7 +136,6 @@ private class Pinch {
  * 카메라 화면 (활동은 세로 고정).
  * 화면 모양 셋 (설정에서 고른다):
  *  열린 화면: 미리보기를 끝까지 펼치고 단추는 상자 없이 띄운다. 위아래만 살짝 어둡게.
- *  섞은 화면: 미리보기는 끝까지, 위아래 단추 자리만 유리처럼 흐리게. 단추는 상자 없이.
  *  틀 있는 화면: 미리보기를 둥근 틀에 넣고 단추는 틀 밖 알약 상자에.
  * 상자(유리 카드)는 안내 카드, 알림, 시트처럼 글을 읽는 것에만 쓴다.
  *
@@ -203,7 +202,8 @@ fun CameraScreen(
     // 설정 화면에서 바꾸는 것 (이 화면에 들어올 때 한 번 읽는다)
     val layoutStyle = remember { prefs.layout }
     var uiLevel by remember { mutableStateOf(prefs.uiLevel) }
-    val labelStyle = remember { prefs.labelStyle }
+    val labelPref = remember { prefs.labelStyle }
+    val labelStyle = labelPref.at(uiLevel)
     val feedback = remember { prefs.feedback }
     val soundLevel = remember { prefs.soundLevel }
     val showGrid = remember { prefs.grid }
@@ -592,6 +592,8 @@ fun CameraScreen(
         val l = look
         val p = LookParams(l, amount, warmth, texture, grade)
         val guideAtShot = if (framing.active) framing.guide else null
+        // 찍는 순간의 안내와 빛을 남겨 두었다가 돌아보기 카드에서 하나만 알려 준다
+        val lesson = lookBack(pick.warning.takeIf { coachOn }, pick.idle.takeIf { coachOn }, info.iso, info.exposureNs, mode.id)
         val zoomAtShot = controller.zoom.value
         val colorAtShot = if (p.isIdentity) "원본" else l?.title ?: grade.name.ifBlank { if (grade.isIdentity) "색온도 조절" else "내가 만든 색" }
         controller.takePhoto(
@@ -608,8 +610,8 @@ fun CameraScreen(
                     prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
                     uri == null -> Notice(text)
-                    guideAtShot != null -> Notice(text, "구도 보기") {
-                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot)
+                    guideAtShot != null || coachOn -> Notice(text, "돌아보기") {
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
                     }
                     else -> Notice(text, "사진 보기") { openGallery(uri) }
                 }
@@ -702,7 +704,7 @@ fun CameraScreen(
     }
 
     // ---- 화면 조각 ----
-    val open = layoutStyle == LayoutStyle.OPEN || layoutStyle == LayoutStyle.MIXED
+    val open = layoutStyle == LayoutStyle.OPEN
     // 흐린 유리는 돌린 화면 안에서 흐림 자리가 어긋난다. 가로로 들면 흐림 없이 진한 반투명 바탕만
     val hz = if (landscape) null else haze
     val simple = uiLevel == UiLevel.SIMPLE
@@ -924,7 +926,7 @@ fun CameraScreen(
 
     Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { rootH = it.height.toFloat() }) {
         if (open) {
-            // ---- 열린 화면, 섞은 화면 ----
+            // ---- 열린 화면 ----
             val pmod = if (ar == null) {
                 Modifier.fillMaxSize()
             } else {
@@ -935,14 +937,6 @@ fun CameraScreen(
             // 위
             if (!clear) Column(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                    .then(
-                        when {
-                            // 가로로 들면 위아래 띠가 양옆 검은 띠처럼 보여서 깔지 않는다
-                            landscape -> Modifier
-                            layoutStyle == LayoutStyle.MIXED -> Modifier.glass(haze, RectangleShape)
-                            else -> Modifier
-                        },
-                    )
                     .statusBarsPadding(),
             ) {
                 topIcons()
@@ -960,13 +954,6 @@ fun CameraScreen(
                 Column(
                     Modifier.fillMaxWidth()
                         .onGloballyPositioned { bottomEdge = it.boundsInRoot().top }
-                        .then(
-                            when {
-                                landscape -> Modifier
-                                layoutStyle == LayoutStyle.MIXED -> Modifier.glass(haze, RectangleShape)
-                                else -> Modifier
-                            },
-                        )
                         .navigationBarsPadding()
                         .padding(top = 4.dp),
                 ) {
@@ -1119,7 +1106,10 @@ fun CameraScreen(
 
             val shot = review
             Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
-                if (shot != null) ShotCard(shot, content.framing, { review = null }) {
+                if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
+                    close = { review = null },
+                    onTerm = { review = null; openTerm = it },
+                ) {
                     review = null
                     openGallery(shot.uri)
                 }

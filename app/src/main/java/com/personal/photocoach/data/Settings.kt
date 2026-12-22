@@ -2,22 +2,22 @@ package com.personal.photocoach.data
 
 /** 카메라 화면 모양. 설정에서 바꾼다 */
 enum class LayoutStyle(val id: String, val label: String, val desc: String) {
-    OPEN("open", "열린 화면", "카메라 화면을 끝까지 펼치고 단추만 위에 올려요."),
-    MIXED("mixed", "섞은 화면", "화면은 끝까지 펼치고, 위아래 단추 자리만 유리처럼 흐리게 깔아요."),
-    FRAMED("framed", "틀 있는 화면", "화면을 둥근 틀 안에 넣고 단추는 틀 밖에 둬요."),
-    CAMERA("camera", "필름 카메라", "검은 카메라 몸체처럼 단추를 아래에 모아요. 색감을 카메라 그림으로 고르고, 찍으면 사진이 인화되듯 나타나요."),
+    OPEN("open", "열린 화면", "카메라 화면을 끝까지 펼치고 버튼만 위에 올려요."),
+    FRAMED("framed", "틀 있는 화면", "화면을 둥근 틀 안에 넣고 버튼은 틀 밖에 둬요."),
+    CAMERA("camera", "필름 카메라", "검은 카메라 몸체처럼 버튼을 아래에 모아요. 색감을 카메라 그림으로 고르고, 찍으면 사진이 인화되듯 나타나요."),
     ;
 
     companion object {
+        /** 예전 「섞은 화면」(mixed)을 고른 사람도 열린 화면으로 온다 */
         fun of(id: String?): LayoutStyle = entries.firstOrNull { it.id == id } ?: OPEN
     }
 }
 
-/** 화면에 단추를 얼마나 꺼내 둘지. 카메라 화면 위 단추와 설정에서 바꾼다 */
+/** 화면에 버튼을 얼마나 꺼내 둘지. 카메라 화면 위 버튼과 설정에서 바꾼다 */
 enum class UiLevel(val id: String, val label: String, val desc: String) {
     SIMPLE("simple", "간단", "무엇을 찍는지, 배율, 색감, 셔터만 보여요. 나머지는 앱이 알아서 맞춰요."),
-    MIDDLE("middle", "중간", "촬영 모드, 타이머, 비율, 구도 단추까지 보여요."),
-    ADVANCED("advanced", "심화", "ISO와 셔터 숫자, 프로 모드, 용어 모음까지 다 보여요."),
+    MIDDLE("middle", "중간", "촬영 모드, 타이머, 비율, 구도 버튼과 용어 모음까지 보여요."),
+    ADVANCED("advanced", "심화", "ISO와 셔터 숫자, 프로 모드까지 다 보여요."),
     ;
 
     fun next(): UiLevel = entries[(ordinal + 1) % entries.size]
@@ -68,15 +68,23 @@ enum class Flash(val id: String, val label: String) {
     }
 }
 
-/** 카메라 단추(장면, 모드, 색감)의 글자를 얼마나 보일지 */
+/** 카메라 버튼(장면, 모드, 색감)에 이름을 얼마나 보일지 */
 enum class LabelStyle(val id: Int, val label: String, val desc: String) {
-    ICON(0, "아이콘만", "글자 없이 아이콘만 띄워요. 화면이 가장 넓게 보여요."),
-    BOTH(1, "아이콘과 글자", "아이콘 아래에 이름을 같이 적어요. 처음 쓸 때 편해요."),
-    FEW(2, "글자 조금만", "아이콘만 두고 지금 고른 것 하나만 이름을 적어요."),
+    AUTO(3, "화면 단계에 맞추기", "간단과 중간에서는 이름을 모두 보여 주고, 심화에서는 고른 것만 보여 줘요."),
+    BOTH(1, "모두 보기", "아이콘 옆에 이름을 같이 적어요. 처음 쓸 때 편해요."),
+    FEW(2, "고른 것만 보기", "지금 고른 버튼에만 이름을 적어요."),
+    ICON(0, "숨기기", "아이콘만 보여요. 화면이 가장 넓게 보여요."),
     ;
 
+    /** 단계에 맞추기를 골랐으면 [level] 에 맞는 것으로 바꾼다 */
+    fun at(level: UiLevel): LabelStyle = when {
+        this != AUTO -> this
+        level == UiLevel.ADVANCED -> FEW
+        else -> BOTH
+    }
+
     companion object {
-        fun of(id: Int): LabelStyle = entries.firstOrNull { it.id == id } ?: BOTH
+        fun of(id: Int): LabelStyle = entries.firstOrNull { it.id == id } ?: AUTO
     }
 }
 

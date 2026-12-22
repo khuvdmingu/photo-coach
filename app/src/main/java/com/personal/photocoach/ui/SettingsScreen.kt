@@ -119,7 +119,7 @@ fun SettingsScreen(
             }
 
             Section("화면") {
-                Sub("단계")
+                Sub("화면 단계")
                 for (s in UiLevel.entries) {
                     val icon = when (s) {
                         UiLevel.SIMPLE -> Ic.AutoAwesome
@@ -129,17 +129,16 @@ fun SettingsScreen(
                     ChoiceRow(icon, s.label, s.desc, s == uiLevel) {
                         uiLevel = s
                         prefs.uiLevel = s
-                        // 카메라 화면에서 바꿀 때와 같게, 단추가 사라지는 기능은 끈다
+                        // 카메라 화면에서 바꿀 때와 같게, 버튼이 사라지는 기능은 끈다
                         if (s == UiLevel.SIMPLE) prefs.timer = 0
                         if (s == UiLevel.SIMPLE || s == UiLevel.MIDDLE && prefs.mode == CaptureMode.PRO.id) prefs.mode = CaptureMode.PHOTO.id
                     }
                 }
                 VGap(8.dp)
-                Sub("모양")
+                Sub("화면 모양")
                 for (s in LayoutStyle.entries) {
                     val icon = when (s) {
                         LayoutStyle.OPEN -> Ic.Fullscreen
-                        LayoutStyle.MIXED -> Ic.Layers
                         LayoutStyle.FRAMED -> Ic.FitScreen
                         LayoutStyle.CAMERA -> Ic.PhotoCamera
                     }
@@ -149,9 +148,10 @@ fun SettingsScreen(
                     }
                 }
                 VGap(8.dp)
-                Sub("단추 글자")
+                Sub("버튼 이름 표시")
                 for (s in LabelStyle.entries) {
                     val icon = when (s) {
+                        LabelStyle.AUTO -> Ic.AutoAwesome
                         LabelStyle.ICON -> Ic.Apps
                         LabelStyle.BOTH -> Ic.Label
                         LabelStyle.FEW -> Ic.ShortText
