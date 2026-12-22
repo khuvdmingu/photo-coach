@@ -61,8 +61,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.device.S25Ultra
@@ -106,7 +110,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feedback: Feedback, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -124,6 +128,9 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, onBack: () -> Uni
     var message by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf<Uri?>(null) }
     var stamp by remember { mutableStateOf(true) }
+    // 사진 화면에서 고른 색감. 컷은 원래 색으로 두고 이어 붙일 때 입혀서, 나중에 다른 색으로도 만들 수 있다
+    val color = remember(look) { LookCube.colorOnly(look) }
+    var tinted by remember { mutableStateOf(!color.isIdentity) }
     var exporting by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableIntStateOf(0) }
 
@@ -214,7 +221,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, onBack: () -> Uni
         progress = 0
         exporting = scope.launch {
             try {
-                saved = VlogExport.run(context, clips, stamp) { progress = it }
+                saved = VlogExport.run(context, clips, stamp, color.takeIf { tinted }) { progress = it }
                 message = words["done"]
             } catch (e: CancellationException) {
                 throw e
@@ -261,7 +268,10 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, onBack: () -> Uni
                             controller = camera
                         }
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        renderEffect = if (!tinted || color.isIdentity || size.width < 1f) null
+                        else LookShader.previewEffect(color, size.width, size.height, 0f).asComposeRenderEffect()
+                    },
                 )
             }
         }
@@ -300,7 +310,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, onBack: () -> Uni
                     }
                     else -> {
                         Txt(if (clips.isEmpty()) words["empty"].orEmpty() else clips.size.toString() + "컷, 이어 붙이면 " + clips.size * 2 + "초", Type.Meta, Modifier.weight(1f))
-                        LinkButton(if (stamp) "시각 넣기 켬" else "시각 넣기 끔", color = if (stamp) Ink.Primary else Ink.TextSoft) { stamp = !stamp }
+                        if (!color.isIdentity) LinkButton(if (tinted) "색감 켬" else "색감 끔", color = if (tinted) Ink.Primary else Ink.TextSoft) { tinted = !tinted }
+                        LinkButton(if (stamp) "시각 켬" else "시각 끔", color = if (stamp) Ink.Primary else Ink.TextSoft) { stamp = !stamp }
                     }
                 }
             }

@@ -15,7 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.coach.Habits
+import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.ui.CameraScreen
@@ -68,7 +70,10 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { route = Route.SETTINGS },
                         onOpenVlog = { route = Route.VLOG },
                     )
-                    Route.VLOG -> VlogScreen(content.vlog, prefs.feedback) { route = Route.CAMERA }
+                    Route.VLOG -> {
+                        val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, 0f, grade = Grade.parse(prefs.grade)) }
+                        VlogScreen(content.vlog, prefs.feedback, color) { route = Route.CAMERA }
+                    }
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
                         BackHandler(onBack = back)

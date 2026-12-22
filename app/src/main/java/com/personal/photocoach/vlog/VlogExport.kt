@@ -15,6 +15,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.SingleColorLut
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.TextureOverlay
@@ -26,6 +27,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.PostProcess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -43,9 +45,10 @@ object VlogExport {
     /**
      * 메인 스레드에서 부른다 (Transformer 가 만든 스레드에서만 다룰 수 있다). 취소하면 만들던 것도 멈춘다.
      * @param stamp 컷마다 왼쪽 아래에 찍은 시각을 넣는다
+     * @param look 입힐 색감. null 이면 원래 색
      * @return 갤러리에 저장된 영상 주소
      */
-    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, onProgress: (Int) -> Unit): Uri {
+    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, onProgress: (Int) -> Unit): Uri {
         val temp = File(context.cacheDir, "vlog_export.mp4")
         try {
             // 소리가 없는 컷이 섞이면 이어 붙일 수 없어서 그때는 모두 소리 없이
@@ -53,10 +56,13 @@ object VlogExport {
                 temp.delete()
                 clips.all { hasAudio(it.file) }
             }
+            val cube = look?.takeIf { !it.isIdentity }?.let { withContext(Dispatchers.Default) { LookCube.of(it) } }
             val items = clips.map { c ->
                 val effects = mutableListOf<Effect>(
                     Presentation.createForWidthAndHeight(1080, 1920, Presentation.LAYOUT_SCALE_TO_FIT),
                 )
+                // 시각 글자는 색감에 물들지 않게 나중에 얹는다
+                if (cube != null) effects += SingleColorLut.createFromCube(cube)
                 if (stamp) effects += OverlayEffect(listOf<TextureOverlay>(timeText(c.label)))
                 EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(c.file)))
                     .setRemoveAudio(!sound)

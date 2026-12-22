@@ -1,5 +1,6 @@
 package com.personal.photocoach
 
+import com.personal.photocoach.vlog.LookCube
 import com.personal.photocoach.vlog.VlogStore
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -33,6 +34,15 @@ class VlogTest {
         s.delete(s.clips(day).single())
         assertTrue(s.days().isEmpty())
         assertTrue(!File(tmp.root, day.toString()).exists())
+    }
+
+    @Test fun cubeKeepsColorOrder() {
+        val n = LookCube.N
+        val c = LookCube.cube(LookCube.identity())
+        assertEquals(0xFFFF0000.toInt(), c[n - 1][0][0])
+        assertEquals(0xFF00FF00.toInt(), c[0][n - 1][0])
+        assertEquals(0xFF0000FF.toInt(), c[0][0][n - 1])
+        assertEquals(0xFF000000.toInt(), c[0][0][0])
     }
 
     @Test fun shotOrderAndWords() {
