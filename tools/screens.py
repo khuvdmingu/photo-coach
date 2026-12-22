@@ -82,11 +82,6 @@ def shot(name):
     with open(path + ".png", "wb") as f:
         f.write(png)
     # 저장소가 무거워지지 않게 줄인다. 도구가 없으면 PNG 그대로
-<<<<<<< HEAD
-    r = subprocess.run(["convert", path + ".png", "-resize", "540x", "-quality", "82", path + ".jpg"], capture_output=True) if which("convert") else None
-    if r is not None and r.returncode == 0:
-        os.remove(path + ".png")
-=======
     try:
         from PIL import Image
         im = Image.open(path + ".png").convert("RGB")
@@ -94,16 +89,11 @@ def shot(name):
         os.remove(path + ".png")
     except Exception as e:
         log("줄이지 못함: " + repr(e))
->>>>>>> feat/polish
     log("찍음: " + name)
     if not adb("shell", "pidof", APP).strip():
         log("!! 앱이 꺼져 있음 (" + name + ")")
 
 
-<<<<<<< HEAD
-def which(x):
-    return subprocess.run(["which", x], capture_output=True).returncode == 0
-=======
 def until(*labels, seconds=60):
     """그 가운데 하나가 보일 때까지. 가상 폰은 느려서 정해진 시간만 기다리면 놓친다"""
     end = time.time() + seconds
@@ -115,7 +105,6 @@ def until(*labels, seconds=60):
         time.sleep(1)
     log("안 나옴: " + ", ".join(labels))
     return None
->>>>>>> feat/polish
 
 
 def swipe_up():
@@ -133,8 +122,6 @@ def launch():
     time.sleep(5)
 
 
-<<<<<<< HEAD
-=======
 def look_back(name):
     """한 장 찍고, 알림이 사라지기 전에 돌아보기를 누른다"""
     tap("사진 찍기", wait=0.5)
@@ -153,7 +140,6 @@ def look_back(name):
     shot(name + "_missed")
 
 
->>>>>>> feat/polish
 def main():
     log(adb("install", "-r", apk, timeout=240).strip())
     for p in ("CAMERA", "RECORD_AUDIO"):
@@ -168,37 +154,20 @@ def main():
     shot("camera_middle")
 
     # 찍고 돌아보기
-<<<<<<< HEAD
-    tap("사진 찍기", wait=5)
-    shot("after_shot")
-    if tap("돌아보기", wait=3):
-        shot("look_back")
-        tap("닫기", exact=True)
-=======
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     look_back("look_back")
->>>>>>> feat/polish
 
     # 색감
     tap("색감 고르기", wait=4)
     shot("looks_picks")
     tap("시대", exact=True, wait=2)
     shot("looks_era")
-<<<<<<< HEAD
-    if tap("즉석", wait=2):
-        shot("look_chosen")
-    tap("닫기", exact=True)
-    shot("camera_with_look")
-    tap("사진 찍기", wait=7)
-    shot("after_look_shot")
-=======
     if tap("은판 사진", wait=2):
         shot("look_chosen")
     tap("닫기", exact=True)
     shot("camera_with_look")
     look_back("look_back_color")
->>>>>>> feat/polish
 
     # 이 사진처럼 찍기
     tap("색감 고르기", wait=3)
@@ -230,18 +199,6 @@ def main():
     if tap("2초 영상", wait=6):
         shot("vlog_empty")
         for i in range(3):
-<<<<<<< HEAD
-            tap("2초 찍기", wait=6)
-            if i == 0:
-                shot("vlog_one")
-        shot("vlog_three")
-        if tap("잇기", exact=True, wait=3):
-            shot("vlog_exporting")
-            for _ in range(20):
-                if find("영상 보기") or find("만들지 못했어요"):
-                    break
-                time.sleep(4)
-=======
             tap("2초 찍기", wait=1)
             if i == 0:
                 shot("vlog_recording")
@@ -250,7 +207,6 @@ def main():
         if tap("잇기", exact=True, wait=3):
             shot("vlog_exporting")
             until("영상 보기", "만들지 못했어요", seconds=240)
->>>>>>> feat/polish
             shot("vlog_done")
         tap("사진으로", wait=5)
         shot("camera_back")
