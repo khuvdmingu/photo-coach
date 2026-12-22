@@ -125,7 +125,7 @@ def launch():
 def look_back(name):
     """한 장 찍고 돌아보기를 누른다 (개발용 판은 알림이 오래 떠 있다)"""
     tap("사진 찍기", exact=True, wait=2)
-    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=3):
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12):
         shot(name)
         tap("닫기", exact=True)
     else:
