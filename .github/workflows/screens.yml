@@ -1,0 +1,67 @@
+# 가상 폰에 앱을 깔고 눌러 보며 화면을 찍는다 (tools/screens.py). check/** 브랜치를 푸시할 때만 돈다.
+# 찍은 화면은 같은 브랜치의 shots/ 에 커밋한다. 이 브랜치는 main 에 합치지 않는다.
+# 가상 폰에는 삼성 처리 모드, 기압계, 진짜 렌즈가 없다. 꺼지는지, 겹치는지, 이어지는지만 본다.
+name: Screens
+
+on:
+  push:
+    branches: ['check/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: 가상 폰용 APK
+        env:
+          PC_ABI: x86_64
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: 가상 폰 준비
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)"
+          yes | "$SDKM/sdkmanager" --licenses > /dev/null || true
+          "$SDKM/sdkmanager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | "$SDKM/avdmanager" create avd -n phone -k "system-images;android-35;google_apis;x86_64" -d pixel_7_pro --force
+          {
+            echo "hw.camera.back=virtualscene"
+            echo "hw.ramSize=4096"
+            echo "hw.keyboard=yes"
+          } >> "$HOME/.android/avd/phone.avd/config.ini"
+
+      - name: 눌러 보며 찍기
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emu.log" 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+          python3 tools/screens.py app/build/outputs/apk/debug/app-debug.apk shots
+
+      - name: 화면을 브랜치에 남기기
+        if: always()
+        run: |
+          [ -d shots ] || { mkdir shots; tail -50 "$RUNNER_TEMP/emu.log" > shots/emulator.txt || true; }
+          git config user.name "screens"
+          git config user.email "screens@users.noreply.github.com"
+          git add -f shots
+          git commit -m "화면 ${{ github.run_number }}" || exit 0
+          git push

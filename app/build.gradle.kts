@@ -18,7 +18,7 @@ android {
         // GitHub Actions 빌드 번호로 올린다 (덮어 설치가 되려면 매번 커져야 함)
         versionCode = (System.getenv("PC_VERSION_CODE") ?: "1").toInt()
         // 기준 기기(S25 Ultra)만 넣어 AI 실행 라이브러리 크기를 줄인다
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += (System.getenv("PC_ABI") ?: "arm64-v8a") }
         versionName = System.getenv("PC_VERSION_NAME") ?: "0.1.0"
     }
 
