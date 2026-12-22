@@ -2,6 +2,8 @@ package com.personal.photocoach.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +59,12 @@ object Radii {
     val Chip = 20.dp
     const val SMOOTHING = 0.6f
 }
+
+/** 한글이 낱말 가운데("보 / 여요")에서 끊기지 않고 띄어 쓴 자리에서 줄이 바뀌게 한다 */
+val KoreanWrap = TextStyle(
+    localeList = LocaleList("ko-KR"),
+    lineBreak = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase),
+)
 
 /** 글자 크기. 화면 글은 모두 왼쪽 정렬, 해요체, 가운뎃점 없이 */
 object Type {

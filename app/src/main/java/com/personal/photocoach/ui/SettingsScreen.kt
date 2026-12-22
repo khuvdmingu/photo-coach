@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.data.LabelStyle
@@ -329,16 +330,16 @@ fun BackRow(label: String, onBack: () -> Unit) {
 /** 묶음 안의 작은 제목 */
 @Composable
 private fun Sub(title: String) {
-    Txt(title, Type.Label, color = Ink.TextSoft)
-    VGap(8.dp)
+    Txt(title, Type.Section)
+    VGap(4.dp)
 }
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Txt(title, Type.Section)
+    Txt(title, Type.Display.copy(fontSize = 20.sp, lineHeight = 28.sp))
     VGap(8.dp)
     Column(content = content)
-    VGap(24.dp)
+    VGap(32.dp)
 }
 
 @Composable
