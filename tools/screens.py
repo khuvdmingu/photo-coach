@@ -108,7 +108,7 @@ def until(*labels, seconds=60):
 
 
 def swipe_up():
-    adb("shell", "input", "swipe", "700", "2200", "700", "900", "500")
+    adb("shell", "input", "swipe", "360", "1100", "360", "450", "500")
     time.sleep(1)
 
 
@@ -140,7 +140,7 @@ def look_back(name):
         im = grab()
         w, h = im.size
         # 저장 알림은 한 줄이라 안내 카드보다 낮다: 아래쪽은 카드 색, 위쪽은 카메라 화면
-        card = lambda y: max(abs(c - k) for c, k in zip(im.getpixel((int(w * 0.5), int(h * y))), (0x1C, 0x19, 0x16))) < 10
+        card = lambda y: max(abs(c - k) for c, k in zip(im.getpixel((int(w * 0.05), int(h * y))), (0x1C, 0x19, 0x16))) < 10
         # 오른쪽 끝에 버튼 글자가 있을 때만 (저장 중 알림에는 없다)
         label = any(min(im.getpixel((x, int(h * 0.718)))) > 150 for x in range(int(w * 0.8), int(w * 0.92), 2))
         if card(0.718) and not card(0.665) and label:
@@ -175,6 +175,10 @@ def movie():
 
 def main():
     log(adb("install", "-r", apk, timeout=240).strip())
+    # 그래픽 칩이 없는 가상 폰이라 화면을 작게 줄여야 색감 셰이더를 버틴다
+    adb("shell", "wm", "size", "720x1560")
+    adb("shell", "wm", "density", "280")
+    time.sleep(3)
     for p in ("CAMERA", "RECORD_AUDIO"):
         adb("shell", "pm", "grant", APP, "android.permission." + p)
     adb("logcat", "-c")
@@ -197,8 +201,8 @@ def main():
     shot("looks_picks")
     tap("시대", exact=True, wait=2, tries=5)
     shot("looks_era")
-    until("은판 사진", seconds=20)
-    if tap("은판 사진", wait=2):
+    until("컬러 네거티브", "세피아 인화", seconds=20)
+    if tap("세피아 인화", wait=3):
         shot("look_chosen")
     tap("닫기", exact=True)
     shot("camera_with_look")

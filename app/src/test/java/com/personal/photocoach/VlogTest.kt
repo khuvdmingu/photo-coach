@@ -46,8 +46,8 @@ class VlogTest {
     }
 
     @Test fun shotOrderAndWords() {
-        assertEquals(listOf("wide", "middle", "close", "wide"), (0..3).map { VlogStore.nextShot(it) })
+        assertEquals(listOf("wide", "middle", "close", "again", "middle"), (0..4).map { VlogStore.nextShot(it) })
         val w = JSONObject(File("src/main/assets/coach/tips.json").readText(Charsets.UTF_8)).getJSONObject("vlog")
-        for (k in listOf("wide", "middle", "close", "past", "empty", "cut", "not_ready", "done", "failed", "busy", "open_failed")) assertTrue(k, w.getString(k).isNotBlank())
+        for (k in listOf("wide", "again", "middle", "close", "past", "empty", "cut", "not_ready", "done", "failed", "busy", "open_failed")) assertTrue(k, w.getString(k).isNotBlank())
     }
 }

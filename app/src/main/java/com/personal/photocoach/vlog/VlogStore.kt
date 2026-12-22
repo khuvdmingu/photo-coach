@@ -46,6 +46,6 @@ class VlogStore(private val root: File) {
         private val NAME: DateTimeFormatter = DateTimeFormatter.ofPattern("HHmmss")
 
         /** 다음에 찍을 컷의 크기: 넓게, 중간, 가깝게를 차례로 */
-        fun nextShot(count: Int): String = listOf("wide", "middle", "close")[count % 3]
+        fun nextShot(count: Int): String = if (count > 0 && count % 3 == 0) "again" else listOf("wide", "middle", "close")[count % 3]
     }
 }
