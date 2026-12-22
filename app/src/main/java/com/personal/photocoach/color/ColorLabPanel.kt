@@ -132,7 +132,7 @@ fun ColorLabPanel(
                             Box(Modifier.weight(1f)) { Chip(g.name, g == grade) { onGrade(if (g == grade) Grade.NONE else g) } }
                             LinkButton("지우기", color = Ink.TextSoft) {
                                 onMine(mine - g)
-                                message = g.name + "를 지웠어요"
+                                message = "\"" + g.name + "\" 필터를 지웠어요"
                             }
                         }
                     }

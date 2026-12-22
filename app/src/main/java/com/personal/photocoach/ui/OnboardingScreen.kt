@@ -71,7 +71,7 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                 } else {
                     Txt("무엇을 자주 찍으세요?", Type.Display)
                     VGap(8.dp)
-                    Txt("선택한 장면에 맞춰 한 번에 하나씩 알려 드려요. 카메라 위쪽에서 언제든 바꿀 수 있어요.", Type.Soft)
+                    Txt("선택한 장면에 맞춰 한 번에 하나씩 알려 드려요. 카메라 화면에서 언제든 바꿀 수 있어요.", Type.Soft)
                     VGap(20.dp)
                     for (s in Scene.entries) {
                         SceneOption(s, s == scene) { scene = s }

@@ -50,11 +50,27 @@ class Barometer(context: Context) : SensorEventListener {
                 time to value
             }
 
-        /** 1시간에서 6시간 전 기록 가운데 가장 오래된 것과 견줘 3시간 몫으로 고친다 */
+        /**
+         * 최근 6시간 기록에 곧은 선을 그어 3시간 몫의 변화를 본다. 두 시간 넘게, 30분 넘는 사이를 두고 세 번은 재야 한다.
+         * 엘리베이터나 언덕을 오르면 기압이 한 번에 뚝 떨어진다(10m 에 약 1.2hPa). 선에서 크게 벗어난 점이 있으면
+         * 날씨가 아니라 높이가 바뀐 것으로 보고 아무 말도 하지 않는다.
+         */
         fun trend(old: List<Pair<Long, Float>>, now: Long, hpa: Float): Float? {
-            val base = old.filter { now - it.first in 3_600_000L..6 * 3_600_000L }.minByOrNull { it.first } ?: return null
-            val hours = (now - base.first) / 3_600_000f
-            return (hpa - base.second) / hours * 3f
+            val pts = mutableListOf(0f to hpa)
+            for ((t, v) in old.sortedByDescending { it.first }) {
+                val h = (now - t) / 3_600_000f
+                if (h > 6f) break
+                if (h - pts.last().first >= 0.5f) pts += h to v
+            }
+            if (pts.size < 3 || pts.last().first < 2f) return null
+            val mx = pts.map { it.first }.average().toFloat()
+            val my = pts.map { it.second }.average().toFloat()
+            val slope = pts.map { (it.first - mx) * (it.second - my) }.sum() / pts.map { (it.first - mx) * (it.first - mx) }.sum()
+            if (pts.any { kotlin.math.abs(it.second - (my + slope * (it.first - mx))) > MAX_OFF_LINE }) return null
+            // 가로축이 '몇 시간 전'이라 부호를 뒤집는다
+            return -slope * 3f
         }
+
+        private const val MAX_OFF_LINE = 0.5f
     }
 }

@@ -81,7 +81,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 장면마다 어울리는 색감 id 몇 개 */
     val picks: Map<String, List<String>>,
     /** 찍은 뒤 돌아보기 카드의 문장 */
-    val review: Map<String, String>) {
+    val review: Map<String, String>,
+    /** 이 사진처럼 찍기 카드의 문장 */
+    val recipe: Map<String, String>) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -105,9 +107,11 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val picks = sets.keys().asSequence().associateWith { k -> sets.getJSONArray(k).let { a -> List(a.length()) { a.getString(it) } } }
             val names = root.getJSONObject("subjects")
             val subjects = names.keys().asSequence().associate { it.toInt() to names.getString(it) }
+            val cook = root.getJSONObject("recipe")
+            val recipe = cook.keys().asSequence().associateWith { cook.getString(it) }
             val back = root.getJSONObject("review")
             val review = back.keys().asSequence().associateWith { back.getString(it) }
-            return Content(tips, terms, looks, framing, reasons, subjects, picks, review)
+            return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe)
         }
 
         private fun Context.readAsset(path: String): String =

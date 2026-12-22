@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
 
@@ -33,7 +35,7 @@ import com.personal.photocoach.data.Term
  * 여기서는 카메라가 없어서 '직접 해 보기'는 빠진다.
  */
 @Composable
-fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> Unit, onBack: () -> Unit) {
+fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, onForget: () -> Unit, onLearn: (String) -> Unit, onBack: () -> Unit) {
     var open by remember { mutableStateOf<Term?>(null) }
     val seen = content.terms.count { it.id in learned }
 
@@ -49,6 +51,10 @@ fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> 
             }
             VGap(16.dp)
             LazyColumn(Modifier.fillMaxSize()) {
+                if (habit != null) item {
+                    HabitCard(habit, content.term(habit.tip.term), onForget) { open = it }
+                    VGap(24.dp)
+                }
                 item {
                     PracticeShelf(content) { open = it }
                     VGap(20.dp)
@@ -84,6 +90,28 @@ fun GlossaryScreen(content: Content, learned: Set<String>, onLearn: (String) -> 
                 LaunchedEffect(t.id) { onLearn(t.id) }
                 TermCard(term = t, controls = null, onClose = { open = null })
             }
+        }
+    }
+}
+
+/** 최근 사진에서 자주 떠 있던 안내 하나 */
+@Composable
+private fun HabitCard(h: Habits.Top, term: Term?, onForget: () -> Unit, onTerm: (Term) -> Unit) {
+    val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
+    Column(
+        Modifier.padding(horizontal = 24.dp).fillMaxWidth().clip(shape).background(Ink.Card)
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
+    ) {
+        Txt("요즘 자주 놓치는 것", Type.Label, color = Ink.TextSoft)
+        VGap(8.dp)
+        Txt(h.tip.text, Type.Body)
+        VGap(4.dp)
+        Txt("최근 찍은 " + h.shots + "장 가운데 " + h.count + "장에서 찍는 순간 이 안내가 떠 있었어요.", Type.Meta)
+        VGap(4.dp)
+        // 왼쪽 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
+        Row(Modifier.offset(x = (-12).dp)) {
+            if (term != null) LinkButton(term.name + " 알아보기", color = Ink.Primary) { onTerm(term) }
+            LinkButton("기록 지우기", color = Ink.TextSoft, onClick = onForget)
         }
     }
 }

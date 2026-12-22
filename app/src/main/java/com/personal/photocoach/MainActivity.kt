@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.ui.CameraScreen
@@ -68,9 +69,12 @@ class MainActivity : ComponentActivity() {
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
                         BackHandler(onBack = back)
+                        var habitLog by remember { mutableStateOf(prefs.habits) }
                         GlossaryScreen(
                             content = content,
                             learned = learned,
+                            habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
+                            onForget = { prefs.habits = ""; habitLog = "" },
                             onLearn = learn,
                             onBack = back,
                         )

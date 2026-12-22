@@ -67,6 +67,8 @@ fun ColumnScope.LooksContent(
     /** 색 만들기 열기. [labOn] 이면 만든 색이 지금 얹혀 있다 */
     onLab: () -> Unit,
     onLabReset: () -> Unit,
+    /** 마음에 드는 사진을 골라 그 촬영 값으로 맞추기 */
+    onPhoto: () -> Unit,
     labOn: Boolean,
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
@@ -84,13 +86,14 @@ fun ColumnScope.LooksContent(
     val listState = androidx.compose.runtime.key(group) { rememberLazyListState() }
     LaunchedEffect(group) {
         val i = list.indexOfFirst { it.id == current?.id }
-        if (i >= 0) listState.scrollToItem(i / per)
+        if (i >= 0) listState.scrollToItem(i / per + if (group == null) 1 else 0)
     }
     // 고를 때는 펼친 조절 막대가 아래로 잘릴 때만 움직인다 (손가락 밑 목록이 튀지 않게)
     LaunchedEffect(current?.id) {
         val at = list.indexOfFirst { it.id == current?.id }
         if (at < 0) return@LaunchedEffect
-        val i = at / per
+        // 추천 묶음은 맨 위에 "이 사진처럼 찍기" 줄이 하나 있다
+        val i = at / per + if (group == null) 1 else 0
         androidx.compose.runtime.withFrameNanos { }
         androidx.compose.runtime.withFrameNanos { }
         val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i } ?: return@LaunchedEffect
@@ -121,6 +124,19 @@ fun ColumnScope.LooksContent(
     Spacer(Modifier.size(12.dp))
 
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxH), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (group == null) item(key = "photo") {
+            Row(Modifier.fillMaxWidth().press(onPhoto).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
+                    Icon(Ic.PhotoLibrary, tint = Ink.Primary)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Txt("이 사진처럼 찍기", Type.Label, maxLines = 1)
+                    Txt("마음에 드는 사진의 촬영 값으로 맞춰요", Type.Meta, maxLines = 1)
+                }
+                Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
+            }
+        }
         if (cameras) {
             for (shelf in list.chunked(per)) {
                 item(key = shelf.first().id) {

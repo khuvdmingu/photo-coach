@@ -417,6 +417,23 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
     }
 }
 
+/** 사진을 긴 변 [side] 픽셀로 줄여서 연다. 못 열면 null */
+@Composable
+fun rememberPhoto(uri: Uri, side: Int): State<ImageBitmap?> {
+    val context = LocalContext.current
+    return produceState<ImageBitmap?>(null, uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+                    val size = info.size
+                    val scale = (side.toFloat() / maxOf(size.width, size.height)).coerceAtMost(1f)
+                    decoder.setTargetSize((scale * size.width).roundToInt().coerceAtLeast(1), (scale * size.height).roundToInt().coerceAtLeast(1))
+                }.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+}
+
 data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
 
 @Composable
@@ -430,19 +447,8 @@ fun ColumnScope.ShotCard(
     onTerm: (Term) -> Unit,
     gallery: () -> Unit,
 ) {
-    val context = LocalContext.current
     var lines by remember { mutableStateOf(true) }
-    val image by produceState<ImageBitmap?>(null, shot.uri) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, shot.uri)) { decoder, info, _ ->
-                    val size = info.size
-                    val scale = (1080f / maxOf(size.width, size.height)).coerceAtMost(1f)
-                    decoder.setTargetSize((scale * size.width).roundToInt(), (scale * size.height).roundToInt())
-                }.asImageBitmap()
-            }.getOrNull()
-        }
-    }
+    val image by rememberPhoto(shot.uri, 1080)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("돌아보기", Type.Title, Modifier.weight(1f))
         LinkButton("닫기", onClick = close)

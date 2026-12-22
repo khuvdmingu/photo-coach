@@ -32,6 +32,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("shots", 0)
         set(v) = sp.edit().putInt("shots", v).apply()
 
+    /** 최근 사진마다 찍는 순간 떠 있던 안내 이름 (coach/Habits.kt) */
+    var habits: String
+        get() = sp.getString("habits", "") ?: ""
+        set(v) = str("habits", v)
+
     // ---- 화면과 촬영 설정 (v0.2) ----
 
     var layout: LayoutStyle
