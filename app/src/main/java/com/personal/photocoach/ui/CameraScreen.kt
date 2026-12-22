@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -421,7 +422,8 @@ fun CameraScreen(
 
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
-        delay(if (current.action == null) 2400L else current.ms)
+        // 개발용 판은 가상 폰이 느려서 알림을 오래 띄운다 (tools/screens.py)
+        delay((if (current.action == null) 2400L else current.ms) * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
         if (notice === current) notice = null
     }
     LaunchedEffect(focusAt) {
@@ -931,6 +933,8 @@ fun CameraScreen(
     val preview: @Composable (Modifier) -> Unit = { mod ->
         Box(
             mod
+                // 색감 셰이더는 자기 칸을 넘어서도 칠한다. 자르지 않으면 사진 바깥의 검은 바탕까지 물든다
+                .clipToBounds()
                 .pointerInput(comparing) {
                     if (comparing) return@pointerInput
                     detectTapGestures { o ->
