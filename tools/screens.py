@@ -122,35 +122,14 @@ def launch():
     time.sleep(5)
 
 
-def grab():
-    import io
-    from PIL import Image
-    return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", raw=True))).convert("RGB")
-
-
 def look_back(name):
-    """한 장 찍고 돌아보기를 누른다. 알림은 5초쯤만 떠 있어서 버튼 찾기(느림) 대신 화면 색으로 알림을 알아본다"""
-    at = find("사진 찍기", exact=True)
-    if not at:
-        log("못 찾음: 사진 찍기")
-        return
-    adb("shell", "input", "tap", str(at[0]), str(at[1]))
-    end = time.time() + 60
-    while time.time() < end:
-        im = grab()
-        w, h = im.size
-        # 저장 알림은 한 줄이라 안내 카드보다 낮다: 아래쪽은 카드 색, 위쪽은 카메라 화면
-        card = lambda y: max(abs(c - k) for c, k in zip(im.getpixel((int(w * 0.05), int(h * y))), (0x1C, 0x19, 0x16))) < 10
-        # 오른쪽 끝에 버튼 글자가 있을 때만 (저장 중 알림에는 없다)
-        label = any(min(im.getpixel((x, int(h * 0.718)))) > 150 for x in range(int(w * 0.8), int(w * 0.92), 2))
-        if card(0.718) and not card(0.665) and label:
-            adb("shell", "input", "tap", str(int(w * 0.86)), str(int(h * 0.718)))
-            time.sleep(3)
-            shot(name)
-            back()
-            return
-    log("못 찾음: 돌아보기")
-    shot(name + "_missed")
+    """한 장 찍고 돌아보기를 누른다 (개발용 판은 알림이 오래 떠 있다)"""
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=3):
+        shot(name)
+        tap("닫기", exact=True)
+    else:
+        shot(name + "_missed")
 
 
 def hold(side):
@@ -160,7 +139,7 @@ def hold(side):
     time.sleep(4)
 
 
-def movie():
+def movie(name):
     """이어 붙인 영상을 꺼내 길이, 소리, 장면을 본다"""
     names = [n for n in adb("shell", "ls", "/sdcard/Movies/PhotoCoach").split() if n.endswith(".mp4")]
     if not names:
@@ -170,7 +149,7 @@ def movie():
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
     log("영상: " + r.stdout.strip().replace("\n", " / "))
     for s in (1, 3, 5):
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%ds.jpg" % s)])
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
 
 def main():
@@ -194,19 +173,6 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     look_back("look_back")
-
-    # 색감
-    tap("색감 고르기", wait=4)
-    until("시대", seconds=20)
-    shot("looks_picks")
-    tap("시대", exact=True, wait=2, tries=5)
-    shot("looks_era")
-    until("컬러 네거티브", "세피아 인화", seconds=20)
-    if tap("세피아 인화", wait=3):
-        shot("look_chosen")
-    tap("닫기", exact=True)
-    shot("camera_with_look")
-    look_back("look_back_color")
 
     # 이 사진처럼 찍기
     tap("색감 고르기", wait=3)
@@ -247,7 +213,7 @@ def main():
             shot("vlog_exporting")
             until("영상 보기", "만들지 못했어요", seconds=240)
             shot("vlog_done")
-            movie()
+            movie("plain")
         tap("사진으로", wait=5)
         shot("camera_back")
 
@@ -281,6 +247,36 @@ def main():
         hold("up")
         tap("색감 고르기", wait=4)
         shot("film_looks")
+        shot("film_era")
+        back()
+
+    # 색감. 알갱이가 움직이는 색감은 화면이 멈추지 않아 버튼을 못 찾으므로 알갱이 없는 것으로 본다
+    if tap("설정", exact=True, wait=3):
+        for _ in range(6):
+            if tap("열린 화면", exact=True, wait=1, tries=1):
+                break
+            swipe_up()
+        back()
+        time.sleep(4)
+    tap("화면 단계", wait=3)
+    tap("색감 고르기", wait=4)
+    until("시대", seconds=20)
+    time.sleep(6)
+    shot("looks_picks")
+    if tap("안개 낀 산", wait=4):
+        shot("look_chosen")
+    tap("닫기", exact=True, wait=3)
+    shot("camera_with_look")
+    look_back("look_back_color")
+    hold("left")
+    shot("land_with_look")
+    hold("up")
+    if tap("2초 영상", wait=6):
+        shot("vlog_color")
+        if tap("잇기", exact=True, wait=3):
+            until("영상 보기", "만들지 못했어요", seconds=240)
+            shot("vlog_color_done")
+            movie("color")
 
 
 try:
