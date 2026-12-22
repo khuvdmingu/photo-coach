@@ -1,0 +1,43 @@
+package com.personal.photocoach
+
+import com.personal.photocoach.vlog.VlogStore
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+
+class VlogTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val day = LocalDate.of(2026, 12, 22)
+
+    @Test fun keepsClipsByDayInOrder() {
+        val s = VlogStore(tmp.root)
+        s.newFile(day, LocalTime.of(14, 5, 33)).writeText("b")
+        s.newFile(day, LocalTime.of(9, 0, 1)).writeText("a")
+        s.newFile(day.minusDays(1), LocalTime.of(23, 59, 59)).writeText("c")
+        // 찍다 만 빈 파일은 컷이 아니다
+        s.newFile(day, LocalTime.of(20, 0, 0)).writeText("")
+        File(tmp.root, "junk").mkdirs()
+        assertEquals(listOf("09:00", "14:05"), s.clips(day).map { it.label })
+        assertEquals(listOf(day, day.minusDays(1)), s.days())
+    }
+
+    @Test fun deletingLastClipRemovesDay() {
+        val s = VlogStore(tmp.root)
+        s.newFile(day, LocalTime.of(9, 0, 1)).writeText("a")
+        s.delete(s.clips(day).single())
+        assertTrue(s.days().isEmpty())
+        assertTrue(!File(tmp.root, day.toString()).exists())
+    }
+
+    @Test fun shotOrderAndWords() {
+        assertEquals(listOf("wide", "middle", "close", "wide"), (0..3).map { VlogStore.nextShot(it) })
+        val w = JSONObject(File("src/main/assets/coach/tips.json").readText(Charsets.UTF_8)).getJSONObject("vlog")
+        for (k in listOf("wide", "middle", "close", "past", "empty", "cut", "not_ready", "done", "failed", "busy", "open_failed")) assertTrue(k, w.getString(k).isNotBlank())
+    }
+}

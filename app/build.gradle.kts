@@ -89,6 +89,13 @@ dependencies {
     // 삼성이 기본 카메라에 쓰는 처리(야간, 인물, HDR, 얼굴 보정, 자동)를 빌려 쓰는 확장 모드
     implementation("androidx.camera:camera-extensions:$camerax")
 
+    // 2초 영상: 찍기는 CameraX, 이어 붙이기는 Media3 Transformer (Apache-2.0). 폰 안에서만 만든다
+    implementation("androidx.camera:camera-video:$camerax")
+    val media3 = "1.8.0"
+    implementation("androidx.media3:media3-common:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
+    implementation("androidx.media3:media3-transformer:$media3")
+
     // 카메라 위 유리 패널(뒤 흐림): Haze (Apache-2.0, chrisbanes/haze).
     // 2.x 는 Kotlin 2.4, Compose 1.13 을 요구해서 지금 빌드 판(Kotlin 2.2)에 맞는 1.6.10 을 쓴다.
     implementation("dev.chrisbanes.haze:haze:1.6.10")

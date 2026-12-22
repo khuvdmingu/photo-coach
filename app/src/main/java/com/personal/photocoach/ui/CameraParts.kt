@@ -569,11 +569,17 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f,
  * 폰을 가로로 들면([quarter] 1, 3) 한 칸 한 칸을 바로 세운다. 줄은 그대로라 폰 기준 자리는 안 바뀐다.
  */
 @Composable
-fun ModeBar(modes: List<CaptureMode>, mode: CaptureMode, labels: LabelStyle, quarter: Int, modifier: Modifier = Modifier, onMode: (CaptureMode) -> Unit) {
+fun ModeBar(
+    modes: List<CaptureMode>, mode: CaptureMode, labels: LabelStyle, quarter: Int, modifier: Modifier = Modifier,
+    /** 2초 영상은 모드가 아니라 다른 화면으로 간다 */
+    onVlog: () -> Unit,
+    onMode: (CaptureMode) -> Unit,
+) {
     ChoiceTrack(modifier) {
         for (m in modes) {
             FloatChoice(m.label, m == mode, Modifier.rotateLayout(quarter), icon = modeIcon(m), labels = labels) { onMode(m) }
         }
+        FloatChoice("2초 영상", false, Modifier.rotateLayout(quarter), icon = Ic.Movie, labels = labels, onClick = onVlog)
     }
 }
 

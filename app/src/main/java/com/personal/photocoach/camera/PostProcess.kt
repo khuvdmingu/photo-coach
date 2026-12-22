@@ -23,7 +23,7 @@ import java.util.Locale
  * 원래 사진 정보(찍은 시각, 기기, 노출)는 EXIF 로 옮겨 적는다.
  */
 object PostProcess {
-    private val STAMP get() = Ink.Warn.toArgb()
+    internal val STAMP get() = Ink.Warn.toArgb()
 
     /** 비트맵 하나가 이보다 크면 그리기에서 막히므로 줄여서 연다 (100MB 제한 아래) */
     private const val MAX_BYTES = 90_000_000L

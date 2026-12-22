@@ -24,9 +24,10 @@ import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
+import com.personal.photocoach.vlog.VlogScreen
 
-/** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 설정 → 기기 점검 */
-private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE }
+/** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
+private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,7 +66,9 @@ class MainActivity : ComponentActivity() {
                         onLearn = learn,
                         onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
                         onOpenSettings = { route = Route.SETTINGS },
+                        onOpenVlog = { route = Route.VLOG },
                     )
+                    Route.VLOG -> VlogScreen(content.vlog, prefs.feedback) { route = Route.CAMERA }
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
                         BackHandler(onBack = back)
