@@ -453,8 +453,10 @@ fun ColumnScope.ShotCard(
         Txt("돌아보기", Type.Title, Modifier.weight(1f))
         LinkButton("닫기", onClick = close)
     }
+    // 사진이 열리기 전에도 자리를 잡아 두어 아래 글이 밀리지 않게 한다
+    if (image == null) Box(Modifier.fillMaxWidth().height(240.dp).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))
     image?.let { bitmap ->
-        Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 280.dp).aspectRatio(bitmap.width.toFloat() / bitmap.height)
+        Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 240.dp).aspectRatio(bitmap.width.toFloat() / bitmap.height)
             .clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
             Image(bitmap, "방금 찍은 사진", Modifier.fillMaxSize())
             if (lines && shot.guide != null) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)

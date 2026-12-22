@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
@@ -137,6 +139,9 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     val camera = remember {
         LifecycleCameraController(context).apply {
             setEnabledUseCases(ViewController.VIDEO_CAPTURE)
+            // 미리보기도 영상과 같은 16:9 로 받아야 보이는 만큼 찍힌다
+            previewResolutionSelector = ResolutionSelector.Builder()
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build()
             // 컷마다 화질이 다르면 이어 붙이기 어렵다. FHD 로 고정하고 없을 때만 가까운 것으로
             videoCaptureQualitySelector = QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD))
         }
