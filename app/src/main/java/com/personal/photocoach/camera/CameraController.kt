@@ -184,6 +184,9 @@ class CameraController(private val context: Context) {
     /** ISO, 셔터를 직접 정해 둔 상태인가 (자동 노출 꺼짐) */
     val manualOn: StateFlow<Boolean> = _manualOn
 
+    /** 마지막으로 고른 배율. 모드와 배율을 같이 바꾸면 다시 묶은 뒤에 이 값으로 건다 */
+    private var wantZoom = 1f
+
     // 지금 걸어 둔 수동 값
     private var manualIso: Int? = null
     private var manualExposureNs: Long? = null
@@ -285,7 +288,6 @@ class CameraController(private val context: Context) {
         } else {
             AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
         }
-        val wantZoom = _zoom.value
         _stats.value = null
         setSampling(false)
         _info.value = CaptureInfo(null, null, null)
@@ -348,6 +350,8 @@ class CameraController(private val context: Context) {
                     _zoom.value = z.zoomRatio
                     _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
                 }
+                // 모드마다 배율 범위가 다르다. 범위 밖 값을 그대로 넣으면 거절당해 1배로 남는다
+                zl.value?.let { wantZoom = wantZoom.coerceIn(it.minZoomRatio, it.maxZoomRatio) }
                 cam.cameraControl.setZoomRatio(wantZoom)
                 val ex = _exposure.value
                 if (ex == null) _exposureIndex.value = 0
@@ -429,6 +433,7 @@ class CameraController(private val context: Context) {
 
     fun setZoom(ratio: Float) {
         val r = _zoomRange.value
+        wantZoom = ratio
         camera?.cameraControl?.setZoomRatio(ratio.coerceIn(r.start, r.endInclusive))
     }
 
@@ -486,6 +491,15 @@ class CameraController(private val context: Context) {
         manualExposureNs = ns.coerceIn(m.exposureNs.lower, m.exposureNs.upper)
         if (manualIso == null) manualIso = _info.value.iso ?: 100
         applyCamera2()
+    }
+
+    /** ISO 와 셔터를 한꺼번에 정한다 (이 사진처럼 찍기). 범위를 모르면 아무것도 하지 않는다 */
+    fun setManual(iso: Int, ns: Long): Boolean {
+        val m = _manual.value ?: return false
+        manualIso = iso.coerceIn(m.iso.lower, m.iso.upper)
+        manualExposureNs = ns.coerceIn(m.exposureNs.lower, m.exposureNs.upper)
+        applyCamera2()
+        return true
     }
 
     /** ISO, 셔터를 자동으로 */
