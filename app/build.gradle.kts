@@ -81,7 +81,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
 
     // 카메라: CameraX (Apache-2.0). 수동 ISO, 셔터, 색은 Camera2Interop 으로 건드린다.
-    val camerax = "1.5.1"
+    val camerax = "1.5.3"
     implementation("androidx.camera:camera-core:$camerax")
     implementation("androidx.camera:camera-camera2:$camerax")
     implementation("androidx.camera:camera-lifecycle:$camerax")
