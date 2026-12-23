@@ -70,8 +70,10 @@ class Shot internal constructor(
     val painted: Boolean get() = look != null
 
     /** 뒤에서 부른다. 큰 사진이면 잠깐 걸린다 */
-    fun paint(base: COpaquePointer, width: Int, height: Int, rowBytes: Int): Boolean =
-        look == null || runCatching { paintPhoto(look, base, width, height, rowBytes) }.getOrDefault(false)
+    fun paint(base: COpaquePointer, width: Int, height: Int, rowBytes: Int): Boolean {
+        val params = look ?: return true
+        return runCatching { paintPhoto(params, base, width, height, rowBytes) }.getOrDefault(false)
+    }
 }
 
 /** 카메라(Swift)와 화면(Compose) 사이. 화면은 여기 값만 보고, Swift 는 여기 함수만 부른다 */
