@@ -126,6 +126,10 @@ FILES = {
     "ui/Icons.kt": [],
     "ui/Components.kt": [
         rep("import androidx.activity.compose.BackHandler", "import androidx.compose.ui.backhandler.BackHandler"),
+        # 듀오는 시각과 배터리가 옆 띠에 있다. 시트가 그 띠를 덮지 않게 한다
+        rep("                    .fillMaxWidth()\n                    .statusBarsPadding()", "                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))\n                    .fillMaxWidth()\n                    .statusBarsPadding()"),
+        rep("                    .padding(8.dp)\n                    .fillMaxHeight()", "                    .windowInsetsPadding(WindowInsets.safeDrawing.only(if (side > 0) WindowInsetsSides.End else WindowInsetsSides.Start))\n                    .padding(8.dp)\n                    .fillMaxHeight()"),
+        rep("import androidx.compose.foundation.layout.statusBarsPadding\n", "import androidx.compose.foundation.layout.statusBarsPadding\nimport androidx.compose.foundation.layout.WindowInsets\nimport androidx.compose.foundation.layout.WindowInsetsSides\nimport androidx.compose.foundation.layout.only\nimport androidx.compose.foundation.layout.safeDrawing\nimport androidx.compose.foundation.layout.windowInsetsPadding\n"),
         rep("        text = text,\n        modifier = modifier,", "        text = remember(text) { com.personal.photocoach.ios.keepWords(text) },\n        modifier = modifier,"),
     ],
     "ui/CompareView.kt": [],

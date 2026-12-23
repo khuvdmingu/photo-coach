@@ -59,6 +59,8 @@ final class DemoCamera: NSObject, CameraDevice {
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { print("눕히지 못했어요: \($0)") }
         }
         let side = facing(host)
+        hub.statusBar(hidden: statusBarHidden(host))
+        report()
         // 화면이 돌면 중력도 같이 돈 것처럼: 화면 기준으로는 늘 tilt 만큼만 기운다
         let sx = sin(tilt), sy = cos(tilt)
         let up: (Double, Double)
@@ -76,6 +78,16 @@ final class DemoCamera: NSObject, CameraDevice {
                 self.hub.frame(base: base, width: Int32(s.width), height: Int32(s.height), rowBytes: Int32(s.bytesPerRow))
             }
         }
+    }
+
+    /// 화면 크기가 바뀔 때마다 기록에 남긴다 (screens.sh 가 읽는다)
+    private var seen = ""
+    private func report() {
+        guard let v = host?.viewIfLoaded, let w = v.window else { return }
+        let i = v.safeAreaInsets
+        let now = "크기 \(Int(v.bounds.width))x\(Int(v.bounds.height)) 여백 위 \(i.top) 왼 \(i.left) 아래 \(i.bottom) 오른 \(i.right) 시각 줄 \(w.windowScene?.statusBarManager?.statusBarFrame ?? .zero) 숨김 \(statusBarHidden(host))"
+        if now != seen { NSLog("@@SCREEN %@", now) }
+        seen = now
     }
 
     private func draw(_ wide: Bool, _ zoom: CGFloat, _ ev: CGFloat) {

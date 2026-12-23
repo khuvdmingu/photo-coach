@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -43,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.Comparison
@@ -117,6 +121,17 @@ private class Pinch {
     var target = 1f
     var at = 0L
 }
+
+/**
+ * 아이폰 듀오는 시각, 배터리, 카메라 구멍이 화면 옆 세로 띠에 있다 (안전 영역 84). Apple 지침대로 버튼을 그 띠의 남는 자리에 세로로 놓는다.
+ * 바형 아이폰을 눕혔을 때 생기는 옆 여백(62 이하)과는 크기로 가른다.
+ */
+private val STRIP = 72.dp
+/** 띠 안의 것들은 화면 끝에서 48 떨어진 줄에 가운데를 맞춘다 (시각과 같은 줄) */
+private val STRIP_EXTRA = 12.dp
+/** 띠에서 카메라 구멍과 시각, 배터리가 끝나는 자리. 시각이 숨으면 카메라만 피한다 */
+private val STRIP_TOP = 156.dp
+private val STRIP_TOP_BARE = 88.dp
 
 /** 카메라 화면을 어떻게 나눌지. 기준은 아이폰 듀오: 두 화면 다 정사각형에 가까워 위아래로 쌓으면 미리보기가 작아진다 */
 private enum class Shape {
@@ -565,6 +580,17 @@ internal fun CameraScreen(
         }
     }
 
+    /** 오른쪽 세로 줄: 위에 아이콘, 아래에 색감과 셔터 */
+    val rail: @Composable (Modifier) -> Unit = { mod ->
+        Column(mod.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) { icons() }
+            VGap(8.dp)
+            lookButton(LabelStyle.ICON)
+            VGap(16.dp)
+            shutter()
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val all = maxHeight
         val shape = when {
@@ -573,6 +599,15 @@ internal fun CameraScreen(
             else -> Shape.SQUARE
         }
         val wide = shape == Shape.WIDE
+        val edge = WindowInsets.safeDrawing.asPaddingValues()
+        val left = edge.calculateLeftPadding(LayoutDirection.Ltr)
+        val right = edge.calculateRightPadding(LayoutDirection.Ltr)
+        val stripLeft = left >= STRIP
+        val stripRight = right >= STRIP
+        // 띠에 버튼을 놓을 때 위에서 비울 만큼 (아래 바깥 상자가 이미 띄운 것은 뺀다)
+        val stripTop = ((if (hub.statusHidden.value) STRIP_TOP_BARE else STRIP_TOP) - edge.calculateTopPadding() - 8.dp).coerceAtLeast(0.dp)
+        // 색 만들기와 전후 비교는 띠를 비워 둔다
+        val full = labOpen || comparing
         val lab: @Composable (Modifier) -> Unit = { mod ->
             ColorLabPanel(
                 grade = grade, mine = mine, maxHeight = if (wide) all else all * 0.46f, modifier = mod,
@@ -584,7 +619,14 @@ internal fun CameraScreen(
                 onClose = { labOpen = false },
             )
         }
-        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
+        Box(
+            Modifier.fillMaxSize().padding(
+                start = if (stripLeft && !full) 0.dp else left + 8.dp,
+                end = if (stripRight && !full) 0.dp else right + 8.dp,
+                top = edge.calculateTopPadding() + 8.dp,
+                bottom = edge.calculateBottomPadding() + 8.dp,
+            ),
+        ) {
             when {
                 // 색 만들기: 화면을 보며 만지도록 다른 버튼을 치우고 옆이나 아래에 판을 둔다
                 labOpen && wide -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -621,18 +663,20 @@ internal fun CameraScreen(
                         SceneChips(scene, labels, onScene = ::setScene)
                     }
                     HGap(8.dp)
-                    Column(Modifier.width(80.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) { icons() }
-                        VGap(8.dp)
-                        lookButton(LabelStyle.ICON)
-                        VGap(16.dp)
-                        shutter()
-                        VGap(8.dp)
-                    }
+                    rail(Modifier.width(if (stripRight) right + STRIP_EXTRA else 80.dp).padding(top = if (stripRight) stripTop else 0.dp))
                 }
                 else -> Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(56.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) { icons() }
-                    HGap(8.dp)
+                    // 펼친 듀오를 눕히면 띠가 길어 버튼이 다 들어간다. 접은 채 눕히면 짧아서 아이콘과 셔터를 양쪽에 나눈다
+                    val all1 = stripRight && all >= 560.dp
+                    if (!all1) {
+                        Column(
+                            Modifier.width(if (stripLeft) left + STRIP_EXTRA else 56.dp).fillMaxHeight().padding(top = if (stripLeft) stripTop else 0.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) { icons() }
+                        HGap(8.dp)
+                    }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { preview(Modifier, true) }
                         VGap(4.dp)
@@ -642,7 +686,8 @@ internal fun CameraScreen(
                         }
                     }
                     HGap(8.dp)
-                    Column(Modifier.width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (all1) rail(Modifier.width(right + STRIP_EXTRA).padding(top = stripTop))
+                    else Column(Modifier.width(if (stripRight) right + STRIP_EXTRA else 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         lookButton(LabelStyle.ICON)
                         VGap(24.dp)
                         shutter()

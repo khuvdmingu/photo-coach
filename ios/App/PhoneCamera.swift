@@ -318,6 +318,7 @@ final class PhoneCamera: NSObject, CameraDevice {
         motion.startDeviceMotionUpdates(to: .main) { [weak self] now, _ in
             guard let self, let now else { return }
             let g = now.gravity, r = now.rotationRate
+            self.hub.statusBar(hidden: statusBarHidden(self.host))
             self.hub.moved(x: -g.x, y: -g.y, z: -g.z, spin: (r.x * r.x + r.y * r.y + r.z * r.z).squareRoot(), screenDeg: facing(self.host).bodyDegrees)
         }
     }

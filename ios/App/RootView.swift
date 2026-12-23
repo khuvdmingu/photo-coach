@@ -29,6 +29,10 @@ func facing(_ host: UIViewController?) -> UIInterfaceOrientation {
     host?.viewIfLoaded?.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
 }
 
+func statusBarHidden(_ host: UIViewController?) -> Bool {
+    host?.viewIfLoaded?.window?.windowScene?.statusBarManager?.isStatusBarHidden ?? false
+}
+
 extension UIInterfaceOrientation {
     /// 화면이 폰 몸체에서 돌아간 각도 (Tilt.kt 와 같은 약속)
     var bodyDegrees: Int32 {

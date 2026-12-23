@@ -106,6 +106,8 @@ class Hub {
     internal val ready = mutableStateOf(false)
     internal val failed = mutableStateOf(false)
     internal val busy = mutableStateOf(false)
+    /** 시각과 배터리 줄이 숨어 있나 (가로로 눕히면 숨는다) */
+    internal val statusHidden = mutableStateOf(false)
     internal var onHide: () -> Unit = {}
 
     /** 미리보기 칸의 비율(가로 / 세로). 화면에 보이는 부분만 재려고 쓴다 */
@@ -139,6 +141,8 @@ class Hub {
         ready.value = false
         failed.value = true
     }
+
+    fun statusBar(hidden: Boolean) { statusHidden.value = hidden }
 
     /** 앱이 뒤로 갔다 */
     fun hidden() = onHide()
