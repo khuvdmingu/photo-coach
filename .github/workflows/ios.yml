@@ -44,7 +44,8 @@ jobs:
           chmod +x gradlew
           bash ios/tools/quiet.sh kotlin ./gradlew -p ios compileKotlinIosSimulatorArm64 --no-daemon --stacktrace
 
-  # 맥이 모자라면 15분쯤 뒤에 시작도 못 하고 취소된다. 그때만 두 번 더 신청한다 (app2, app3)
+  # 맥이 모자라면 15분쯤 뒤에 시작도 못 하고 끝난다. 그때만 다시 신청한다 (app2 부터).
+  # 결과가 failure 로 올 때도 cancelled 로 올 때도 있어서, 첫 단계가 남기는 started 로 시작했는지 가린다
   app:
     needs: check
     name: 설치 파일과 화면
@@ -52,7 +53,11 @@ jobs:
     timeout-minutes: 90
     env: &env
       VERSION: 0.1.${{ github.run_number }}
+    outputs: &outputs
+      started: ${{ steps.on.outputs.started }}
     steps: &steps
+      - id: on
+        run: echo started=yes >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with:
@@ -114,18 +119,40 @@ jobs:
 
   app2:
     needs: app
-    if: ${{ !cancelled() && needs.app.result == 'cancelled' }}
+    if: ${{ !cancelled() && (needs.app.result == 'failure' || needs.app.result == 'cancelled') && needs.app.outputs.started != 'yes' }}
     name: 설치 파일과 화면 (두 번째 신청)
     runs-on: xcode-27
     timeout-minutes: 90
     env: *env
+    outputs: *outputs
     steps: *steps
 
   app3:
     needs: app2
-    if: ${{ !cancelled() && needs.app2.result == 'cancelled' }}
+    if: ${{ !cancelled() && (needs.app2.result == 'failure' || needs.app2.result == 'cancelled') && needs.app2.outputs.started != 'yes' }}
     name: 설치 파일과 화면 (세 번째 신청)
     runs-on: xcode-27
     timeout-minutes: 90
     env: *env
+    outputs: *outputs
+    steps: *steps
+
+  app4:
+    needs: app3
+    if: ${{ !cancelled() && (needs.app3.result == 'failure' || needs.app3.result == 'cancelled') && needs.app3.outputs.started != 'yes' }}
+    name: 설치 파일과 화면 (네 번째 신청)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env: *env
+    outputs: *outputs
+    steps: *steps
+
+  app5:
+    needs: app4
+    if: ${{ !cancelled() && (needs.app4.result == 'failure' || needs.app4.result == 'cancelled') && needs.app4.outputs.started != 'yes' }}
+    name: 설치 파일과 화면 (다섯 번째 신청)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env: *env
+    outputs: *outputs
     steps: *steps
