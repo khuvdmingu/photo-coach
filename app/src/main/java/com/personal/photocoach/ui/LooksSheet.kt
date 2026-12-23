@@ -42,8 +42,8 @@ import kotlin.math.roundToInt
 
 /**
  * 색감 고르기 시트 내용. 시대(1550 옵스큐라 ~ 2011), 필름(후지, 라이카), 영화 세 묶음.
- * 줄마다 왼쪽에 지금 카메라 화면에 그 색감을 입힌 썸네일([thumbs]). 아직 없으면 대표 색 셋.
- * 영화 장면 그림은 저작권이 있어 넣지 않고, 내가 찍으려는 장면이 그 색이 되면 어떤지 보여 준다.
+ * 줄마다 왼쪽에 그 색감에 어울리는 장면을 새로 그린 우표(assets/scenes). 설정에서 바꾸면 지금 카메라 화면에 색감을 입힌 썸네일([thumbs]).
+ * 영화 장면을 옮긴 그림은 저작권이 있어 넣지 않는다.
  * 고른 색감은 펼쳐서 설명, 찍는 요령, 조리개 느낌, 추천 설정, 세기를 보여 준다.
  */
 @Composable
@@ -72,7 +72,8 @@ fun ColumnScope.LooksContent(
     labOn: Boolean,
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
-    thumbs: Map<String, ImageBitmap> = emptyMap(),
+    /** null 이면 우표 그림 */
+    thumbs: Map<String, ImageBitmap>? = null,
     /** 목록 대신 카메라 그림을 네 개씩 늘어놓는다 (화면 모양 필름 카메라) */
     cameras: Boolean = false,
 ) {
@@ -150,7 +151,7 @@ fun ColumnScope.LooksContent(
                         shelf.firstOrNull { it.id == current?.id }?.let { l ->
                         LookRow(
                             look = l,
-                            thumb = thumbs[l.id],
+                            thumb = thumbs?.get(l.id), live = thumbs != null,
                             selected = l.id == current?.id,
                             amount = amount,
                             warmth = warmth,
@@ -169,7 +170,7 @@ fun ColumnScope.LooksContent(
         } else items(list, key = { it.id }) { l ->
             LookRow(
                 look = l,
-                thumb = thumbs[l.id],
+                thumb = thumbs?.get(l.id), live = thumbs != null,
                 selected = l.id == current?.id,
                 amount = amount,
                 warmth = warmth,
@@ -196,6 +197,7 @@ fun ColumnScope.LooksContent(
 private fun LookRow(
     look: Look,
     thumb: ImageBitmap?,
+    live: Boolean,
     selected: Boolean,
     amount: Float,
     warmth: Float,
@@ -215,7 +217,8 @@ private fun LookRow(
     ) {
         Row(Modifier.fillMaxWidth().press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val tshape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
-            Box(
+            if (!live) Stamp(look, Modifier.size(width = 76.dp, height = 60.dp), scene = true)
+            else Box(
                 Modifier.size(56.dp).clip(tshape).background(Ink.Muted)
                     .then(if (selected) Modifier.border(2.dp, Ink.Primary, tshape) else Modifier),
                 contentAlignment = Alignment.Center,

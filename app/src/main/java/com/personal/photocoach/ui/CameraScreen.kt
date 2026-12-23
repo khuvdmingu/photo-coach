@@ -88,11 +88,13 @@ import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PhotoMetaReader
+import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.color.ColorLabPanel
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.coach.Aim
+import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.guideZoom
 import com.personal.photocoach.coach.roomToZoom
@@ -300,6 +302,10 @@ fun CameraScreen(
     val framing = remember { GuideSession() }
     var review by remember { mutableStateOf<ShotInfo?>(null) }
     var picked by remember { mutableStateOf<PickedPhoto?>(null) }
+    /** 주인공 살리기로 연 사진 */
+    var spot by remember { mutableStateOf<Uri?>(null) }
+    var spotSaving by remember { mutableStateOf(false) }
+    var crowd by remember { mutableStateOf(false) }
     val film = layoutStyle == LayoutStyle.CAMERA
     var print by remember { mutableStateOf<Print?>(null) }
     BackHandler(framing.active && countdown == 0) { framing.toggle() }
@@ -315,8 +321,9 @@ fun CameraScreen(
     }
     var split by remember { mutableFloatStateOf(0.5f) }
     BackHandler(comparing) { comparing = false }
-    // 색감 목록 썸네일: 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
+    // 색감 목록은 우표 그림이 기본. 설정에서 켜면 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
+    val liveThumbs = remember { prefs.liveThumbs }
     var notice by remember { mutableStateOf<Notice?>(null) }
     fun notifyUser(text: String) { notice = Notice(text) }
     var proTab by rememberSaveable { mutableStateOf(ProTab.ISO) }
@@ -357,12 +364,19 @@ fun CameraScreen(
         else -> 0
     }
 
-    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null
+    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
         ReadScene(framing, trackingView, quarter, paused = busy, kinds = content.subjects.keys,
             wide = scene == Scene.LANDSCAPE || scene == Scene.TRAVEL)
+    }
+    if (coachOn && !framing.active && trackingView != null && bound.ready && (scene == Scene.PEOPLE || scene == Scene.FULLBODY || scene == Scene.TRAVEL)) {
+        WatchCrowd(
+            trackingView, quarter,
+            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || clear,
+            kinds = content.subjects.keys,
+        ) { crowd = it }
     }
     val aim = if (guideVisible && !framing.applied) framing.target?.let { at ->
         val box = framing.box
@@ -390,7 +404,7 @@ fun CameraScreen(
 
     // ---- 안내 고르기: 1초에 4번 ----
     val inputsNow by rememberUpdatedState {
-        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id, barometer.change3h, weather = weatherOn)
+        Inputs(stats, info, motion.state.value, scene, zoom, ev, mode.id, barometer.change3h, crowd = crowd, weather = weatherOn)
     }
     val sceneNow by rememberUpdatedState(scene)
     LaunchedEffect(owner) {
@@ -496,7 +510,7 @@ fun CameraScreen(
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null &&
+        notice == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null &&
             !busy && countdown == 0 && voiceState == VoiceState.Idle,
     )
     val placeOn = remember { prefs.placeNudge }
@@ -739,6 +753,23 @@ fun CameraScreen(
         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
+    // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
+    val pickSpot = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) spot = uri }
+    fun saveSpot(uri: Uri, glow: Glow, power: Float) {
+        if (spotSaving) return
+        spotSaving = true
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.spotlight(context, uri, glow, power) }.getOrNull() }
+            spotSaving = false
+            if (saved == null) {
+                notifyUser(content.spotlight.getValue("failed"))
+            } else {
+                if (spot == uri) spot = null
+                notice = Notice(content.spotlight.getValue("saved"), "사진 보기") { openGallery(saved) }
+            }
+        }
+    }
+
     fun follow(r: Recipe, exact: Boolean) {
         picked = null
         val oldMode = mode
@@ -915,7 +946,7 @@ fun CameraScreen(
     }
 
     LaunchedEffect(showLooks, quarter) {
-        if (!showLooks) return@LaunchedEffect
+        if (!showLooks || !liveThumbs) return@LaunchedEffect
         val frame = previewView?.bitmap ?: return@LaunchedEffect
         // 시트는 가로로 들면 돌려 그리니, 썸네일은 그만큼 거꾸로 돌려 둬야 세상이 바로 보인다
         val src = withContext(Dispatchers.Default) { thumbSource(frame, -quarter * 90f) }
@@ -1177,7 +1208,7 @@ fun CameraScreen(
                         split = 0.5f
                         comparing = true
                     }),
-                    thumbs = thumbs,
+                    thumbs = if (liveThumbs) thumbs else null,
                     cameras = film,
                     maxListHeight = if (landscape) listH else null,
                 )
@@ -1188,10 +1219,20 @@ fun CameraScreen(
                 if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
+                    onSpotlight = { review = null; spot = shot.uri },
                 ) {
                     review = null
                     openGallery(shot.uri)
                 }
+            }
+            val focused = spot
+            Sheet(visible = focused != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+                if (focused != null) SpotlightCard(
+                    focused, content.spotlight, content.subjects.keys, spotSaving,
+                    onOther = { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onClose = { spot = null },
+                    onSave = { g, p -> saveSpot(focused, g, p) },
+                )
             }
             val photo = picked
             Sheet(visible = photo != null, onDismiss = { picked = null }, haze = hz, side = sheetSide) {
@@ -1269,7 +1310,7 @@ fun CameraScreen(
     }
 }
 
-/** 왼쪽 아래 색감 단추: 지금 색감의 세 가지 색을 동그라미로 보여 준다. 글자는 [labels] 설정대로 */
+/** 왼쪽 아래 색감 단추: 지금 색감의 우표를 보여 준다. 글자는 [labels] 설정대로 */
 @Composable
 private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val now = look?.takeIf { active }
@@ -1280,12 +1321,8 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
             .press(onClick).height(52.dp).clip(CircleShape).background(Ink.Muted).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (now != null && film) {
-            Stamp(now, Modifier.size(width = 48.dp, height = 40.dp))
-        } else if (now != null && now.swatch.isNotEmpty()) {
-            Row(Modifier.size(36.dp).clip(CircleShape)) {
-                for (c in now.swatch.take(3)) Box(Modifier.weight(1f).fillMaxHeight().background(Color(c)))
-            }
+        if (now != null) {
+            Stamp(now, Modifier.size(width = 48.dp, height = 40.dp), scene = !film)
         } else {
             Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = Ink.Text, size = 22.dp) }
         }

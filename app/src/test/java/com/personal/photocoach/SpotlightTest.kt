@@ -1,0 +1,81 @@
+package com.personal.photocoach
+
+import com.personal.photocoach.coach.Area
+import com.personal.photocoach.coach.Spot
+import com.personal.photocoach.coach.Spotlight
+import com.personal.photocoach.coach.Subject
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class SpotlightTest {
+    private fun person(l: Float, t: Float, r: Float, b: Float) = Subject(Subject.PERSON, 0.9f, Area(l, t, r, b))
+    private fun asset(n: String) = JSONObject(File("src/main/assets/coach/$n").readText(Charsets.UTF_8))
+
+    @Test
+    fun standingPersonGlowsAtFaceAndChest() {
+        val g = Spotlight.of(person(0.4f, 0.1f, 0.6f, 0.9f))
+        assertEquals(0.5f, g.x, 0.001f)
+        assertTrue(g.y in 0.2f..0.35f)
+        // 밝은 자리가 무릎까지 내려가지 않는다
+        assertTrue(g.y + g.ry < 0.6f)
+    }
+
+    @Test
+    fun objectGlowsAtItsCenter() {
+        val g = Spotlight.of(Subject(46, 0.8f, Area(0.2f, 0.4f, 0.4f, 0.6f)))
+        assertEquals(0.3f, g.x, 0.001f)
+        assertEquals(0.5f, g.y, 0.001f)
+        assertTrue(g.rx >= 0.2f && g.ry >= 0.2f)
+    }
+
+    @Test
+    fun tapPicksThePersonUnderIt() {
+        val a = person(0.1f, 0.2f, 0.3f, 0.9f)
+        val b = person(0.6f, 0.2f, 0.8f, 0.9f)
+        assertEquals(Spotlight.of(b), Spotlight.at(listOf(a, b), Spot(0.7f, 0.5f)))
+        val free = Spotlight.at(listOf(a, b), Spot(0.45f, 0.05f))
+        assertEquals(0.45f, free.x, 0.001f)
+        assertEquals(0.05f, free.y, 0.001f)
+    }
+
+    @Test
+    fun crowdMeansSmallerPeopleBehind() {
+        val main = person(0.35f, 0.1f, 0.65f, 0.95f)
+        assertFalse(Spotlight.crowd(emptyList()))
+        assertFalse(Spotlight.crowd(listOf(main)))
+        assertTrue(Spotlight.crowd(listOf(main, person(0.75f, 0.3f, 0.88f, 0.75f))))
+        // 비슷한 크기는 일행
+        assertFalse(Spotlight.crowd(listOf(main, person(0.02f, 0.1f, 0.3f, 0.95f))))
+        // 멀리 있는 점 같은 사람은 풍경
+        assertFalse(Spotlight.crowd(listOf(main, person(0.8f, 0.4f, 0.83f, 0.5f))))
+        // 사람 아닌 것
+        assertFalse(Spotlight.crowd(listOf(main, Subject(2, 0.9f, Area(0.7f, 0.3f, 0.95f, 0.6f)))))
+    }
+
+    @Test
+    fun wordsAndPracticeAreComplete() {
+        val words = asset("tips.json").getJSONObject("spotlight")
+        for (k in listOf("reading", "broken", "found", "none", "crowd", "saved", "failed")) assertTrue(k, words.getString(k).isNotBlank())
+        val terms = asset("terms.json").getJSONArray("terms")
+        val byId = (0 until terms.length()).map { terms.getJSONObject(it) }.associateBy { it.getString("id") }
+        for (id in listOf("distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur")) {
+            assertEquals(id, 2, byId.getValue(id).getJSONArray("lesson").length())
+            assertEquals(id, 2, byId.getValue(id).getJSONArray("choices").length())
+        }
+        assertEquals(3, byId.getValue("wb").getJSONArray("lesson").length())
+        assertEquals(3, byId.getValue("wb").getJSONArray("choices").length())
+    }
+
+    @Test
+    fun everyLookHasASceneStamp() {
+        val looks = asset("looks.json").getJSONArray("looks")
+        for (i in 0 until looks.length()) {
+            val id = looks.getJSONObject(i).getString("id")
+            assertTrue(id, File("src/main/assets/scenes/$id.webp").isFile)
+        }
+    }
+}

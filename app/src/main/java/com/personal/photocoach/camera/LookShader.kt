@@ -279,7 +279,11 @@ half4 main(float2 xy) {
      * 저장할 사진에 같은 색을 입힌다. GPU 로 한 번 그린 뒤 보통 비트맵으로 돌려준다.
      * 사진 한 장(약 1200만 화소) 기준 1초 안팎.
      */
-    fun render(src: Bitmap, p: LookParams): Bitmap {
+    fun render(src: Bitmap, p: LookParams): Bitmap =
+        draw(src, newShader().apply { setParams(p, src.width.toFloat(), src.height.toFloat(), 0f) })
+
+    /** 셰이더 하나를 사진 전체에 입힌다. 셰이더가 읽는 그림 이름은 content */
+    internal fun draw(src: Bitmap, shader: RuntimeShader): Bitmap {
         val w = src.width
         val h = src.height
         val reader = ImageReader.newInstance(
@@ -291,8 +295,6 @@ half4 main(float2 xy) {
         var out: Bitmap? = null
         try {
             node.setPosition(0, 0, w, h)
-            val shader = newShader()
-            shader.setParams(p, w.toFloat(), h.toFloat(), 0f)
             node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
             val canvas = node.beginRecording()
             canvas.drawBitmap(src, 0f, 0f, null)

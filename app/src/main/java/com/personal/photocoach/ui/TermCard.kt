@@ -82,7 +82,8 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
     VGap(12.dp)
     Txt(term.oneLine, Type.Body)
     when (term.id) {
-        "distortion" -> PortraitPractice(term)
+        "distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur" -> PairPractice(term)
+        "wb" -> WhitePractice(term)
         "backlight" -> LightPractice(term)
     }
     if (term.up.isNotBlank() || term.down.isNotBlank()) {

@@ -68,6 +68,10 @@ data class Term(
     val whenToUse: String,
     val tryKind: TryKind,
     val lesson: List<String>,
+    /** 사진으로 연습하기의 질문 */
+    val ask: String,
+    /** 고른 뒤 사진 밑에 나오는 이름. 사진 둘이면 둘째가 권하는 쪽 */
+    val choices: List<String>,
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
@@ -85,7 +89,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 이 사진처럼 찍기 카드의 문장 */
     val recipe: Map<String, String>,
     /** 2초 영상 화면의 문장 */
-    val vlog: Map<String, String>) {
+    val vlog: Map<String, String>,
+    /** 주인공 살리기 카드의 문장 */
+    val spotlight: Map<String, String>) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -115,7 +121,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val recipe = cook.keys().asSequence().associateWith { cook.getString(it) }
             val back = root.getJSONObject("review")
             val review = back.keys().asSequence().associateWith { back.getString(it) }
-            return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog)
+            val spot = root.getJSONObject("spotlight")
+            val spotlight = spot.keys().asSequence().associateWith { spot.getString(it) }
+            return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight)
         }
 
         private fun Context.readAsset(path: String): String =
@@ -162,6 +170,8 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
                     down = o.optString("down", ""),
                     whenToUse = o.optString("when", ""),
                     lesson = o.optJSONArray("lesson").strings(),
+                    ask = o.optString("ask", ""),
+                    choices = o.optJSONArray("choices").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE
                         "iso" -> TryKind.ISO

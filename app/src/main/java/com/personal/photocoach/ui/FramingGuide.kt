@@ -256,6 +256,59 @@ fun TrackSubject(session: GuideSession, view: PreviewView, quarter: Int, travel:
     }
 }
 
+/** 지금 화면을 사람이 보는 방향으로 바로 세운 작은 그림. 메인 스레드에서 부른다 */
+private suspend fun PreviewView.scene(quarter: Int): Upright? {
+    if (width <= 0 || height <= 0) return null
+    val k = 320f / maxOf(width, height)
+    val w = (width * k).roundToInt().coerceIn(1, 320)
+    val h = (height * k).roundToInt().coerceIn(1, 320)
+    val frame = runCatching { smallFrame(w, h) ?: bitmap }.getOrNull() ?: return null
+    return withContext(Dispatchers.Default) {
+        try {
+            val small = Bitmap.createScaledBitmap(frame, w, h, true)
+            val px = IntArray(w * h)
+            small.getPixels(px, 0, w, 0, 0, w, h)
+            if (small !== frame) small.recycle()
+            Upright.of(px, w, h, quarter)
+        } finally { frame.recycle() }
+    }
+}
+
+/**
+ * 구도 안내를 켜지 않았을 때, 사람을 찍는 장면에서만 3초에 한 번 뒤에 다른 사람이 있는지 본다.
+ * 지나가는 사람마다 말하지 않게 두 번 잇따라 보일 때만 켠다.
+ */
+@Composable
+fun WatchCrowd(view: PreviewView, quarter: Int, paused: Boolean, kinds: Set<Int>, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val owner = LocalLifecycleOwner.current
+    val quarterNow by rememberUpdatedState(quarter)
+    val pausedNow by rememberUpdatedState(paused)
+    val tell by rememberUpdatedState(onChange)
+    DisposableEffect(Unit) { onDispose { tell(false) } }
+    LaunchedEffect(view, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var model: SubjectModel? = null
+            var last = false
+            try {
+                withContext(Dispatchers.Default) { model = runCatching { SubjectModel(context, kinds) }.getOrNull() }
+                while (model != null) {
+                    delay(3000)
+                    if (pausedNow) continue
+                    val img = view.scene(quarterNow) ?: continue
+                    val now = withContext(Dispatchers.Default) {
+                        runCatching { model?.find(img)?.let(Spotlight::crowd) }.getOrNull() == true
+                    }
+                    tell(now && last)
+                    last = now
+                }
+            } finally {
+                model?.close()
+            }
+        }
+    }
+}
+
 /**
  * 1초에 한 번 장면을 읽는다: 무엇이 있는지(AI), 길이 어디로 모이는지(선 찾기).
  * 폰 안에서만 처리하고, 구도 안내가 켜져 있고 앱이 앞에 있을 때만 돈다. 모델을 못 열면 예전처럼 추적만 한다.
@@ -277,24 +330,14 @@ fun ReadScene(session: GuideSession, view: PreviewView, quarter: Int, paused: Bo
                 }
                 while (true) {
                     delay(if (pausedNow) 300 else 700)
-                    if (pausedNow || view.width <= 0 || view.height <= 0) continue
+                    if (pausedNow) continue
                     val q = quarterNow
                     val at = session.seen
                     val round = session.revision
-                    val k = 320f / maxOf(view.width, view.height)
-                    val w = (view.width * k).roundToInt().coerceIn(1, 320)
-                    val h = (view.height * k).roundToInt().coerceIn(1, 320)
-                    val bitmap = runCatching { view.smallFrame(w, h) ?: view.bitmap }.getOrNull() ?: continue
+                    val img = view.scene(q) ?: continue
                     val result = withContext(Dispatchers.Default) {
-                        try {
-                            val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
-                            val px = IntArray(w * h)
-                            small.getPixels(px, 0, w, 0, 0, w, h)
-                            if (small !== bitmap) small.recycle()
-                            val img = Upright.of(px, w, h, q)
-                            val (gray, gw, gh) = img.gray(128)
-                            Triple(runCatching { model?.find(img) }.getOrNull().orEmpty(), RoadFinder.find(gray, gw, gh), HorizonFinder.find(gray, gw, gh))
-                        } finally { bitmap.recycle() }
+                        val (gray, gw, gh) = img.gray(128)
+                        Triple(runCatching { model?.find(img) }.getOrNull().orEmpty(), RoadFinder.find(gray, gw, gh), HorizonFinder.find(gray, gw, gh))
                     }
                     // 그 사이 돌리거나 다시 골랐으면 버린다
                     if (q == quarterNow && round == session.revision && !pausedNow) session.read(result.first, result.second, at, q, result.third.takeIf { wideNow })
@@ -445,6 +488,7 @@ fun ColumnScope.ShotCard(
     numbers: Boolean,
     close: () -> Unit,
     onTerm: (Term) -> Unit,
+    onSpotlight: () -> Unit,
     gallery: () -> Unit,
 ) {
     var lines by remember { mutableStateOf(true) }
@@ -462,7 +506,9 @@ fun ColumnScope.ShotCard(
             if (lines && shot.guide != null) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)
         }
     }
-    VGap(12.dp)
+    // 사진에 그린 선이라 사진 바로 밑에 둔다
+    if (shot.guide != null) Row(Modifier.offset(x = (-12).dp)) { LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines } }
+    else VGap(12.dp)
     val l = shot.lesson
     if (l.good) {
         Txt(words.getValue("good"), Type.Body)
@@ -502,8 +548,8 @@ fun ColumnScope.ShotCard(
     Txt(facts.joinToString(", "), Type.Meta)
     VGap(8.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
+        PillButton("주인공 살리기", tone = Tone.PRIMARY, height = 44.dp, onClick = onSpotlight)
         Spacer(Modifier.weight(1f))
-        PillButton("갤러리에서 보기", height = 44.dp, onClick = gallery)
+        LinkButton("갤러리에서 보기", onClick = gallery)
     }
 }
