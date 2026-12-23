@@ -118,7 +118,8 @@ data class BindConfig(val mode: CaptureMode, val ratio: Ratio, val ultraHdr: Boo
 @androidx.annotation.OptIn(markerClass = [ExperimentalCamera2Interop::class])
 class CameraController(private val context: Context) {
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-    private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    /** 색 입히기는 화면을 떠나도(설정으로 가도) 끝까지 한다. 그래서 컨트롤러마다 끄지 않는 하나를 같이 쓴다 */
+    private val ioExecutor: ExecutorService = POST
     private val main = Handler(Looper.getMainLooper())
     private val mainExecutor = ContextCompat.getMainExecutor(context)
 
@@ -609,6 +610,7 @@ class CameraController(private val context: Context) {
         val screenTurn = when (rotationNow) {
             Surface.ROTATION_270 -> 270
             Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
             else -> 0
         }
 
@@ -619,7 +621,7 @@ class CameraController(private val context: Context) {
                 val uri = outputFileResults.savedUri
                 // RAW 는 따로 저장만 하고 알림은 JPEG 쪽에서
                 if (outputFileResults.imageFormat == ImageFormat.RAW_SENSOR) return
-                if (!needPost || uri == null || released) {
+                if (!needPost || uri == null) {
                     _busy.value = false
                     if (!released) onSaved(uri)
                     return
@@ -633,6 +635,7 @@ class CameraController(private val context: Context) {
                     }
                     main.post {
                         _busy.value = false
+                        if (released) return@post
                         if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요" else "색을 입히지 못했어요. 원래 사진은 저장했어요")
                     }
                 }
@@ -640,7 +643,7 @@ class CameraController(private val context: Context) {
 
             override fun onError(exception: ImageCaptureException) {
                 if (!processing) _busy.value = false
-                onFail("저장하지 못했어요")
+                if (!released) onFail("저장하지 못했어요")
             }
         }
 
@@ -670,6 +673,10 @@ class CameraController(private val context: Context) {
         sampling = false
         main.removeCallbacks(sampler)
         analysisExecutor.shutdown()
-        ioExecutor.shutdown()
+        // ioExecutor(POST) 는 끄지 않는다: 남은 색 입히기를 마저 한다
+    }
+
+    private companion object {
+        val POST: ExecutorService = Executors.newSingleThreadExecutor()
     }
 }

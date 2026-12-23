@@ -49,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -257,6 +258,7 @@ fun CameraScreen(
         onDispose {
             owner.lifecycle.removeObserver(obs)
             motion.stop()
+            barometer.stop()
             controller.release()
             shutterFx.release()
             voice.release()
@@ -280,6 +282,10 @@ fun CameraScreen(
     val pro by controller.pro.collectAsState()
     val bound by controller.bound.collectAsState()
     val busy by controller.busy.collectAsState()
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    fun notifyUser(text: String) { notice = Notice(text) }
+    // 저장 중 뒤로가기로 앱이 뒤로 가면 카메라가 닫혀 사진이 빠질 수 있다 (시트가 열려 있으면 시트가 먼저 닫힌다)
+    BackHandler(busy) { notifyUser("사진을 저장하고 있어요. 잠깐만요") }
     val voiceState by voice.state.collectAsState()
     val motionState = motion.state.collectAsState()
     val hold by remember { derivedStateOf { motionState.value.holdDeg } }
@@ -313,12 +319,14 @@ fun CameraScreen(
         delay(400)
         prefs.grade = if (grade.isIdentity) "" else grade.json().toString()
     }
+    // 만진 뒤 0.4초 안에 화면을 떠나면(2초 영상, 설정) 위 저장이 취소된다. 떠날 때 한 번 더 저장
+    DisposableEffect(Unit) {
+        onDispose { prefs.grade = if (grade.isIdentity) "" else grade.json().toString() }
+    }
     var split by remember { mutableFloatStateOf(0.5f) }
     BackHandler(comparing) { comparing = false }
     // 색감 목록 썸네일: 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
-    var notice by remember { mutableStateOf<Notice?>(null) }
-    fun notifyUser(text: String) { notice = Notice(text) }
     var proTab by rememberSaveable { mutableStateOf(ProTab.ISO) }
     var focusAt by remember { mutableStateOf<Offset?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
@@ -379,12 +387,20 @@ fun CameraScreen(
         controller.setFlash(flash)
         prefs.flash = flash
     }
+    // RAW 알림은 화면에 들어올 때 한 번만 (모드를 바꿀 때마다 같은 말이 나오지 않게)
+    var rawWarned by remember { mutableStateOf(false) }
     LaunchedEffect(bound) {
         val b = bound
         if (b.ready && b.mode.ext != ExtensionMode.NONE && b.mode != CaptureMode.PHOTO && !b.usingExtension) {
             notifyUser("이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요")
-        } else if (b.ready && raw && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
-            notifyUser("이 모드에서는 RAW를 같이 남길 수 없어요. 프로 모드에서 돼요")
+        } else if (b.ready && raw && !rawWarned && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
+            rawWarned = true
+            // 프로 모드는 심화 화면에만 있다
+            notifyUser(when {
+                b.mode == CaptureMode.PRO -> "이 폰은 프로 모드에서도 RAW를 같이 남길 수 없어요"
+                uiLevel == UiLevel.ADVANCED -> "RAW는 프로 모드에서만 같이 남겨요"
+                else -> "RAW는 심화 화면의 프로 모드에서만 같이 남겨요"
+            })
         }
     }
 
@@ -1064,7 +1080,10 @@ fun CameraScreen(
                             readouts()
                         }
                         print?.let { p ->
-                            PrintCard(p, quarter, onOpen = { print = null; openGallery(p.uri) }, onClose = { print = null })
+                            // 새 사진이면 카드를 새로 만든다 (앞 사진 그림이 비치거나 앞 카드의 시간이 새 카드를 닫지 않게)
+                            key(p.uri) {
+                                PrintCard(p, quarter, onOpen = { print = null; openGallery(p.uri) }, onClose = { print = null })
+                            }
                         }
                     }
                 }

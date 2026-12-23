@@ -80,6 +80,9 @@ object PostProcess {
             inSampleSize = sample
         }
         var bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        // 원본을 지우면 잃는 것이 있으면 남긴다: 줄여서 연 큰 사진(50MP 이상), 색을 입혀 HDR(게인맵)이 빠지는 Ultra HDR 사진
+        val hadGainmap = android.os.Build.VERSION.SDK_INT >= 34 && bmp.hasGainmap()
+        val mustKeep = sample > 1 || (hadGainmap && !params.isIdentity)
 
         // 3) 방향 바로 세우기
         val deg = when (orientation) {
@@ -137,7 +140,7 @@ object PostProcess {
             val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
             if (cr.update(target, publish, null, null) != 1) return null
             pending = null
-            if (!keepOriginal) runCatching { cr.delete(uri, null, null) }
+            if (!keepOriginal && !mustKeep) runCatching { cr.delete(uri, null, null) }
             return target
         } finally {
             out.recycle()
