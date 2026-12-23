@@ -130,7 +130,7 @@ private val STRIP = 72.dp
 /** 띠 안의 것들은 화면 끝에서 48 떨어진 줄에 가운데를 맞춘다 (시각과 같은 줄) */
 private val STRIP_EXTRA = 12.dp
 /** 띠에서 카메라 구멍과 시각, 배터리가 끝나는 자리. 시각이 숨으면 카메라만 피한다 */
-private val STRIP_TOP = 156.dp
+private val STRIP_TOP = 164.dp
 private val STRIP_TOP_BARE = 88.dp
 
 /** 카메라 화면을 어떻게 나눌지. 기준은 아이폰 듀오: 두 화면 다 정사각형에 가까워 위아래로 쌓으면 미리보기가 작아진다 */
@@ -639,8 +639,9 @@ internal fun CameraScreen(
                     lab(Modifier.widthIn(max = 560.dp))
                 }
                 comparing -> {
-                    // 세로로 넉넉하면 위아래 버튼 줄이 사진을 덮지 않게 비운다
-                    Box(Modifier.fillMaxSize().padding(top = if (wide) 0.dp else 76.dp, bottom = if (wide) 0.dp else 60.dp), contentAlignment = Alignment.Center) { preview(Modifier, wide) }
+                    // 세로로 넉넉하면 위아래 버튼 줄이 사진을 덮지 않게 비운다. 접은 채 눕힌 화면만 낮아서 겹쳐 둔다
+                    val roomy = all >= 560.dp
+                    Box(Modifier.fillMaxSize().padding(top = if (roomy) 76.dp else 0.dp, bottom = if (roomy) 60.dp else 0.dp), contentAlignment = Alignment.Center) { preview(Modifier, wide) }
                     CompareControls(look?.title ?: "색온도", split, { split = it },
                         back = { comparing = false; showLooks = true }, done = { comparing = false; showLooks = false })
                 }

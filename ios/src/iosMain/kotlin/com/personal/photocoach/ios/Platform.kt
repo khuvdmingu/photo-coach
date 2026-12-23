@@ -6,6 +6,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import com.personal.photocoach.R
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -41,15 +44,25 @@ fun fixed1(v: Double): String {
 /**
  * 한글이 낱말 가운데에서 줄이 바뀌지 않게, 붙어 있는 한글 사이에 '붙이는 글자'(U+2060)를 넣는다.
  * 안드로이드판은 LineBreak 의 낱말 단위 줄바꿈을 쓰는데 아이폰 Compose 에는 그것이 없다.
+ * 문장 끝의 짧은 낱말("보세요.")이 혼자 다음 줄로 떨어지지 않게 마지막 빈칸은 '줄이 안 바뀌는 빈칸'(U+00A0)으로 바꾼다.
  */
 fun keepWords(text: String): String {
     if (text.length < 8) return text
     val out = StringBuilder(text.length * 2)
+    val last = text.lastIndexOf(' ')
+    val glue = if (last >= 8 && text.length - last <= 7 && '\n' !in text) last else -1
     for (i in text.indices) {
-        out.append(text[i])
+        out.append(if (i == glue) '\u00A0' else text[i])
         if (i + 1 < text.length && text[i] in '가'..'힣' && text[i + 1] in '가'..'힣') out.append('\u2060')
     }
     return out.toString()
+}
+
+/** 수평 연습 그림의 비율. 화면이 낮은 듀오에서는 납작하게 해서 아래 설명까지 한눈에 보이게 한다 */
+@Composable
+fun lessonRatio(): Float {
+    val high = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return if (high < 720.dp) 2.5f else 1.78f
 }
 
 // ---- 앱에 넣은 자료 ----

@@ -34,7 +34,7 @@ lit() {
   for d in $IDS; do
     rm -f $f
     xcrun simctl io "$DEV" screenshot --display="${d%:*}" $f >/dev/null 2>&1
-    [ "$(stat -f%z $f 2>/dev/null || echo 0)" -gt 60000 ] && LIT="$LIT $d"
+    [ "$(stat -f%z $f 2>/dev/null || echo 0)" -gt 300000 ] && LIT="$LIT $d"
   done
   echo "켜진 화면:$LIT"
 }
@@ -106,15 +106,16 @@ snap inner-tall-glossary $READY $TALL -screen glossary
 snap inner-wide $READY $WIDE -demo window_light.jpg
 snap inner-wide-looks $READY $WIDE -demo wb_cake.webp -coach.look y1972 -screen looks
 snap inner-wide-compare $READY $WIDE -demo wb_cake.webp -coach.look y1972 -screen compare
-snap inner-wide-settings $READY $WIDE -screen settings
 
 # 진짜로 펼쳐 보기. 되면 안쪽 화면이 켜진다
 source "$(dirname "$0")/unfold.sh"
 if unfold; then
   snap open-camera $READY -demo window_light.jpg
   snap open-looks $READY -demo wb_cake.webp -coach.look y1972 -screen looks
+  snap open-lab $READY -demo wb_cake.webp -screen lab
   snap open-wide $READY -demo window_light.jpg -landscape YES
-  snap open-glossary $READY -screen glossary
+  snap open-wide-looks $READY -demo wb_cake.webp -coach.look y1972 -landscape YES -screen looks
+  snap open-settings $READY -screen settings
 else
   echo "::notice::가상 듀오를 펼치지 못했어요. 안쪽 화면은 크기만 맞춰 그린 inner- 그림으로 본다"
 fi

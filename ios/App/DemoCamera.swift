@@ -86,7 +86,7 @@ final class DemoCamera: NSObject, CameraDevice {
         guard let v = host?.viewIfLoaded, let w = v.window else { return }
         let i = v.safeAreaInsets
         let now = "크기 \(Int(v.bounds.width))x\(Int(v.bounds.height)) 여백 위 \(i.top) 왼 \(i.left) 아래 \(i.bottom) 오른 \(i.right) 시각 줄 \(w.windowScene?.statusBarManager?.statusBarFrame ?? .zero) 숨김 \(statusBarHidden(host))"
-        if now != seen { NSLog("@@SCREEN %@", now) }
+        if now != seen { FileHandle.standardError.write(Data("@@SCREEN \(now)\n".utf8)) }
         seen = now
     }
 

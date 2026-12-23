@@ -29,20 +29,21 @@ struct RootView: UIViewControllerRepresentable {
 final class InnerScreen: UIViewController {
     private let inner: UIViewController
     private let size: CGSize
+    private let gap: UIEdgeInsets
 
     static func wrap(_ screen: UIViewController) -> UIViewController {
         func numbers(_ key: String) -> [CGFloat] {
             (UserDefaults.standard.string(forKey: key) ?? "").split(separator: "x").compactMap { Double($0) }.map { CGFloat($0) }
         }
         let size = numbers("canvas"), gap = numbers("insets")
-        guard size.count == 2 else { return screen }
-        if gap.count == 4 { screen.additionalSafeAreaInsets = UIEdgeInsets(top: gap[0], left: gap[1], bottom: gap[2], right: gap[3]) }
-        return InnerScreen(screen, CGSize(width: size[0], height: size[1]))
+        guard size.count == 2, gap.count == 4 else { return screen }
+        return InnerScreen(screen, CGSize(width: size[0], height: size[1]), UIEdgeInsets(top: gap[0], left: gap[1], bottom: gap[2], right: gap[3]))
     }
 
-    private init(_ inner: UIViewController, _ size: CGSize) {
+    private init(_ inner: UIViewController, _ size: CGSize, _ gap: UIEdgeInsets) {
         self.inner = inner
         self.size = size
+        self.gap = gap
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -54,17 +55,26 @@ final class InnerScreen: UIViewController {
         addChild(inner)
         view.addSubview(inner.view)
         inner.didMove(toParent: self)
+        for wait in [0.5, 1.5, 3] { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in self?.trim() } }
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // 진짜 화면의 여백 안쪽에 놓아야 위에서 정한 여백만 남는다
         let area = view.bounds.inset(by: view.safeAreaInsets)
         let k = min(area.width / size.width, area.height / size.height)
         inner.view.transform = .identity
         inner.view.bounds = CGRect(origin: .zero, size: size)
         inner.view.center = CGPoint(x: area.midX, y: area.midY)
         inner.view.transform = CGAffineTransform(scaleX: k, y: k)
+        trim()
+    }
+
+    /// 바깥 화면의 여백이 줄인 화면에도 그대로 넘어온다. 그만큼 빼서 정한 여백만 남긴다
+    private func trim() {
+        let now = inner.view.safeAreaInsets, more = inner.additionalSafeAreaInsets
+        let need = UIEdgeInsets(top: gap.top - now.top + more.top, left: gap.left - now.left + more.left,
+                                bottom: gap.bottom - now.bottom + more.bottom, right: gap.right - now.right + more.right)
+        if now != gap, need != more { inner.additionalSafeAreaInsets = need }
     }
 }
 

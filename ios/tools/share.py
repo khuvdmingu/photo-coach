@@ -127,9 +127,10 @@ FILES = {
     "ui/Components.kt": [
         rep("import androidx.activity.compose.BackHandler", "import androidx.compose.ui.backhandler.BackHandler"),
         # 듀오는 시각과 배터리가 옆 띠에 있다. 시트가 그 띠를 덮지 않게 한다
-        rep("                    .fillMaxWidth()\n                    .statusBarsPadding()", "                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))\n                    .fillMaxWidth()\n                    .statusBarsPadding()"),
-        rep("                    .padding(8.dp)\n                    .fillMaxHeight()", "                    .windowInsetsPadding(WindowInsets.safeDrawing.only(if (side > 0) WindowInsetsSides.End else WindowInsetsSides.Start))\n                    .padding(8.dp)\n                    .fillMaxHeight()"),
-        rep("import androidx.compose.foundation.layout.statusBarsPadding\n", "import androidx.compose.foundation.layout.statusBarsPadding\nimport androidx.compose.foundation.layout.WindowInsets\nimport androidx.compose.foundation.layout.WindowInsetsSides\nimport androidx.compose.foundation.layout.only\nimport androidx.compose.foundation.layout.safeDrawing\nimport androidx.compose.foundation.layout.windowInsetsPadding\n"),
+        rep("                    .fillMaxWidth()\n                    .statusBarsPadding()", "                    .besideStrip()\n                    .fillMaxWidth()\n                    .statusBarsPadding()"),
+        rep("                    .padding(8.dp)\n                    .fillMaxHeight()", "                    .besideStrip(start = side < 0, end = side > 0)\n                    .padding(8.dp)\n                    .fillMaxHeight()"),
+        # 홈 막대 위로 빈 자리가 두 번 겹치지 않게, 글은 막대 아래까지 밀려 내려가게
+        rep("                    .navigationBarsPadding()\n                    .verticalScroll(rememberScrollState())\n                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp)", "                    .verticalScroll(rememberScrollState())\n                    .sheetBottom()\n                    .padding(start = 20.dp, end = 20.dp, top = 24.dp)"),
         rep("        text = text,\n        modifier = modifier,", "        text = remember(text) { com.personal.photocoach.ios.keepWords(text) },\n        modifier = modifier,"),
     ],
     "ui/CompareView.kt": [],
@@ -174,6 +175,9 @@ FILES = {
         rep("import androidx.activity.compose.BackHandler", "import androidx.compose.ui.backhandler.BackHandler"),
         rep("import androidx.compose.ui.res.painterResource", "import com.personal.photocoach.ios.painterResource"),
         rep("    val context = LocalContext.current\n"),
+        # 듀오는 화면이 낮아 설명이 '다음' 버튼 밑으로 잘린다
+        rep("aspectRatio(1.78f)", "aspectRatio(com.personal.photocoach.ios.lessonRatio())"),
+        rep("                    VGap(24.dp)\n                    HorizonLesson()\n                    VGap(24.dp)", "                    VGap(16.dp)\n                    HorizonLesson()\n                    VGap(16.dp)"),
         # 권한은 카메라 화면이 열리면서 묻는다
         cut("    val ask = rememberLauncherForActivityResult(", "    BackHandler(page > 0)", "    val openCamera = { onDone(scene) }\n"),
     ],
