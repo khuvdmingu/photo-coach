@@ -32,8 +32,8 @@
 - 2026-12-22 저녁: v0.2.57 이 위 내용(이 사진처럼 찍기까지). 이어서 feat/vlog: 2초 영상 화면(`vlog/`, CameraX 영상, Media3 Transformer 1.8.0). 지시서 10절 71~73 실기기 확인 대기.
 - 2026-12-22 밤: v0.2.61 까지 배포. feat/polish: 가상 폰 화면 확인(지시서 맨 끝)으로 찾은 것 고침(색감이 사진 바깥까지 물들던 것, 한글 줄바꿈 `KoreanWrap`, 설정 제목 크기, 2초 영상 자리). 지시서 10절 71~76 실기기 확인 대기.
 - 2026-12-22 밤: feat/spotlight. 주인공 살리기, 뒤에 사람 안내, 색감 장면 우표 44장(`assets/scenes/`, 코덱스, 원본 work/photo-coach-assets/looks-2026-12-22, 자르기 `tools/cut_stamps.py`), 사진 연습 아홉 가지(`tools/make_practice.py`). [IA](docs/IA.md) 9절, 지시서 10절 77~81 실기기 확인 대기.
-- 2026-12-24: feat/spotlight 를 main 에 합침(d2e6708). 가상 폰 확인(check/screens d39c189) 이상 없음. 정식 APK 는 아직 없다: GitHub 계정의 결제나 사용 한도에 걸려 Actions 가 시작을 못 한다(main #74). 풀리면 Actions 의 Android APK 를 main 에서 Run workflow. 최신 릴리스는 v0.2.66. 같은 날 검토 브랜치 duet-qa-1224(f6a0776 까지, 고침 39와 몇 가지, 기록 docs/duet-review/2026-12-24.md)도 합침. 합친 결과는 빌드가 막혀 컴파일과 시험을 아직 못 돌렸으니, 풀리면 먼저 빌드부터 확인한다.
-- 저장소 khuvdmingu/photo-coach(비공개). 기본 브랜치는 아직 feat/stage1 (main 으로 바꾸는 건 사용자 몫).
+- 2026-12-24: 주인공 살리기(feat/spotlight)와 검토 브랜치 duet-qa-1224(06f0210 까지, 기록과 폰 확인 목록은 docs/duet-review/2026-12-24.md)를 main 에 합침. CameraX 1.5.3(1.5.1 은 안드로이드 17 일부 기기에서 카메라를 묶을 때 멈춘다). 가상 폰 확인(check/screens d536d2e) 이상 없음. v0.2.78 은 이 사진처럼 찍기에서 앞 사진 내용이 남으니 그 다음 판을 쓴다. 지시서 10절 77~81 과 검토 기록의 폰 확인 목록 실기기 확인 대기.
+- 저장소 khuvdmingu/photo-coach(12-24부터 공개, 빌드 무료 시간 때문. 사용자가 2027-01-01 뒤 비공개로 되돌릴 계획. 공개인 동안 실제 인물 사진, 위치, 회사 내용, 키를 올리지 않는다). 기본 브랜치는 아직 feat/stage1 (main 으로 바꾸는 건 사용자 몫).
 
 ## 빌드 기록 읽기
 
