@@ -1,40 +1,40 @@
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | bad color buffer handle 212
-INFO         | Initialized camera with name: environment
-INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
-INFO         | createView
-INFO         | removeView: view=0x5646941493f0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5646941493f0
+INFO         | removeView: view=0x559aec22cb00
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x56469183bef0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x56467c302bb0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x56467c302790
+INFO         | removeView: view=0x559ad5f10bb0
 INFO         | Initialized camera with name: environment
 INFO         | createView
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
-[h264 @ 0x5646728dad00] no frame!
-[h264 @ 0x5646728dad00] no frame!
-[h264 @ 0x5646728dad00] no frame!
-[h264 @ 0x564691915200] no frame!
-[h264 @ 0x564691915200] no frame!
-[h264 @ 0x5646838b1200] no frame!
-[h264 @ 0x5646838b1200] no frame!
-INFO         | removeView: view=0x56467c302790
+[h264 @ 0x559af4544000] no frame!
+[h264 @ 0x559af4544000] no frame!
+[h264 @ 0x559ae9e48900] no frame!
+[h264 @ 0x559ae9e48900] no frame!
+[h264 @ 0x559ad4df8d80] no frame!
+[h264 @ 0x559ad4df8d80] no frame!
+[h264 @ 0x559ad4df8d80] no frame!
+INFO         | removeView: view=0x559acc31fc30
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x56469186ef20
+INFO         | removeView: view=0x559acc31fc30
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x56469186ef20
+INFO         | removeView: view=0x559aec33b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
+INFO         | removeView: view=0x559af8527d90
+INFO         | Initialized camera with name: environment
+INFO         | createView
+[h264 @ 0x559ad1906900] no frame!
+[h264 @ 0x559ad1906900] no frame!
+[h264 @ 0x559b05a02400] no frame!
+[h264 @ 0x559b05a02400] no frame!
+ERROR        | Failed to find ColorBuffer: 542
+ERROR        | Failed to bind to texture: invalid color buffer.
+[h264 @ 0x559b05a06400] no frame!
+[h264 @ 0x559b05a06400] no frame!
+[h264 @ 0x559b05a06400] no frame!
