@@ -933,14 +933,25 @@ fun CameraScreen(
 
     LaunchedEffect(showLooks, quarter) {
         if (!showLooks) return@LaunchedEffect
-        val frame = previewView?.bitmap ?: return@LaunchedEffect
+        // 보이는 부분만 작게 뜬다 (전체를 뜨면 메인 스레드에서 10MB 넘게 옮겨 시트가 버벅인다)
+        val pv = previewView ?: return@LaunchedEffect
+        val frame = runCatching {
+            val w = 240
+            val h = if (pv.width > 0) (w * pv.height.toFloat() / pv.width).toInt().coerceAtLeast(1) else 320
+            pv.smallFrame(w, h) ?: pv.bitmap
+        }.getOrNull() ?: return@LaunchedEffect
         // 시트는 가로로 들면 돌려 그리니, 썸네일은 그만큼 거꾸로 돌려 둬야 세상이 바로 보인다
-        val src = withContext(Dispatchers.Default) { thumbSource(frame, -quarter * 90f) }
-        frame.recycle()
-        thumbs.clear()
+        var src: android.graphics.Bitmap? = null
+        try {
+            src = withContext(Dispatchers.Default) { thumbSource(frame, -quarter * 90f) }
+        } finally {
+            if (src !== frame) frame.recycle()
+        }
+        val source = src ?: return@LaunchedEffect
+        // 비우지 않고 덮어쓴다 (돌릴 때 색 견본으로 깜박이지 않게)
         for (l in content.looks) {
             val b = withContext(Dispatchers.Default) {
-                runCatching { LookShader.render(src, LookParams(l, 1f, 0f)) }.getOrNull()
+                runCatching { LookShader.render(source, LookParams(l, 1f, 0f)) }.getOrNull()
             } ?: continue
             thumbs[l.id] = b.asImageBitmap()
         }

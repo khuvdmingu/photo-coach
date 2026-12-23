@@ -296,71 +296,79 @@ class CameraController(private val context: Context) {
         for (plan in plans) {
             val formats = safe { ImageCapture.getImageCaptureCapabilities(prov.getCameraInfo(plan.selector)).supportedOutputFormats }
                 ?: emptySet()
-            val format = when {
+            val preferred = when {
                 cfg.raw && ImageCapture.OUTPUT_FORMAT_RAW_JPEG in formats -> ImageCapture.OUTPUT_FORMAT_RAW_JPEG
                 cfg.ultraHdr && ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR in formats -> ImageCapture.OUTPUT_FORMAT_JPEG_ULTRA_HDR
                 else -> ImageCapture.OUTPUT_FORMAT_JPEG
             }
-            try {
-                val pb = Preview.Builder()
-                    .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
-                if (plan.callback) Camera2Interop.Extender(pb).setSessionCaptureCallback(captureCallback)
-                val preview = pb.build()
-                preview.setSurfaceProvider(view.surfaceProvider)
+            // RAW, Ultra HDR 조합만 거절당한 것이면 같은 방법을 보통 JPEG 로 한 번 더 (카메라가 아예 안 열리지 않게)
+            for (format in listOf(preferred, ImageCapture.OUTPUT_FORMAT_JPEG).distinct()) {
+                val cam = try {
+                    val pb = Preview.Builder()
+                        .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build())
+                    if (plan.callback) Camera2Interop.Extender(pb).setSessionCaptureCallback(captureCallback)
+                    val preview = pb.build()
+                    preview.setSurfaceProvider(view.surfaceProvider)
 
-                val capture = ImageCapture.Builder()
-                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-                    .setResolutionSelector(
-                        ResolutionSelector.Builder()
-                            .setAspectRatioStrategy(aspect)
-                            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
-                            .build(),
-                    )
-                    .setOutputFormat(format)
-                    .setFlashMode(flashNow)
-                    .setTargetRotation(rotationNow)
-                    .build()
-
-                val group = UseCaseGroup.Builder()
-                    .setViewPort(viewPort(cfg.ratio))
-                    .addUseCase(preview)
-                    .addUseCase(capture)
-                val analysis = if (plan.analysis) {
-                    ImageAnalysis.Builder()
+                    val capture = ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                        .setResolutionSelector(
+                            ResolutionSelector.Builder()
+                                .setAspectRatioStrategy(aspect)
+                                .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                                .build(),
+                        )
+                        .setOutputFormat(format)
+                        .setFlashMode(flashNow)
                         .setTargetRotation(rotationNow)
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build().also { useCase ->
-                            useCase.setAnalyzer(analysisExecutor, FrameAnalyzer { _stats.value = it })
-                            group.addUseCase(useCase)
-                        }
-                } else null
+                        .build()
 
-                prov.unbindAll()
-                val cam = prov.bindToLifecycle(own, plan.selector, group.build())
-                camera = cam
-                imageAnalysis = analysis
-                imageCapture = capture
-                _bound.value = BoundState(cfg.mode, plan.ext, plan.analysis, format, ready = true)
+                    val group = UseCaseGroup.Builder()
+                        .setViewPort(viewPort(cfg.ratio))
+                        .addUseCase(preview)
+                        .addUseCase(capture)
+                    val analysis = if (plan.analysis) {
+                        ImageAnalysis.Builder()
+                            .setTargetRotation(rotationNow)
+                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                            .build().also { useCase ->
+                                useCase.setAnalyzer(analysisExecutor, FrameAnalyzer { _stats.value = it })
+                                group.addUseCase(useCase)
+                            }
+                    } else null
+
+                    prov.unbindAll()
+                    val c = prov.bindToLifecycle(own, plan.selector, group.build())
+                    camera = c
+                    imageAnalysis = analysis
+                    imageCapture = capture
+                    _bound.value = BoundState(cfg.mode, plan.ext, plan.analysis, format, ready = true)
+                    c
+                } catch (_: Exception) {
+                    null // 다음 방법으로
+                } ?: continue
+                // 묶은 뒤 준비가 하나 실패했다고 더 약한 방법(확장 없이)으로 다시 묶지 않는다
                 setSampling(!plan.analysis)
-                readCapabilities(cam)
-
-                zoomLive?.removeObservers(own)
-                val zl = cam.cameraInfo.zoomState
-                zoomLive = zl
-                zl.observe(own) { z ->
-                    _zoom.value = z.zoomRatio
-                    _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
+                safe { readCapabilities(cam) }
+                safe {
+                    zoomLive?.removeObservers(own)
+                    val zl = cam.cameraInfo.zoomState
+                    zoomLive = zl
+                    zl.observe(own) { z ->
+                        _zoom.value = z.zoomRatio
+                        _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
+                    }
+                    // 모드마다 배율 범위가 다르다. 범위 밖 값을 그대로 넣으면 거절당해 1배로 남는다
+                    zl.value?.let { wantZoom = wantZoom.coerceIn(it.minZoomRatio, it.maxZoomRatio) }
+                    cam.cameraControl.setZoomRatio(wantZoom)
                 }
-                // 모드마다 배율 범위가 다르다. 범위 밖 값을 그대로 넣으면 거절당해 1배로 남는다
-                zl.value?.let { wantZoom = wantZoom.coerceIn(it.minZoomRatio, it.maxZoomRatio) }
-                cam.cameraControl.setZoomRatio(wantZoom)
-                val ex = _exposure.value
-                if (ex == null) _exposureIndex.value = 0
-                else if (_exposureIndex.value != 0) setExposureIndex(_exposureIndex.value)
-                applyCamera2()
+                safe {
+                    val ex = _exposure.value
+                    if (ex == null) _exposureIndex.value = 0
+                    else if (_exposureIndex.value != 0) setExposureIndex(_exposureIndex.value)
+                }
+                safe { applyCamera2() }
                 return
-            } catch (_: Exception) {
-                // 다음 방법으로
             }
         }
         imageCapture = null
