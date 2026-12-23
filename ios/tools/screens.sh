@@ -19,7 +19,7 @@ print(sorted(ds)[-1][-1] if ds else "")')
 xcrun simctl bootstatus "$DEV" -b >/dev/null || fail "안 켜져요"
 xcrun simctl list devices | grep "$DEV"
 # 듀오의 화면은 둘이다: 바깥 1398x2034, 안쪽 2007x2853. 나머지 번호는 외부 모니터 자리라 찍으면 한참 기다린다
-IDS=$(xcrun simctl io "$DEV" enumerate 2>/dev/null | awk '/Screen ID:/{id=$3} /Pixel Size:/{gsub(/[{},]/,""); if ($3>1000) print id":"$3}' | sort -u)
+IDS=$(xcrun simctl io "$DEV" enumerate 2>/dev/null | awk '/Screen ID:/{id=$3} /Pixel Size:/{gsub(/[{},]/,""); if ($3>1000 && $3<5000) print id":"$3}' | sort -u)
 echo "화면: $IDS"
 [ -n "$IDS" ] || fail "화면 번호를 못 읽었어요"
 
@@ -41,7 +41,10 @@ snap() { # $1 = 이름, 나머지 = 앱에 줄 인자
   shift
   xcrun simctl launch --terminate-running-process "$DEV" $ID "$@" >/dev/null || fail "앱이 안 열려요: $name"
   sleep "${WAIT:-6}"
-  xcrun simctl spawn "$DEV" launchctl list | grep -q $ID || { crash; fail "앱이 꺼졌어요: $name"; }
+  # grep -q 를 바로 잇지 않는다: 먼저 끝나 버리면 앞 명령이 실패로 잡혀 꺼진 줄 안다
+  local alive
+  alive=$(xcrun simctl spawn "$DEV" launchctl list)
+  case "$alive" in *$ID*) ;; *) crash; fail "앱이 꺼졌어요: $name" ;; esac
   for d in $IDS; do
     n="$name-${d#*:}"
     xcrun simctl io "$DEV" screenshot --display="${d%:*}" "$OUT/$n.png" >/dev/null 2>&1 || { echo "$n 못 찍음"; continue; }
