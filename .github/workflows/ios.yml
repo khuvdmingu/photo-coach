@@ -44,14 +44,15 @@ jobs:
           chmod +x gradlew
           bash ios/tools/quiet.sh kotlin ./gradlew -p ios compileKotlinIosSimulatorArm64 --no-daemon --stacktrace
 
+  # 맥이 모자라면 15분쯤 뒤에 시작도 못 하고 취소된다. 그때만 두 번 더 신청한다 (app2, app3)
   app:
     needs: check
     name: 설치 파일과 화면
     runs-on: xcode-27
     timeout-minutes: 90
-    env:
+    env: &env
       VERSION: 0.1.${{ github.run_number }}
-    steps:
+    steps: &steps
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with:
@@ -92,8 +93,16 @@ jobs:
         run: bash ios/tools/quiet.sh kotlin ./gradlew -p ios linkDebugFrameworkIosSimulatorArm64 --no-daemon --stacktrace
       - name: 가상 아이폰용 앱 빌드
         run: bash ios/tools/build.sh Debug iphonesimulator
-      - name: 바깥 화면과 안쪽 화면 찍기
-        run: bash ios/tools/screens.sh ios/build/xcode/Build/Products/Debug-iphonesimulator/PhotoCoach.app "$RUNNER_TEMP/shots"
+        id: sim
+      - name: 듀오의 바깥 화면과 안쪽 화면 찍기
+        run: bash ios/tools/screens.sh ios/build/xcode/Build/Products/Debug-iphonesimulator/PhotoCoach.app "$RUNNER_TEMP/shots" duo
+      - name: 바형 아이폰 화면 찍기 (17, 가장 새 Pro)
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        run: |
+          for k in 17 new; do
+            bash ios/tools/screens.sh ios/build/xcode/Build/Products/Debug-iphonesimulator/PhotoCoach.app "$RUNNER_TEMP/shots" $k || BAD=1
+          done
+          [ -z "${BAD:-}" ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -101,3 +110,21 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
           retention-days: 7
+
+  app2:
+    needs: app
+    if: ${{ !cancelled() && needs.app.result == 'cancelled' }}
+    name: 설치 파일과 화면 (두 번째 신청)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env: *env
+    steps: *steps
+
+  app3:
+    needs: app2
+    if: ${{ !cancelled() && needs.app2.result == 'cancelled' }}
+    name: 설치 파일과 화면 (세 번째 신청)
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env: *env
+    steps: *steps

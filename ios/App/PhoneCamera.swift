@@ -50,12 +50,12 @@ final class PhoneCamera: NSObject, CameraDevice {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             hub.permission(granted: true)
-            open()
+            wake()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { ok in
                 DispatchQueue.main.async {
                     self.hub.permission(granted: ok)
-                    if ok, self.wanted { self.open() }
+                    if ok, self.wanted { self.wake() }
                 }
             }
         default:
@@ -69,7 +69,7 @@ final class PhoneCamera: NSObject, CameraDevice {
         queue.async { if self.session.isRunning { self.session.stopRunning() } }
     }
 
-    private func open() {
+    private func wake() {
         UIApplication.shared.isIdleTimerDisabled = true
         sense()
         queue.async {
@@ -97,7 +97,7 @@ final class PhoneCamera: NSObject, CameraDevice {
     /// 설정 앱에서 카메라를 허용하고 돌아왔을 수도 있다
     @objc private func cameBack() { if wanted { start() } }
 
-    @objc private func broke() { DispatchQueue.main.async { if self.wanted { self.open() } } }
+    @objc private func broke() { DispatchQueue.main.async { if self.wanted { self.wake() } } }
 
     // MARK: 카메라 고르기
 
@@ -287,7 +287,7 @@ final class PhoneCamera: NSObject, CameraDevice {
             self.swap(toSingle: true)
             self.change { d in
                 guard d.isLockingWhiteBalanceWithCustomDeviceGainsSupported else { return }
-                var g = d.deviceWhiteBalanceGains(for: .init(temperature: Float(kelvin), tint: 0))
+                var g = d.deviceWhiteBalanceGains(for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: Float(kelvin), tint: 0))
                 let top = d.maxWhiteBalanceGain
                 g.redGain = min(max(g.redGain, 1), top)
                 g.greenGain = min(max(g.greenGain, 1), top)
@@ -318,7 +318,7 @@ final class PhoneCamera: NSObject, CameraDevice {
         motion.startDeviceMotionUpdates(to: .main) { [weak self] now, _ in
             guard let self, let now else { return }
             let g = now.gravity, r = now.rotationRate
-            self.hub.moved(x: -g.x, y: -g.y, z: -g.z, spin: (r.x * r.x + r.y * r.y + r.z * r.z).squareRoot(), screenDeg: self.host?.facing.bodyDegrees ?? 0)
+            self.hub.moved(x: -g.x, y: -g.y, z: -g.z, spin: (r.x * r.x + r.y * r.y + r.z * r.z).squareRoot(), screenDeg: facing(self.host).bodyDegrees)
         }
     }
 

@@ -58,18 +58,18 @@ final class DemoCamera: NSObject, CameraDevice {
             turn = false
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { print("눕히지 못했어요: \($0)") }
         }
-        let facing = host?.facing ?? .portrait
+        let side = facing(host)
         // 화면이 돌면 중력도 같이 돈 것처럼: 화면 기준으로는 늘 tilt 만큼만 기운다
         let sx = sin(tilt), sy = cos(tilt)
         let up: (Double, Double)
-        switch facing {
+        switch side {
         case .landscapeRight: up = (sy, -sx)
         case .portraitUpsideDown: up = (-sx, -sy)
         case .landscapeLeft: up = (-sy, sx)
         default: up = (sx, sy)
         }
-        hub.moved(x: up.0, y: up.1, z: 0.05, spin: 0.02, screenDeg: facing.bodyDegrees)
-        let wide = facing.isLandscape, zoom = self.zoom, ev = self.ev
+        hub.moved(x: up.0, y: up.1, z: 0.05, spin: 0.02, screenDeg: side.bodyDegrees)
+        let wide = side.isLandscape, zoom = self.zoom, ev = self.ev
         queue.async {
             self.draw(wide, zoom, ev)
             if let s = self.sheet, let base = s.data {

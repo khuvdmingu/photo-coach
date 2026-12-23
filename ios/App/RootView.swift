@@ -24,11 +24,9 @@ struct RootView: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 
-extension UIViewController {
-    /// 화면이 지금 서 있는 방향
-    var facing: UIInterfaceOrientation {
-        viewIfLoaded?.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
-    }
+/// 화면이 지금 서 있는 방향. 메인에서만 부른다
+func facing(_ host: UIViewController?) -> UIInterfaceOrientation {
+    host?.viewIfLoaded?.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
 }
 
 extension UIInterfaceOrientation {

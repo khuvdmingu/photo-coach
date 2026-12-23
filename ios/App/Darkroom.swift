@@ -11,10 +11,9 @@ final class Darkroom {
 
     func save(_ data: Data, _ shot: Shot, _ hub: Hub) {
         // 찍자마자 다른 앱으로 가도 저장은 끝낸다
-        let app = UIApplication.shared
-        var pass = UIBackgroundTaskIdentifier.invalid
-        let finish = { DispatchQueue.main.async { if pass != .invalid { app.endBackgroundTask(pass); pass = .invalid } } }
-        DispatchQueue.main.async { pass = app.beginBackgroundTask { finish() } }
+        let pass = Pass()
+        let finish = { DispatchQueue.main.async { pass.end() } }
+        DispatchQueue.main.async { pass.begin() }
 
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
@@ -53,6 +52,22 @@ final class Darkroom {
         options.originalFilename = "PhotoCoach_" + stamp.string(from: Date()) + (kind == UTType.jpeg.identifier ? ".jpg" : ".heic")
         options.uniformTypeIdentifier = kind
         PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: options)
+    }
+
+    /// 뒤로 가도 잠깐 더 돌 수 있는 허락. 메인에서만 만진다
+    private final class Pass {
+        private var id = UIBackgroundTaskIdentifier.invalid
+        private var over = false
+
+        func begin() {
+            if !over { id = UIApplication.shared.beginBackgroundTask { self.end() } }
+        }
+
+        func end() {
+            over = true
+            if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
+            id = .invalid
+        }
     }
 
     private struct Print {
@@ -136,7 +151,7 @@ final class Darkroom {
         tags[kCGImagePropertyOrientation] = 1
         tags[kCGImageDestinationLossyCompressionQuality] = quality
         let out = NSMutableData()
-        guard let file = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        guard let file = CGImageDestinationCreateWithData(out as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(file, image, tags as CFDictionary)
         return CGImageDestinationFinalize(file) ? out as Data : nil
     }
