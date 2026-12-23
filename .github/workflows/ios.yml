@@ -96,8 +96,9 @@ jobs:
         id: sim
       - name: 듀오의 바깥 화면과 안쪽 화면 찍기
         run: bash ios/tools/screens.sh ios/build/xcode/Build/Products/Debug-iphonesimulator/PhotoCoach.app "$RUNNER_TEMP/shots" duo
+      # 시험은 듀오로 한다 (12-24 사용자 결정). 바형은 커밋 메시지에 [bar] 를 적었을 때만
       - name: 바형 아이폰 화면 찍기 (17, 가장 새 Pro)
-        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' && contains(github.event.head_commit.message, '[bar]') }}
         run: |
           for k in 17 new; do
             bash ios/tools/screens.sh ios/build/xcode/Build/Products/Debug-iphonesimulator/PhotoCoach.app "$RUNNER_TEMP/shots" $k || BAD=1
