@@ -42,6 +42,7 @@ import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import com.personal.photocoach.ui.smallFrame
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import com.personal.photocoach.data.Flash
@@ -224,9 +225,14 @@ class CameraController(private val context: Context) {
                 _bound.value = BoundState(failed = true)
                 return@addListener
             }
-            provider = prov
-            // 삼성 처리(확장) 준비. 안 되면 기본 처리로 찍는다
-            val ready = { doBind() }
+            // 삼성 처리(확장) 준비. 안 되면 기본 처리로 찍는다.
+            // provider 는 확장 준비가 끝난 뒤에 둔다: 그 사이 bind() 가 확장 없이 묶어 '쓸 수 없어요' 알림을 잘못 띄우고 두 번 묶지 않게
+            val ready = {
+                if (!released) {
+                    provider = prov
+                    doBind()
+                }
+            }
             try {
                 val ef = ExtensionsManager.getInstanceAsync(context, prov)
                 ef.addListener({
@@ -413,8 +419,9 @@ class CameraController(private val context: Context) {
                 return
             }
             // 작게 바로 뜬다: TextureView(COMPATIBLE 모드의 자식)에서 72x96 으로. 안 되면 전체 크기로
+            // 화면에 보이는 부분만 (TextureView 는 화면보다 크게 놓여 넘친 곳이 잘린다. 그곳까지 보면 하늘, 역광을 잘못 잰다)
             val tv = previewView?.getChildAt(0) as? TextureView
-            val bmp = safe { tv?.getBitmap(72, 96) } ?: safe { previewView?.bitmap }
+            val bmp = safe { previewView?.smallFrame(72, 96) } ?: safe { tv?.getBitmap(72, 96) } ?: safe { previewView?.bitmap }
             if (bmp != null) {
                 val clockwise = when (rotationNow) {
                     Surface.ROTATION_270 -> 90
