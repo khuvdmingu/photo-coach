@@ -48,6 +48,27 @@ class VoiceParserTest {
         assertEquals(listOf(VoiceCmd.Warm(1)), parser.parse("노란 느낌"))
     }
 
+    /** 12-24 QA: 조사가 끼거나 비슷한 말이 섞여도 반대로 하지 않는다 */
+    @Test fun handlesParticlesAndLookalikes() {
+        assertEquals(listOf(VoiceCmd.Timer(0), VoiceCmd.Shoot), parser.parse("바로 찍어"))
+        for (text in listOf("플래시를 꺼", "플래시는 꺼줘", "플래시 좀 꺼", "플래시 꺼")) {
+            assertEquals(text, listOf(VoiceCmd.SetFlash(com.personal.photocoach.data.Flash.OFF)), parser.parse(text))
+        }
+        assertEquals(listOf(VoiceCmd.SetFlash(com.personal.photocoach.data.Flash.ON)), parser.parse("플래시 켜"))
+        assertEquals(listOf(VoiceCmd.Timer(0)), parser.parse("타이머를 꺼"))
+        assertEquals(listOf(VoiceCmd.ClearLook), parser.parse("필터를 꺼"))
+        assertEquals(listOf(VoiceCmd.ClearLook), parser.parse("색감을 빼줘"))
+        assertEquals(listOf(VoiceCmd.Mode(CaptureMode.NIGHT)), parser.parse("야간 촬영 모드로"))
+        assertFalse(VoiceCmd.Shoot in parser.parse("셔터 소리 꺼"))
+        assertTrue(VoiceCmd.Shoot in parser.parse("촬영"))
+        assertEquals(listOf(VoiceCmd.Zoom(1.5f)), parser.parse("일점오배"))
+        assertEquals(listOf(VoiceCmd.Zoom(0.6f)), parser.parse("영점육배"))
+        assertEquals(listOf(VoiceCmd.Timer(30)), parser.parse("삼십 초"))
+        assertEquals(listOf(VoiceCmd.Timer(20)), parser.parse("이십 초"))
+        assertEquals(listOf(VoiceCmd.Bright(-1)), parser.parse("너무 밝아"))
+        assertEquals(listOf(VoiceCmd.Bright(1)), parser.parse("너무 어두워"))
+    }
+
     /** 구도 문구가 하나라도 빠지면 카메라 화면이 멈추므로 여기서 막는다 */
     @Test fun framingCopyIsComplete() {
         val framing = JSONObject(asset("tips.json")).getJSONObject("framing")

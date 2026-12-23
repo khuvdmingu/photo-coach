@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
             var glossaryFromSettings by remember { mutableStateOf(false) }
+            // 설정에서 '처음 안내 다시 보기' 로 왔으면 뒤로가기로 설정에 돌아간다 (앱이 뒤로 가지 않게)
+            var replaying by remember { mutableStateOf(false) }
             // 배운 용어가 바뀌면 모음 화면이 다시 그려지게 상태로 들고 있는다
             var learned by remember { mutableStateOf(prefs.learned) }
             val learn: (String) -> Unit = { id ->
@@ -53,14 +55,22 @@ class MainActivity : ComponentActivity() {
 
             Box(Modifier.fillMaxSize().background(Ink.Bg)) {
                 when (route) {
-                    Route.ONBOARDING -> OnboardingScreen(
-                        initialScene = prefs.scene,
-                        onDone = { scene ->
-                            prefs.scene = scene
+                    Route.ONBOARDING -> {
+                        BackHandler(enabled = replaying) {
                             prefs.onboarded = true
-                            route = Route.CAMERA
-                        },
-                    )
+                            replaying = false
+                            route = Route.SETTINGS
+                        }
+                        OnboardingScreen(
+                            initialScene = prefs.scene,
+                            onDone = { scene ->
+                                prefs.scene = scene
+                                prefs.onboarded = true
+                                replaying = false
+                                route = Route.CAMERA
+                            },
+                        )
+                    }
                     Route.CAMERA -> CameraScreen(
                         content = content,
                         prefs = prefs,
@@ -96,6 +106,7 @@ class MainActivity : ComponentActivity() {
                             onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
                             onReplayOnboarding = {
                                 prefs.onboarded = false
+                                replaying = true
                                 route = Route.ONBOARDING
                             },
                         )

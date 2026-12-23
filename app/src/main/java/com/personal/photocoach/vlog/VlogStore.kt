@@ -20,6 +20,14 @@ data class Clip(val file: File, val day: LocalDate, val time: LocalTime) {
  * 앱 안쪽 저장 공간이라 갤러리에는 안 보이고, 이어 붙인 영상만 갤러리에 저장한다. 앱을 지우면 컷도 지워진다.
  */
 class VlogStore(private val root: File) {
+    init {
+        // 찍다가 앱이 죽어 남은 반쪽 컷(.part)은 열 수 없어 잇기를 막으니 지운다. 화면에 들어올 때라 찍는 중인 것은 없다
+        root.walk().filter { it.isFile && it.name.endsWith(PART) }.forEach { it.delete() }
+    }
+
+    /** 찍는 동안 쓸 자리. 2초를 다 찍으면 [newFile] 이름으로 바꾼다 (목록에는 .mp4 만 보인다) */
+    fun partOf(file: File): File = File(file.path + PART)
+
     fun newFile(day: LocalDate, time: LocalTime): File {
         val dir = File(root, day.toString()).apply { mkdirs() }
         return File(dir, time.format(NAME) + ".mp4")
@@ -44,6 +52,7 @@ class VlogStore(private val root: File) {
 
     companion object {
         private val NAME: DateTimeFormatter = DateTimeFormatter.ofPattern("HHmmss")
+        private const val PART = ".part"
 
         /** 다음에 찍을 컷의 크기: 넓게, 중간, 가깝게를 차례로 */
         fun nextShot(count: Int): String = if (count > 0 && count % 3 == 0) "again" else listOf("wide", "middle", "close")[count % 3]

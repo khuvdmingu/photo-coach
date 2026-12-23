@@ -50,7 +50,7 @@ object PostProcess {
 
     /**
      * @param cinema 가로 사진일 때만 자르는 영화 비율 (2.39 같은 값). 세로 사진은 그대로
-     * @param keepOriginal true 면 원본은 두고 색 입힌 사진을 새로 저장
+     * @param keepOriginal true 면 원본은 두고 색 입힌 사진을 새로 저장. false 라도 지우면 잃는 것이 있으면 남긴다
      * @param name 원본 이름(확장자 없이). RAW, 원본과 이름이 짝이 맞게 이어 쓴다
      * @param screenTurn 바로 선 사진을 미리보기(세로 화면) 방향으로 돌리는 각도. 질감을 미리보기와 같은 방향, 크기로 입히려고
      * @param stamp 오른쪽 아래에 찍은 날짜와 시각을 넣는다
@@ -60,8 +60,11 @@ object PostProcess {
         context: Context, uri: Uri, params: LookParams, cinema: Float?, keepOriginal: Boolean,
         label: String, name: String, screenTurn: Int, stamp: Boolean = false,
     ): Uri? {
-        val (opened, tags) = open(context, uri) ?: return null
-        var bmp = opened
+        val opened = open(context, uri) ?: return null
+        val tags = opened.tags
+        var bmp = opened.bmp
+        // 원본을 지우면 잃는 것이 있으면 남긴다: 줄여서 연 큰 사진(50MP 이상), 색을 입혀 HDR(게인맵)이 빠지는 Ultra HDR 사진
+        val mustKeep = opened.shrunk || (opened.gainmap && !params.isIdentity)
 
         // 1) 영화 비율 (가로 사진만)
         if (cinema != null && bmp.width > bmp.height) {
@@ -92,22 +95,28 @@ object PostProcess {
             name = if (label.isNotEmpty()) name + "_" + label else if (params.isIdentity) name + "_date" else name + "_color",
             label = label,
         )
-        if (saved != null && !keepOriginal) runCatching { context.contentResolver.delete(uri, null, null) }
+        if (saved != null && !keepOriginal && !mustKeep) runCatching { context.contentResolver.delete(uri, null, null) }
         return saved
     }
 
     /** 주인공 살리기. 원본은 그대로 두고 새 사진으로 저장한다 */
     fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float): Uri? {
-        val (bmp, tags) = open(context, uri) ?: return null
+        val opened = open(context, uri) ?: return null
+        val bmp = opened.bmp
         val name = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }?.substringBeforeLast('.') ?: "PhotoCoach"
         val out = SpotShader.render(bmp, glow, power)
         bmp.recycle()
-        return save(context, out, tags, name + "_focus", "focus")
+        return save(context, out, opened.tags, name + "_focus", "focus")
     }
 
-    /** 바로 세운 사진과 새 사진에 옮겨 적을 EXIF */
-    private fun open(context: Context, uri: Uri): Pair<Bitmap, Map<String, String>>? {
+    /**
+     * 바로 세운 사진과 새 사진에 옮겨 적을 EXIF.
+     * [shrunk] 는 너무 커서 줄여 열었는지, [gainmap] 은 원본이 Ultra HDR 인지 (둘 다 원본을 지우면 잃는 것)
+     */
+    private class Opened(val bmp: Bitmap, val tags: Map<String, String>, val shrunk: Boolean, val gainmap: Boolean)
+
+    private fun open(context: Context, uri: Uri): Opened? {
         val cr = context.contentResolver
 
         // 1) 원래 EXIF 읽기
@@ -129,6 +138,7 @@ object PostProcess {
             inSampleSize = sample
         }
         val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+        val gainmap = android.os.Build.VERSION.SDK_INT >= 34 && bmp.hasGainmap()
 
         // 3) 방향 바로 세우기
         val deg = when (orientation) {
@@ -137,7 +147,7 @@ object PostProcess {
             ExifInterface.ORIENTATION_ROTATE_270 -> 270f
             else -> 0f
         }
-        return turned(bmp, deg) to tags
+        return Opened(turned(bmp, deg), tags, shrunk = sample > 1, gainmap = gainmap)
     }
 
     /** 완성본을 공개할 때까지 미완성으로 둔다. 실패하면 그 항목만 지운다. [out] 은 쓰고 비운다 */
