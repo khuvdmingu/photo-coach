@@ -147,7 +147,6 @@ half4 main(float2 xy) {
         c = mix(c, base, red * fx2.z);
     }
 
-    c *= float3(1.0 + highT.a * 0.12, 1.0 + highT.a * 0.02, 1.0 - highT.a * 0.12);
     c = (c - 0.5) * tone.x + 0.5;
     c = clamp(c, 0.0, 1.0);
 
@@ -220,6 +219,8 @@ half4 main(float2 xy) {
     }
 
     c = mix(orig, clamp(c, 0.0, 1.0), tone.w);
+    // 따뜻하게/차갑게는 색감 세기와 따로 (세기 0% 여도 듣는다)
+    c = clamp(c * float3(1.0 + highT.a * 0.12, 1.0 + highT.a * 0.02, 1.0 - highT.a * 0.12), 0.0, 1.0);
     if (lab > 0.5) {
         c = grade(c);
     }
@@ -308,6 +309,8 @@ half4 main(float2 xy) {
                 try {
                     val hw = Bitmap.wrapHardwareBuffer(hb, ColorSpace.get(ColorSpace.Named.SRGB)) ?: error("비트맵을 못 만들었어요")
                     out = hw.copy(Bitmap.Config.ARGB_8888, false)
+                    // GPU 버퍼를 GC 까지 붙잡지 않게 (사진마다, 썸네일 44장마다)
+                    hw.recycle()
                 } finally {
                     hb.close()
                 }

@@ -91,8 +91,14 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         val buf = plane.buffer
         val rowStride = plane.rowStride
         val pixStride = plane.pixelStride
-        val w = image.width
-        val h = image.height
+        // 화면 비율(ViewPort)로 잘린 곳만 본다. 1:1, 9:16 에서 안 보이는 위아래가 하늘, 역광 판정에 끼지 않게
+        val crop = image.cropRect.takeIf {
+            !it.isEmpty && it.left >= 0 && it.top >= 0 && it.right <= image.width && it.bottom <= image.height
+        } ?: android.graphics.Rect(0, 0, image.width, image.height)
+        val x0 = crop.left
+        val y0 = crop.top
+        val w = crop.width()
+        val h = crop.height()
         val rot = image.imageInfo.rotationDegrees
         // 돌린 뒤(화면에 보이는) 크기
         val dispH = if (rot == 90 || rot == 270) w else h
@@ -121,9 +127,11 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         var y = 0
         while (y < h) {
             var x = 0
-            val row = y * rowStride
+            val sy = y0 + y
+            val row = sy * rowStride
             while (x < w) {
-                val v = buf.get(row + x * pixStride).toInt() and 0xFF
+                val sx = x0 + x
+                val v = buf.get(row + sx * pixStride).toInt() and 0xFF
                 sum += v
                 n++
                 counts[v * FrameStats.BARS / 256]++
@@ -146,8 +154,8 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
                     topN++
                     if (v >= 245) topHigh++
                     if (uPlane != null && vPlane != null) {
-                        val cu = (uPlane.buffer.get((y / 2) * uPlane.rowStride + (x / 2) * uPlane.pixelStride).toInt() and 0xFF) - 128
-                        val cv = (vPlane.buffer.get((y / 2) * vPlane.rowStride + (x / 2) * vPlane.pixelStride).toInt() and 0xFF) - 128
+                        val cu = (uPlane.buffer.get((sy / 2) * uPlane.rowStride + (sx / 2) * uPlane.pixelStride).toInt() and 0xFF) - 128
+                        val cv = (vPlane.buffer.get((sy / 2) * vPlane.rowStride + (sx / 2) * vPlane.pixelStride).toInt() and 0xFF) - 128
                         satSum += kotlin.math.sqrt((cu * cu + cv * cv).toFloat()) / 128f
                         blueSum += (cu - cv) / 256f
                         colN++

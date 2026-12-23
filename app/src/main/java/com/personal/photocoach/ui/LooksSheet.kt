@@ -1,5 +1,8 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
@@ -64,6 +67,8 @@ fun ColumnScope.LooksContent(
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
     onCompare: (() -> Unit)?,
+    /** 색감은 골랐는데 저장, 카운트다운 중이라 비교를 잠깐 못 할 때 */
+    compareLater: Boolean = false,
     /** 색 만들기 열기. [labOn] 이면 만든 색이 지금 얹혀 있다 */
     onLab: () -> Unit,
     onLabReset: () -> Unit,
@@ -110,7 +115,7 @@ fun ColumnScope.LooksContent(
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     Spacer(Modifier.size(4.dp))
-    Txt(if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
+    Txt(if (compareLater) "저장이 끝나면 원래 색과 비교할 수 있어요." else if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Chip(scene + " 추천", group == null) { group = null }
@@ -215,7 +220,8 @@ private fun LookRow(
         Modifier.fillMaxWidth().clip(shape)
             .background(if (selected) Color.White.copy(alpha = 0.07f) else Color.Transparent),
     ) {
-        Row(Modifier.fillMaxWidth().press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // 화면 읽기에 고른 색감을 알린다
+        Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val tshape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
             if (!live) Stamp(look, Modifier.size(width = 76.dp, height = 60.dp), scene = true)
             else Box(
@@ -241,15 +247,15 @@ private fun LookRow(
                 Txt(look.desc, Type.Soft, color = Ink.Text)
                 Spacer(Modifier.size(12.dp))
                 Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
-                ValueSlider(fraction = amount, onFraction = onAmount)
+                ValueSlider(fraction = amount, onFraction = onAmount, modifier = Modifier.semantics { contentDescription = "색감 세기" })
                 Spacer(Modifier.size(4.dp))
                 if (hasTexture(look)) {
                     Txt("질감 " + (texture * 100).roundToInt() + "%", Type.Label)
-                    ValueSlider(fraction = texture, onFraction = onTexture)
+                    ValueSlider(fraction = texture, onFraction = onTexture, modifier = Modifier.semantics { contentDescription = "질감 세기" })
                     Spacer(Modifier.size(4.dp))
                 }
                 Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
-                ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) })
+                ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
                 Row(Modifier.fillMaxWidth()) {
                     Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
                     Txt("따뜻하게", Type.Meta)

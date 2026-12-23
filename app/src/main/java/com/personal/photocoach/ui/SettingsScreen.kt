@@ -1,5 +1,7 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
@@ -174,7 +176,7 @@ fun SettingsScreen(
                         Feedback.NONE -> Ic.VolumeOff
                     }
                     val desc = when (f) {
-                        Feedback.HAPTIC -> "찍을 때 손에 톡 하고 울려요. 구도가 맞았을 때도 가볍게 한 번 울려요."
+                        Feedback.HAPTIC -> "찍을 때 손에 톡 하고 울려요. 코치 안내에서 고칠 점이 사라지면 가볍게 한 번 울려요."
                         Feedback.SOUND -> "찰칵 소리를 내요. 크기는 아래에서 골라요. 폰이 무음이나 진동 모드면 안 나요."
                         Feedback.NONE -> "소리도 진동도 없이 찍어요. 조용한 곳에서 써요."
                     }
@@ -223,7 +225,7 @@ fun SettingsScreen(
                     stamp = it
                     prefs.stamp = it
                 }
-                ToggleRow(Ic.PhotoLibrary, "고친 사진과 원본을 둘 다 저장", "색감이나 날짜를 넣은 사진과 원래 사진을 같이 남겨요.", keepOriginal) {
+                ToggleRow(Ic.PhotoLibrary, "고친 사진과 원본을 둘 다 저장", "색감이나 날짜를 넣은 사진과 원래 사진을 같이 남겨요. 꺼도 Ultra HDR 사진에 색감을 입히면 원본이 남아요.", keepOriginal) {
                     keepOriginal = it
                     prefs.keepOriginal = it
                 }
@@ -349,7 +351,8 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 
 @Composable
 private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().press(onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // 화면 읽기에 무엇을 골랐는지 알린다
+    Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, tint = if (selected) Ink.Primary else Ink.TextSoft, size = 22.dp)
         HGap(12.dp)
         Column(Modifier.weight(1f)) {

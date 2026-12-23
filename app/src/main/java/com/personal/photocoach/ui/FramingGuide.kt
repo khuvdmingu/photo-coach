@@ -194,7 +194,7 @@ class GuideSession {
  * 화면에 보이는 부분만 작게 바로 뜬다 (전체 크기를 떠서 줄이면 메인 스레드에서 11MB 를 옮긴다).
  * TextureView 는 PreviewView 보다 크게 놓이고 넘친 곳이 잘리므로, 그만큼 크게 떠서 같은 자리를 자른다.
  */
-private fun PreviewView.smallFrame(w: Int, h: Int): Bitmap? {
+internal fun PreviewView.smallFrame(w: Int, h: Int): Bitmap? {
     val tv = getChildAt(0) as? TextureView ?: return null
     if (width <= 0 || height <= 0 || tv.scaleX <= 0f || tv.scaleY <= 0f || tv.pivotX != 0f || tv.pivotY != 0f) return null
     val fullW = (w * tv.width * tv.scaleX / width).roundToInt()

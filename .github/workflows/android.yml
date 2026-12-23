@@ -71,7 +71,9 @@ jobs:
           unzip -l "$APK" | grep -q "assets/models/subjects.tflite"
           unzip -l "$APK" | grep "lib/"
 
+      # 계정의 보관 한도가 차도(12-24) 아래 Releases 는 올라가게 한다
       - name: Artifacts 에 보관
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: photo-coach-${{ github.run_number }}

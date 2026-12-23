@@ -49,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -259,6 +260,7 @@ fun CameraScreen(
         onDispose {
             owner.lifecycle.removeObserver(obs)
             motion.stop()
+            barometer.stop()
             controller.release()
             shutterFx.release()
             voice.release()
@@ -282,6 +284,10 @@ fun CameraScreen(
     val pro by controller.pro.collectAsState()
     val bound by controller.bound.collectAsState()
     val busy by controller.busy.collectAsState()
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    fun notifyUser(text: String) { notice = Notice(text) }
+    // 저장 중 뒤로가기로 앱이 뒤로 가면 카메라가 닫혀 사진이 빠질 수 있다 (시트가 열려 있으면 시트가 먼저 닫힌다)
+    BackHandler(busy) { notifyUser("사진을 저장하고 있어요. 잠깐만요") }
     val voiceState by voice.state.collectAsState()
     val motionState = motion.state.collectAsState()
     val hold by remember { derivedStateOf { motionState.value.holdDeg } }
@@ -319,13 +325,15 @@ fun CameraScreen(
         delay(400)
         prefs.grade = if (grade.isIdentity) "" else grade.json().toString()
     }
+    // 만진 뒤 0.4초 안에 화면을 떠나면(2초 영상, 설정) 위 저장이 취소된다. 떠날 때 한 번 더 저장
+    DisposableEffect(Unit) {
+        onDispose { prefs.grade = if (grade.isIdentity) "" else grade.json().toString() }
+    }
     var split by remember { mutableFloatStateOf(0.5f) }
     BackHandler(comparing) { comparing = false }
     // 색감 목록은 우표 그림이 기본. 설정에서 켜면 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     val liveThumbs = remember { prefs.liveThumbs }
-    var notice by remember { mutableStateOf<Notice?>(null) }
-    fun notifyUser(text: String) { notice = Notice(text) }
     var proTab by rememberSaveable { mutableStateOf(ProTab.ISO) }
     var focusAt by remember { mutableStateOf<Offset?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
@@ -393,12 +401,20 @@ fun CameraScreen(
         controller.setFlash(flash)
         prefs.flash = flash
     }
+    // RAW 알림은 화면에 들어올 때 한 번만 (모드를 바꿀 때마다 같은 말이 나오지 않게)
+    var rawWarned by remember { mutableStateOf(false) }
     LaunchedEffect(bound) {
         val b = bound
         if (b.ready && b.mode.ext != ExtensionMode.NONE && b.mode != CaptureMode.PHOTO && !b.usingExtension) {
             notifyUser("이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요")
-        } else if (b.ready && raw && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
-            notifyUser("이 모드에서는 RAW를 같이 남길 수 없어요. 프로 모드에서 돼요")
+        } else if (b.ready && raw && (!rawWarned || b.mode == CaptureMode.PRO) && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
+            rawWarned = true
+            // 프로 모드는 심화 화면에만 있다
+            notifyUser(when {
+                b.mode == CaptureMode.PRO -> "이 폰은 프로 모드에서도 RAW를 같이 남길 수 없어요"
+                uiLevel == UiLevel.ADVANCED -> "RAW는 프로 모드에서만 같이 남겨요"
+                else -> "RAW는 심화 화면의 프로 모드에서만 같이 남겨요"
+            })
         }
     }
 
@@ -843,10 +859,12 @@ fun CameraScreen(
             }
             // 간단 화면에는 켜져 있는 것만 남겨 끌 수 있게 한다 (말로 켰을 때)
             if (!simple || timer > 0) IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, if (timer == 0) "타이머 꺼짐" else "타이머 ${timer}초", active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
-                setTimer(TimerSteps.firstOrNull { it > timer } ?: 0)
+                // 간단 화면에서는 한 번에 끈다 (끄라고 남긴 버튼이라서)
+                setTimer(if (simple) 0 else TimerSteps.firstOrNull { it > timer } ?: 0)
                 notifyUser(if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요")
             }
-            if (!simple) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
+            // 간단 화면에서도 기본(3:4)이 아니면 보여 되돌릴 수 있게 (말이나 추천대로로 바뀌었을 때)
+            if (!simple || ratio != Ratio.R3_4) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
                 setRatio(ratio.next())
                 notifyUser("비율 " + ratio.label)
             }
@@ -947,14 +965,25 @@ fun CameraScreen(
 
     LaunchedEffect(showLooks, quarter) {
         if (!showLooks || !liveThumbs) return@LaunchedEffect
-        val frame = previewView?.bitmap ?: return@LaunchedEffect
+        // 보이는 부분만 작게 뜬다 (전체를 뜨면 메인 스레드에서 10MB 넘게 옮겨 시트가 버벅인다)
+        val pv = previewView ?: return@LaunchedEffect
+        val frame = runCatching {
+            val w = 240
+            val h = if (pv.width > 0) (w * pv.height.toFloat() / pv.width).toInt().coerceAtLeast(1) else 320
+            pv.smallFrame(w, h) ?: pv.bitmap
+        }.getOrNull() ?: return@LaunchedEffect
         // 시트는 가로로 들면 돌려 그리니, 썸네일은 그만큼 거꾸로 돌려 둬야 세상이 바로 보인다
-        val src = withContext(Dispatchers.Default) { thumbSource(frame, -quarter * 90f) }
-        frame.recycle()
-        thumbs.clear()
+        var src: android.graphics.Bitmap? = null
+        try {
+            src = withContext(Dispatchers.Default) { thumbSource(frame, -quarter * 90f) }
+        } finally {
+            if (src !== frame) frame.recycle()
+        }
+        val source = src ?: return@LaunchedEffect
+        // 비우지 않고 덮어쓴다 (돌릴 때 색 견본으로 깜박이지 않게)
         for (l in content.looks) {
             val b = withContext(Dispatchers.Default) {
-                runCatching { LookShader.render(src, LookParams(l, 1f, 0f)) }.getOrNull()
+                runCatching { LookShader.render(source, LookParams(l, 1f, 0f)) }.getOrNull()
             } ?: continue
             thumbs[l.id] = b.asImageBitmap()
         }
@@ -1094,7 +1123,10 @@ fun CameraScreen(
                             readouts()
                         }
                         print?.let { p ->
-                            PrintCard(p, quarter, onOpen = { print = null; openGallery(p.uri) }, onClose = { print = null })
+                            // 새 사진이면 카드를 새로 만든다 (앞 사진 그림이 비치거나 앞 카드의 시간이 새 카드를 닫지 않게)
+                            key(p.uri) {
+                                PrintCard(p, quarter, onOpen = { print = null; openGallery(p.uri) }, onClose = { print = null })
+                            }
                         }
                     }
                 }
@@ -1202,6 +1234,7 @@ fun CameraScreen(
                     onLabReset = { grade = Grade.NONE },
                     onPhoto = ::choosePhoto,
                     labOn = !grade.isIdentity,
+                    compareLater = canCompare && (countdown > 0 || busy),
                     onCompare = if (!canCompare || countdown > 0 || busy) null else ({
                         voice.cancel()
                         cancelTimer()
@@ -1214,8 +1247,14 @@ fun CameraScreen(
                 )
             }
 
+            // 닫힐 때 시트가 빈 채로 내려가지 않게 마지막 내용을 들고 있는다 (상태가 아니라 다시 그리기를 부르지 않는다)
             val shot = review
+            val lastShot = remember { arrayOfNulls<ShotInfo>(1) }
+            if (shot != null) lastShot[0] = shot
+            // 밖에서 정해 둬야 사진이 바뀔 때 시트 내용도 바뀐다 (배열만 잡으면 Compose 가 건너뛴다)
+            val shownShot = shot ?: lastShot[0]
             Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
+                val shot = shownShot
                 if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
@@ -1235,7 +1274,11 @@ fun CameraScreen(
                 )
             }
             val photo = picked
+            val lastPhoto = remember { arrayOfNulls<PickedPhoto>(1) }
+            if (photo != null) lastPhoto[0] = photo
+            val shownPhoto = photo ?: lastPhoto[0]
             Sheet(visible = photo != null, onDismiss = { picked = null }, haze = hz, side = sheetSide) {
+                val photo = shownPhoto
                 if (photo != null) RecipeCard(
                     photo, content.recipe, numbers = advanced,
                     onTerm = ::openTermById,

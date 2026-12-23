@@ -1,5 +1,7 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +114,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                     val lo = r.iso.lower.coerceAtLeast(50).toFloat()
                     val hi = r.iso.upper.coerceAtMost(6400).toFloat()
                     val cur = (v.info.iso ?: 100).toFloat().coerceIn(lo, hi)
-                    ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualIso(logValue(f, lo, hi).roundToInt()) })
+                    ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualIso(logValue(f, lo, hi).roundToInt()) }, Modifier.semantics { contentDescription = "ISO" })
                     Ends("깨끗하게", "밝게, 자글자글", ft)
                 }
             }
@@ -124,7 +126,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                     val lo = r.exposureNs.lower.coerceAtLeast(125_000L).toFloat() // 1/8000초
                     val hi = r.exposureNs.upper.coerceAtMost(1_000_000_000L).toFloat() // 1초
                     val cur = (v.info.exposureNs ?: 10_000_000L).toFloat().coerceIn(lo, hi)
-                    ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualExposure(logValue(f, lo, hi).toLong()) })
+                    ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualExposure(logValue(f, lo, hi).toLong()) }, Modifier.semantics { contentDescription = "셔터 시간" })
                     Ends("빠르게 (멈춘 듯)", "느리게 (흐르듯)", ft)
                 }
             }
@@ -135,7 +137,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 } else {
                     val cur = v.focus ?: v.info.focusDiopters ?: 0f
                     // 왼쪽 가까이, 오른쪽 멀리
-                    ValueSlider(1f - (cur / minF).coerceIn(0f, 1f), { f -> c.setFocus((1f - f) * minF) })
+                    ValueSlider(1f - (cur / minF).coerceIn(0f, 1f), { f -> c.setFocus((1f - f) * minF) }, Modifier.semantics { contentDescription = "초점 거리" })
                     Ends("가까이", "멀리", ft)
                 }
             }
@@ -152,7 +154,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                     val lo = kr.first.coerceAtLeast(2000).toFloat()
                     val hi = kr.last.coerceAtMost(10000).toFloat()
                     val cur = (v.kelvin ?: 5500).toFloat().coerceIn(lo, hi)
-                    ValueSlider(((cur - lo) / (hi - lo)).coerceIn(0f, 1f), { f -> c.setKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) })
+                    ValueSlider(((cur - lo) / (hi - lo).coerceAtLeast(1f)).coerceIn(0f, 1f), { f -> c.setKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) }, Modifier.semantics { contentDescription = "색온도" })
                     Ends("푸르게 (낮은 K)", "노랗게 (높은 K)", ft)
                 } else {
                     Spacer(Modifier.size(4.dp))
@@ -168,6 +170,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                     ValueSlider(
                         (v.evIndex - ex.minIndex).toFloat() / span,
                         { f -> c.setExposureIndex((ex.minIndex + f * span).roundToInt()) },
+                        Modifier.semantics { contentDescription = "밝기" },
                     )
                     Ends("어둡게", "밝게", ft)
                     if (v.manualOn) Txt("ISO나 셔터를 직접 정하면 밝기 막대는 바뀌지 않아요.", ft(Type.Meta))
