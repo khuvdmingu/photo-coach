@@ -32,6 +32,7 @@
 - 2026-12-22 저녁: v0.2.57 이 위 내용(이 사진처럼 찍기까지). 이어서 feat/vlog: 2초 영상 화면(`vlog/`, CameraX 영상, Media3 Transformer 1.8.0). 지시서 10절 71~73 실기기 확인 대기.
 - 2026-12-22 밤: v0.2.61 까지 배포. feat/polish: 가상 폰 화면 확인(지시서 맨 끝)으로 찾은 것 고침(색감이 사진 바깥까지 물들던 것, 한글 줄바꿈 `KoreanWrap`, 설정 제목 크기, 2초 영상 자리). 지시서 10절 71~76 실기기 확인 대기.
 - 2026-12-22 밤: feat/spotlight. 주인공 살리기, 뒤에 사람 안내, 색감 장면 우표 44장(`assets/scenes/`, 코덱스, 원본 work/photo-coach-assets/looks-2026-12-22, 자르기 `tools/cut_stamps.py`), 사진 연습 아홉 가지(`tools/make_practice.py`). [IA](docs/IA.md) 9절, 지시서 10절 77~81 실기기 확인 대기.
+- 2026-12-24: feat/spotlight 를 main 에 합침(d2e6708). 가상 폰 확인(check/screens d39c189) 이상 없음. 정식 APK 는 아직 없다: GitHub 계정의 결제나 사용 한도에 걸려 Actions 가 시작을 못 한다(main #74). 풀리면 Actions 의 Android APK 를 main 에서 Run workflow. 최신 릴리스는 v0.2.66. 검토 브랜치 duet-qa-1224(고침 35, main 39b9b13 기준)는 아직 안 합침.
 - 저장소 khuvdmingu/photo-coach(비공개). 기본 브랜치는 아직 feat/stage1 (main 으로 바꾸는 건 사용자 몫).
 
 ## 빌드 기록 읽기
