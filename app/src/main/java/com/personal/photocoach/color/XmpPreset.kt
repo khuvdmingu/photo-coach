@@ -59,7 +59,8 @@ object XmpPreset {
         fun raw(k: String): String? =
             Regex("crs:$k\\s*=\\s*[\"']([^\"']*)[\"']").find(t)?.groupValues?.get(1)
                 ?: Regex("<crs:$k>([^<]*)</crs:$k>").find(t)?.groupValues?.get(1)
-        fun num(k: String): Float? = raw(k)?.trim()?.toFloatOrNull()
+        // "NaN", "Infinity" 도 숫자로 읽히는데 뒤에서 JSON 으로 저장할 때 앱이 죽는다
+        fun num(k: String): Float? = raw(k)?.trim()?.toFloatOrNull()?.takeIf { it.isFinite() }
 
         val v = HashMap<String, Float>()
         fun put(key: String, x: Float?) { if (x != null && x != 0f) v[key] = x.coerceIn(-1f, 1f) }

@@ -71,6 +71,9 @@ class Voice(private val context: Context) {
         try {
             r.startListening(intent())
         } catch (_: Exception) {
+            // 시작하지 못한 인식기는 바로 놓는다 (다음 시작까지 붙잡고 있지 않게)
+            recognizer = null
+            r.destroy()
             _state.value = VoiceState.Error("음성 인식을 시작하지 못했어요")
         }
     }
@@ -133,6 +136,8 @@ class Voice(private val context: Context) {
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "인터넷 없이 듣는 한국어 음성 팩이 없어요"
                     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "다른 앱이 마이크를 쓰고 있어요"
                     SpeechRecognizer.ERROR_AUDIO -> "마이크 소리를 받지 못했어요"
+                    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "이 폰에서는 한국어 음성 인식을 쓸 수 없어요"
+                    SpeechRecognizer.ERROR_CLIENT -> "음성 인식을 쓸 수 없어요. 잠시 뒤 다시 눌러 봐요"
                     else -> "음성 인식이 멈췄어요 (오류 $error)"
                 },
             )

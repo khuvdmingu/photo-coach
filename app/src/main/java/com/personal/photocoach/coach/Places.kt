@@ -104,8 +104,8 @@ class PlaceBook(placesJson: String, nudgesJson: String) {
         val night = sun != null && (now > sun.set + TWILIGHT_MS || now < sun.rise - TWILIGHT_MS)
         val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val md = MonthDay.from(date)
-        // 홋카이도는 벚꽃과 단풍 때가 많이 달라 뺀다
-        val season = if (night || p.lat > 41) null else seasons.firstOrNull { it.cc == p.cc && md >= it.from && md <= it.to }?.nudge
+        // 홋카이도와 오키나와(북위 30도 아래)는 벚꽃과 단풍 때가 많이 달라 뺀다
+        val season = if (night || p.lat > 41 || p.lat < 30) null else seasons.firstOrNull { it.cc == p.cc && md >= it.from && md <= it.to }?.nudge
         val spot = p.spot?.let { if (night) it.night else it.day }
         // 이름난 도시에서는 철 제안과 도시 제안을 하루씩 번갈아
         if (season != null && (spot == null || date.dayOfYear % 2 == 0)) return make(season)

@@ -73,9 +73,11 @@ fun ColumnScope.RecipeCard(
         VGap(12.dp)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (r.changes.isNotEmpty()) PillButton("느낌 맞추기", tone = Tone.PRIMARY, height = 48.dp, onClick = onFeel)
+        // '값이 없어요' 라고 한 사진(밝기 보정, 플래시만 남은 것)에서 몰래 바꾸지 않게 바꿀 목록을 보인 때만
+        val canFeel = !photo.meta.isEmpty && r.changes.isNotEmpty()
+        if (canFeel) PillButton("느낌 맞추기", tone = Tone.PRIMARY, height = 48.dp, onClick = onFeel)
         // 버튼 하나만 있을 때는 글자가 왼쪽 줄에 맞게 안쪽 여백만큼 당긴다
-        Row(if (r.changes.isEmpty()) Modifier.offset(x = (-12).dp) else Modifier) { LinkButton("다른 사진 고르기", onClick = onOther) }
+        Row(if (!canFeel) Modifier.offset(x = (-12).dp) else Modifier) { LinkButton("다른 사진 고르기", onClick = onOther) }
     }
     if (numbers && r.exact != null) {
         VGap(12.dp)
