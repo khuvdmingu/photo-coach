@@ -170,6 +170,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         val now = LocalTime.now()
         val today = LocalDate.now()
         val file = store.newFile(today, now)
+        val part = store.partOf(file)
         val mic = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         message = null
         saved = null
@@ -178,7 +179,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         filled = 0f
         try {
             recording = camera.startRecording(
-                FileOutputOptions.Builder(file).setDurationLimitMillis(CLIP_MS).build(),
+                FileOutputOptions.Builder(part).setDurationLimitMillis(CLIP_MS).build(),
                 if (mic) AudioConfig.create(true) else AudioConfig.AUDIO_DISABLED,
                 context.mainExecutor,
             ) { e ->
@@ -188,10 +189,10 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                         recording = null
                         filled = 0f
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
-                        if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED) {
+                        if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
                             fx.good(feedback)
                         } else {
-                            file.delete()
+                            part.delete()
                             message = words["cut"]
                         }
                         version++
@@ -200,7 +201,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                 }
             }
         } catch (_: RuntimeException) {
-            file.delete()
+            part.delete()
             message = words["not_ready"]
         }
     }
@@ -331,7 +332,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items(clips, key = { it.file.path }) { c ->
-                ClipCell(c, c == chosen) { if (exporting == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
+                // 찍는 중에는 컷을 고르거나 지우지 않는다
+                ClipCell(c, c == chosen) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -342,7 +344,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             }
             RecordButton(recording != null, filled, enabled = exporting == null) { onShutter() }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (clips.isNotEmpty() && exporting == null) PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
+                if (clips.isNotEmpty() && exporting == null && recording == null) PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
             }
         }
     }
