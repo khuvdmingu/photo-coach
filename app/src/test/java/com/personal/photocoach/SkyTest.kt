@@ -48,4 +48,11 @@ class SkyTest {
         assertNull(Barometer.trend(listOf((now - 60_000L) to 1013f), now, 1010f))
         assertEquals(listOf(5L to 1.5f), Barometer.samples("5:1.5;bad;x:y"))
     }
+
+    /** 12-24 QA: 5배 망원(f/3.4)은 같은 ISO, 셔터에서 빛이 2 EV 더 많다 */
+    @org.junit.Test fun apertureCounts() {
+        val wide = lightEv(100, 4_000_000L)!!
+        val tele = lightEv(100, 4_000_000L, 3.4f)!!
+        org.junit.Assert.assertEquals(2f, tele - wide, 0.05f)
+    }
 }

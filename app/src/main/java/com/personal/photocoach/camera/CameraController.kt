@@ -66,6 +66,8 @@ data class CaptureInfo(
     val exposureNs: Long?,
     /** 초점 거리(디옵터). 0 이면 무한대(멀리) */
     val focusDiopters: Float?,
+    /** 지금 렌즈의 조리개(f 값). 3배, 5배 망원은 1배보다 어둡다 */
+    val aperture: Float? = null,
 )
 
 /** 밝기(노출 보정) 범위. 한 칸이 1/3 EV 인 기기가 많다 */
@@ -199,6 +201,7 @@ class CameraController(private val context: Context) {
                 iso = result.get(CaptureResult.SENSOR_SENSITIVITY),
                 exposureNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME),
                 focusDiopters = result.get(CaptureResult.LENS_FOCUS_DISTANCE),
+                aperture = result.get(CaptureResult.LENS_APERTURE),
             )
         }
     }

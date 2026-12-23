@@ -9,10 +9,14 @@ enum class Sky { CLEAR, OVERCAST, HAZE }
 /** 이보다 어두우면 낮의 바깥이 아니다. 흐린 낮은 12 안팎, 밝은 실내는 8 안팎 (EV100) */
 const val OUTDOOR_EV = 10f
 
-/** ISO 와 셔터로 어림한 빛의 양(EV100). 조리개는 S25 Ultra 1배의 f/1.7 로 본다. 값을 모르면 null */
-fun lightEv(iso: Int?, exposureNs: Long?): Float? {
+/**
+ * ISO, 셔터, 조리개로 어림한 빛의 양(EV100). 값을 모르면 null.
+ * 조리개를 모르면 S25 Ultra 1배의 f/1.7 로 본다 (3배 f/2.4, 5배 f/3.4 는 1~2 EV 어둡게 잡혀 흐린 날을 실내로 볼 수 있다)
+ */
+fun lightEv(iso: Int?, exposureNs: Long?, fNumber: Float? = null): Float? {
     if (iso == null || exposureNs == null || iso <= 0 || exposureNs <= 0) return null
-    return log2(1.7f * 1.7f / (exposureNs / 1e9f)) - log2(iso / 100f)
+    val f = fNumber?.takeIf { it in 0.9f..32f } ?: 1.7f
+    return log2(f * f / (exposureNs / 1e9f)) - log2(iso / 100f)
 }
 
 /**

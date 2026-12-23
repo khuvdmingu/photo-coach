@@ -93,7 +93,7 @@ object Signals {
         if ((i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL) && e > RADIAL_DEG) out += "look_up_radial"
 
         // 하늘과 기압으로 어림한 날씨 (인터넷 없이)
-        if (i.weather) when (skyOf(s, e, lightEv(iso, expNs))) {
+        if (i.weather) when (skyOf(s, e, lightEv(iso, expNs, i.info.aperture))) {
             Sky.CLEAR -> out += "sky_clear"
             Sky.OVERCAST -> out += "sky_overcast"
             Sky.HAZE -> out += "sky_haze"
