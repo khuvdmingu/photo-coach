@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -247,7 +248,10 @@ fun BoxScope.Sheet(
                     .padding(8.dp)
                     .fillMaxHeight()
                     .fillMaxWidth(0.55f)
+                    // 0.55 로 정한 넓이를 풀어 줘야 420dp 상한이 듣는다 (S25 Ultra 가로에서 460dp 넘게 덮던 것)
+                    .wrapContentWidth(if (side > 0) Alignment.End else Alignment.Start)
                     .widthIn(max = 420.dp)
+                    .fillMaxWidth()
                     .glass(haze, shape, solid = haze == null)
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                     .verticalScroll(rememberScrollState())
