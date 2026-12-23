@@ -67,6 +67,8 @@ fun ColumnScope.LooksContent(
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
     onCompare: (() -> Unit)?,
+    /** 색감은 골랐는데 저장, 카운트다운 중이라 비교를 잠깐 못 할 때 */
+    compareLater: Boolean = false,
     /** 색 만들기 열기. [labOn] 이면 만든 색이 지금 얹혀 있다 */
     onLab: () -> Unit,
     onLabReset: () -> Unit,
@@ -112,7 +114,7 @@ fun ColumnScope.LooksContent(
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     Spacer(Modifier.size(4.dp))
-    Txt(if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
+    Txt(if (compareLater) "저장이 끝나면 원래 색과 비교할 수 있어요." else if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Chip(scene + " 추천", group == null) { group = null }
