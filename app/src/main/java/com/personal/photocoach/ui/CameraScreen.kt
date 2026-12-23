@@ -812,7 +812,8 @@ fun CameraScreen(
             }
             // 간단 화면에는 켜져 있는 것만 남겨 끌 수 있게 한다 (말로 켰을 때)
             if (!simple || timer > 0) IconBtn(if (timer == 0) Ic.TimerOff else Ic.Timer, rot, if (timer == 0) "타이머 꺼짐" else "타이머 ${timer}초", active = timer > 0, badge = if (timer > 0) timer.toString() else null) {
-                setTimer(TimerSteps.firstOrNull { it > timer } ?: 0)
+                // 간단 화면에서는 한 번에 끈다 (끄라고 남긴 버튼이라서)
+                setTimer(if (simple) 0 else TimerSteps.firstOrNull { it > timer } ?: 0)
                 notifyUser(if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요")
             }
             if (!simple) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {

@@ -46,9 +46,15 @@ class VoiceParser(private val looks: List<Look>) {
             return true
         }
         fun eatAny(vararg words: String): Boolean = words.any { eat(it) }
+        /** 조사가 끼어도 ('플래시를 꺼', '타이머 좀 꺼') 잡는다 */
+        fun eatRe(re: Regex): Boolean {
+            val m = re.find(t) ?: return false
+            t = t.removeRange(m.range)
+            return true
+        }
 
         // 원래대로
-        if (eatAny("원래대로", "필터꺼", "필터끄", "필터없", "색감꺼", "색감끄", "색감없", "색감빼", "원본으로", "기본색")) {
+        if (eatAny("원래대로", "원본으로", "기본색") || eatRe(clearLookWord)) {
             out += VoiceCmd.ClearLook
         }
 
@@ -108,7 +114,12 @@ class VoiceParser(private val looks: List<Look>) {
         // 타이머
         val sec = findSeconds(t)
         when {
-            eatAny("타이머꺼", "타이머끄", "타이머없", "바로찍") -> out += VoiceCmd.Timer(0)
+            eatRe(timerOffWord) -> out += VoiceCmd.Timer(0)
+            // '바로 찍어' 는 타이머를 끄고 찍기도 한다. '찍' 은 남겨 둔다
+            t.contains("바로찍") -> {
+                eat("바로")
+                out += VoiceCmd.Timer(0)
+            }
             sec != null -> {
                 out += VoiceCmd.Timer(sec.first)
                 eat(sec.second)
@@ -118,8 +129,8 @@ class VoiceParser(private val looks: List<Look>) {
 
         // 플래시
         when {
-            eatAny("플래시자동", "플래쉬자동") -> out += VoiceCmd.SetFlash(Flash.AUTO)
-            eatAny("플래시꺼", "플래시끄", "플래쉬꺼", "플래쉬끄", "플래시없") -> out += VoiceCmd.SetFlash(Flash.OFF)
+            eatRe(flashAutoWord) -> out += VoiceCmd.SetFlash(Flash.AUTO)
+            eatRe(flashOffWord) -> out += VoiceCmd.SetFlash(Flash.OFF)
             eatAny("플래시켜", "플래시켬", "플래쉬켜", "플래시", "플래쉬") -> out += VoiceCmd.SetFlash(Flash.ON)
         }
 
@@ -131,6 +142,9 @@ class VoiceParser(private val looks: List<Look>) {
             eatAny("차갑", "차게", "시원", "파랗게", "푸르게") -> out += VoiceCmd.Warm(-1)
         }
         when {
+            // '너무 밝아' 는 불평이라 반대로
+            eatAny("너무밝", "눈부셔", "밝기낮", "밝기내려", "밝기줄") -> out += VoiceCmd.Bright(-1)
+            eatAny("너무어두", "너무어둡", "밝기올려", "밝기높") -> out += VoiceCmd.Bright(1)
             eatAny("밝게", "밝혀", "환하게", "밝아") -> out += VoiceCmd.Bright(1)
             eatAny("어둡게", "어둡", "어두워") -> out += VoiceCmd.Bright(-1)
         }
@@ -147,7 +161,8 @@ class VoiceParser(private val looks: List<Look>) {
         }
         scene?.let { out += VoiceCmd.SetScene(it) }
 
-        if (eatAny("찍어", "촬영", "치즈", "찰칵", "셔터", "김치")) out += VoiceCmd.Shoot
+        // '촬영 모드', '셔터 소리' 는 찍으라는 말이 아니다
+        if (eatAny("찍어", "치즈", "찰칵", "김치", "셔터눌러", "셔터쳐") || eatRe(shootWord)) out += VoiceCmd.Shoot
         return out
     }
 
@@ -240,6 +255,11 @@ class VoiceParser(private val looks: List<Look>) {
         /** (배율, 먹을 글자) */
         fun findZoom(t: String): Pair<Float, String>? {
             Regex("(\\d+(?:\\.\\d+)?)배").find(t)?.let { return it.groupValues[1].toFloat() to it.value }
+            // '일점오배', '영점육배' (단일 글자 '오배' 보다 먼저)
+            decimalZoom.find(t)?.let {
+                val v = digitWords.getValue(it.groupValues[1]) + digitWords.getValue(it.groupValues[2]) / 10f
+                return v to it.value
+            }
             for ((w, v) in zoomWords) {
                 val i = t.indexOf(w + "배")
                 if (i >= 0) return v to (w + "배")
@@ -247,13 +267,24 @@ class VoiceParser(private val looks: List<Look>) {
             return null
         }
 
+        private val clearLookWord = Regex("(필터|색감).{0,2}(꺼|끄|없|빼)")
+        private val timerOffWord = Regex("타이머.{0,3}(꺼|끄|없|안)")
+        private val flashAutoWord = Regex("플래[시쉬].{0,3}자동")
+        private val flashOffWord = Regex("플래[시쉬].{0,3}(꺼|끄|없|안)")
+        private val shootWord = Regex("촬영(?!모드|소리|기록|화면|설정)")
+
+        private val digitWords = mapOf(
+            "영" to 0, "일" to 1, "이" to 2, "삼" to 3, "사" to 4, "오" to 5, "육" to 6, "칠" to 7, "팔" to 8, "구" to 9,
+        )
+        private val decimalZoom = Regex("(영|일|이|삼|사|오)점(일|이|삼|사|오|육|칠|팔|구)배")
+
         /** '프로필', '프로그램' 은 프로 모드가 아니다 */
         private val proWord = Regex("프로(?!필|그램|젝트)")
 
         /** '이 초점', '오 초밥' 처럼 초로 시작하는 다른 말은 시간이 아니다 */
         private const val notSecond = "초(?!점|록|밥|콜|상|대|원|광)"
 
-        private val secWords = listOf("삼" to 3, "세" to 3, "오" to 5, "다섯" to 5, "십" to 10, "열" to 10, "이" to 2, "두" to 2)
+        private val secWords = listOf("이십" to 20, "스무" to 20, "삼십" to 30, "삼" to 3, "세" to 3, "오" to 5, "다섯" to 5, "십" to 10, "열" to 10, "이" to 2, "두" to 2)
             .sortedByDescending { it.first.length }
 
         /** (초, 먹을 글자) */
