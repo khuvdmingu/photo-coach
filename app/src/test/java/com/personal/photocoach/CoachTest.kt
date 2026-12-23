@@ -78,4 +78,17 @@ class CoachTest {
         assertNull(pick(60_019))
         assertEquals(tip, pick(60_021))
     }
+
+    /** 12-24 QA: 문턱 근처에서 한 번 꺼졌다고 바로 내리지 않는다 */
+    @Test fun warningDoesNotFlickerOff() {
+        val tip = Tip("level", "tilted", setOf(Scene.LANDSCAPE), 95, "", "", null, null, null)
+        val coach = Coach(listOf(tip), holdTicks = 3, minShowMs = 2000)
+        fun pick(sig: Set<String>, now: Long) = coach.update(sig, Scene.LANDSCAPE, now).warning
+        assertNull(pick(setOf("tilted"), 0))
+        assertNull(pick(setOf("tilted"), 250))
+        assertEquals(tip, pick(setOf("tilted"), 500))
+        assertEquals(tip, pick(emptySet(), 3000))
+        assertEquals(tip, pick(emptySet(), 3250))
+        assertNull(pick(emptySet(), 3500))
+    }
 }

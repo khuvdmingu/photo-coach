@@ -44,12 +44,16 @@ object Signals {
         val flatShot = m.fromFlatDeg < 35f
 
         // 수평: 폰을 세워 들었을 때만 (바닥을 내려다보면 수평선이 없다)
-        if (!flatShot && abs(m.tiltDeg) in LEVEL_OK_DEG..20f &&
+        // 하늘로 확 올려도(155도 넘게) Motion 이 기울기를 멈춰 두므로 그때도 뺀다 (멈춘 각도로 안내가 남고 방사형 구도를 가림)
+        if (m.fromFlatDeg in 35f..145f && abs(m.tiltDeg) in LEVEL_OK_DEG..20f &&
             (i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL || i.scene == Scene.OBJECT)
         ) out += "tilted"
 
         // 어두워서 ISO 가 높음
-        if (iso != null && (iso >= 1600 || (s != null && s.mean < 0.25f && iso >= 800))) out += "dark_noisy"
+        // 야간 모드로 바꾼 뒤에는 미리보기 ISO 가 그대로 높아도 다시 겁주지 않는다. 프로는 ISO 를 손으로 정한다
+        if (i.mode != "night" && i.mode != "pro" &&
+            iso != null && (iso >= 1600 || (s != null && s.mean < 0.25f && iso >= 800))
+        ) out += "dark_noisy"
 
         // 셔터가 느린데 손이 흔들림
         if (expNs != null && expNs >= 33_000_000L && m.shake > 0.15f) out += "slow_shaky"
@@ -127,11 +131,13 @@ object Signals {
 /**
  * 켜진 상황 가운데 지금 보여 줄 안내 하나를 고른다.
  * 깜박이지 않게: 새 안내는 [holdTicks] 번 연속 켜져야 나오고, 한 번 나오면 [minShowMs] 동안은 그대로 둔다.
+ * 그 뒤에도 신호가 [holdTicks] 번 연속 꺼져야 내린다 (문턱 근처 손떨림으로 켜졌다 꺼졌다 하지 않게).
  */
 class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private val minShowMs: Long = 2000) {
     private val streak = mutableMapOf<String, Int>()
     private var current: Tip? = null
     private var shownAt = 0L
+    private var offStreak = 0
     private val snoozedUntil = mutableMapOf<String, Long>()
 
     /** '괜찮아요'를 누른 안내는 1분 동안 다시 안 띄운다 */
@@ -155,7 +161,12 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
         val best = ready.maxByOrNull { it.priority }
 
         val cur = current
-        val keepCur = cur != null && cur.isWarning && now - shownAt < minShowMs && scene in cur.scenes
+        val curOff = cur != null && cur !in candidates
+        offStreak = if (curOff) offStreak + 1 else 0
+        // 잠깐 꺼진 것: 더 급한 안내가 없으면 몇 번은 그대로 둔다
+        val grace = curOff && offStreak < holdTicks && (best == null || best.priority <= cur!!.priority) &&
+            (snoozedUntil[cur!!.id] ?: 0L) < now
+        val keepCur = cur != null && cur.isWarning && scene in cur.scenes && (now - shownAt < minShowMs || grace)
         val warning = when {
             keepCur -> cur
             best != null -> {
