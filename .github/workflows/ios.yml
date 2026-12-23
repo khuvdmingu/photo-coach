@@ -1,0 +1,103 @@
+# 아이폰판. 서명 없는 설치 파일(photo-coach.ipa)과 가상 아이폰 듀오 화면을 만들어 Artifacts 에 7일 둔다.
+# 설치는 윈도우에서 iloader 와 무료 Apple 계정으로 한다: docs/아이폰.md
+# 맥(xcode-27)은 공개 저장소에서 무료인 표준 러너다. 저장소를 비공개로 바꾸면 푸시로는 돌지 않고 Run workflow 로만 돈다.
+name: iPhone
+
+on:
+  push:
+    branches: ['feat/ios*']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 맥을 기다리기 전에 리눅스에서 먼저 컴파일해 본다 (맥은 배정에 10분쯤 걸릴 때가 있다)
+  check:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    name: 코드 확인
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 안드로이드판에서 옮길 자리와 프로젝트 파일
+        run: |
+          python3 ios/tools/share.py --check
+          python3 ios/tools/project.py --check
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: ios/*.gradle.kts
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('ios/build.gradle.kts') }}
+      - name: Compose 코드 컴파일
+        run: |
+          chmod +x gradlew
+          bash ios/tools/quiet.sh kotlin ./gradlew -p ios compileKotlinIosSimulatorArm64 --no-daemon --stacktrace
+
+  app:
+    needs: check
+    name: 설치 파일과 화면
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: ios/*.gradle.kts
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('ios/build.gradle.kts') }}
+
+      # ---- 아이폰에 넣을 것 ----
+      - name: Shared (아이폰용)
+        run: |
+          chmod +x gradlew
+          xcodebuild -version
+          bash ios/tools/quiet.sh kotlin ./gradlew -p ios linkReleaseFrameworkIosArm64 --no-daemon --stacktrace
+      - name: 앱 빌드 (서명 없이)
+        run: bash ios/tools/build.sh Release iphoneos
+      - name: 설치 파일로 묶기
+        run: |
+          APP=ios/build/xcode/Build/Products/Release-iphoneos/PhotoCoach.app
+          test -s "$APP/coach/tips.json" || { echo "::error::안내 문구가 앱에 안 들어갔어요"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/photo-coach.ipa" Payload)
+          get() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Info.plist"; }
+          echo "::notice title=설치 파일::$(get CFBundleIdentifier) $(get CFBundleShortVersionString), iOS $(get MinimumOSVersion) 이상, $(lipo -archs "$APP/PhotoCoach"), $(du -m "$RUNNER_TEMP/photo-coach.ipa" | cut -f1)MB, SDK $(get DTSDKName)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photo-coach-ipa
+          path: ${{ runner.temp }}/photo-coach.ipa
+          retention-days: 7
+
+      # ---- 가상 아이폰 듀오 ----
+      - name: Shared (가상 아이폰용)
+        run: bash ios/tools/quiet.sh kotlin ./gradlew -p ios linkDebugFrameworkIosSimulatorArm64 --no-daemon --stacktrace
+      - name: 가상 아이폰용 앱 빌드
+        run: bash ios/tools/build.sh Debug iphonesimulator
+      - name: 바깥 화면과 안쪽 화면 찍기
+        run: bash ios/tools/screens.sh ios/build/xcode/Build/Products/Debug-iphonesimulator/PhotoCoach.app "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-coach-screens
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7

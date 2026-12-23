@@ -7,6 +7,8 @@
   python tools/ci.py show [run_id]   빌드의 단계별 결과 (기본: 가장 최근)
   python tools/ci.py errors [run_id] 실패한 단계의 오류 줄만 (Kotlin e:, What went wrong 등)
   python tools/ci.py wait [sha]      그 커밋 빌드가 끝날 때까지 기다렸다가 결과와 오류 (기본: 지금 HEAD)
+  python tools/ci.py files 폴더 [run_id]  보관된 파일(Artifacts)을 폴더에 풀기
+  python tools/ci.py pics 폴더 [run_id]   기록에 글자로 남긴 아이폰 화면 그림(ios/tools/screens.sh)을 폴더에 풀기
 """
 import json
 import os
@@ -61,6 +63,8 @@ def get(url: str, raw: bool = False):
         loc = e.headers["Location"]
         with urllib.request.urlopen(urllib.request.Request(loc, headers={"User-Agent": "ci-reader"}), timeout=120) as r:
             body = r.read()
+    if raw is None:  # 파일 그대로
+        return body
     return body.decode("utf-8", "replace") if raw else json.loads(body)
 
 
@@ -97,6 +101,29 @@ def errors(run):
                 print(text[:400])
 
 
+def files(run, folder):
+    """보관된 파일(Artifacts)을 폴더에 푼다"""
+    import io
+    import zipfile
+    for a in get(run["artifacts_url"])["artifacts"]:
+        with zipfile.ZipFile(io.BytesIO(get(a["archive_download_url"], raw=None))) as z:
+            z.extractall(folder)
+            print(a["name"], *z.namelist(), sep="\n  ")
+
+
+def pics(run, folder):
+    """기록에 글자로 남긴 화면 그림(ios/tools/screens.sh)을 폴더에 푼다"""
+    import base64
+    os.makedirs(folder, exist_ok=True)
+    for job in get(run["jobs_url"])["jobs"]:
+        if job["conclusion"] == "skipped":
+            continue
+        for name, data in re.findall(r"@@PIC ([\w.-]+) ([A-Za-z0-9+/=]+)", get(API + "/actions/jobs/%s/logs" % job["id"], raw=True)):
+            with open(os.path.join(folder, name), "wb") as f:
+                f.write(base64.b64decode(data))
+            print(name)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "runs"
     arg = sys.argv[2] if len(sys.argv) > 2 else None
@@ -108,6 +135,8 @@ if __name__ == "__main__":
         show(pick(arg))
     elif cmd == "errors":
         errors(pick(arg))
+    elif cmd in ("files", "pics"):
+        (files if cmd == "files" else pics)(pick(sys.argv[3] if len(sys.argv) > 3 else None), arg)
     elif cmd == "wait":
         import time
         sha = arg or subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
