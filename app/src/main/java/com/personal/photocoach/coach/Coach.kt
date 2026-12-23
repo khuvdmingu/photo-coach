@@ -161,11 +161,11 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
         val best = ready.maxByOrNull { it.priority }
 
         val cur = current
-        val curOff = cur != null && cur !in candidates
-        offStreak = if (curOff) offStreak + 1 else 0
-        // 잠깐 꺼진 것: 더 급한 안내가 없으면 몇 번은 그대로 둔다
-        val grace = curOff && offStreak < holdTicks && (best == null || best.priority <= cur!!.priority) &&
-            (snoozedUntil[cur!!.id] ?: 0L) < now
+        val curOn = cur != null && cur in candidates
+        offStreak = if (cur != null && !curOn) offStreak + 1 else 0
+        // 지금 안내는 더 급한 것이 없으면, 켜져 있는 동안 그리고 잠깐(holdTicks 번 미만) 꺼진 동안 그대로 둔다
+        val grace = cur != null && (best == null || best.priority <= cur.priority) &&
+            (curOn || (offStreak < holdTicks && (snoozedUntil[cur.id] ?: 0L) < now))
         val keepCur = cur != null && cur.isWarning && scene in cur.scenes && (now - shownAt < minShowMs || grace)
         val warning = when {
             keepCur -> cur
@@ -175,6 +175,7 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
             }
             else -> null
         }
+        if (warning?.id != cur?.id) offStreak = 0
         current = warning
 
         // 곁들이는 한 줄: 상황에 맞는 것(우선순위 20 초과)이 먼저, 없으면 늘 켜진 요령을 8초마다 돌려 가며

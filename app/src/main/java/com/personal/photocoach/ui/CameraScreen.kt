@@ -393,7 +393,7 @@ fun CameraScreen(
         val b = bound
         if (b.ready && b.mode.ext != ExtensionMode.NONE && b.mode != CaptureMode.PHOTO && !b.usingExtension) {
             notifyUser("이 폰에서는 " + b.mode.label + " 처리를 쓸 수 없어서 기본 처리로 찍어요")
-        } else if (b.ready && raw && !rawWarned && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
+        } else if (b.ready && raw && (!rawWarned || b.mode == CaptureMode.PRO) && b.format != androidx.camera.core.ImageCapture.OUTPUT_FORMAT_RAW_JPEG) {
             rawWarned = true
             // 프로 모드는 심화 화면에만 있다
             notifyUser(when {
@@ -832,7 +832,8 @@ fun CameraScreen(
                 setTimer(if (simple) 0 else TimerSteps.firstOrNull { it > timer } ?: 0)
                 notifyUser(if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요")
             }
-            if (!simple) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
+            // 간단 화면에서도 기본(3:4)이 아니면 보여 되돌릴 수 있게 (말이나 추천대로로 바뀌었을 때)
+            if (!simple || ratio != Ratio.R3_4) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
                 setRatio(ratio.next())
                 notifyUser("비율 " + ratio.label)
             }

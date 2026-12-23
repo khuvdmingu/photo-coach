@@ -1,5 +1,8 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
@@ -213,7 +216,8 @@ private fun LookRow(
         Modifier.fillMaxWidth().clip(shape)
             .background(if (selected) Color.White.copy(alpha = 0.07f) else Color.Transparent),
     ) {
-        Row(Modifier.fillMaxWidth().press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // 화면 읽기에 고른 색감을 알린다
+        Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val tshape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
             Box(
                 Modifier.size(56.dp).clip(tshape).background(Ink.Muted)
@@ -238,15 +242,15 @@ private fun LookRow(
                 Txt(look.desc, Type.Soft, color = Ink.Text)
                 Spacer(Modifier.size(12.dp))
                 Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
-                ValueSlider(fraction = amount, onFraction = onAmount)
+                ValueSlider(fraction = amount, onFraction = onAmount, modifier = Modifier.semantics { contentDescription = "색감 세기" })
                 Spacer(Modifier.size(4.dp))
                 if (hasTexture(look)) {
                     Txt("질감 " + (texture * 100).roundToInt() + "%", Type.Label)
-                    ValueSlider(fraction = texture, onFraction = onTexture)
+                    ValueSlider(fraction = texture, onFraction = onTexture, modifier = Modifier.semantics { contentDescription = "질감 세기" })
                     Spacer(Modifier.size(4.dp))
                 }
                 Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
-                ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) })
+                ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
                 Row(Modifier.fillMaxWidth()) {
                     Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
                     Txt("따뜻하게", Type.Meta)
