@@ -1251,8 +1251,10 @@ fun CameraScreen(
             val shot = review
             val lastShot = remember { arrayOfNulls<ShotInfo>(1) }
             if (shot != null) lastShot[0] = shot
+            // 밖에서 정해 둬야 사진이 바뀔 때 시트 내용도 바뀐다 (배열만 잡으면 Compose 가 건너뛴다)
+            val shownShot = shot ?: lastShot[0]
             Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
-                val shot = lastShot[0]
+                val shot = shownShot
                 if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
@@ -1274,8 +1276,9 @@ fun CameraScreen(
             val photo = picked
             val lastPhoto = remember { arrayOfNulls<PickedPhoto>(1) }
             if (photo != null) lastPhoto[0] = photo
+            val shownPhoto = photo ?: lastPhoto[0]
             Sheet(visible = photo != null, onDismiss = { picked = null }, haze = hz, side = sheetSide) {
-                val photo = lastPhoto[0]
+                val photo = shownPhoto
                 if (photo != null) RecipeCard(
                     photo, content.recipe, numbers = advanced,
                     onTerm = ::openTermById,
