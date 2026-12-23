@@ -1234,6 +1234,7 @@ fun CameraScreen(
                     onLabReset = { grade = Grade.NONE },
                     onPhoto = ::choosePhoto,
                     labOn = !grade.isIdentity,
+                    compareLater = canCompare && (countdown > 0 || busy),
                     onCompare = if (!canCompare || countdown > 0 || busy) null else ({
                         voice.cancel()
                         cancelTimer()
@@ -1246,8 +1247,12 @@ fun CameraScreen(
                 )
             }
 
+            // 닫힐 때 시트가 빈 채로 내려가지 않게 마지막 내용을 들고 있는다 (상태가 아니라 다시 그리기를 부르지 않는다)
             val shot = review
+            val lastShot = remember { arrayOfNulls<ShotInfo>(1) }
+            if (shot != null) lastShot[0] = shot
             Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
+                val shot = lastShot[0]
                 if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
@@ -1267,7 +1272,10 @@ fun CameraScreen(
                 )
             }
             val photo = picked
+            val lastPhoto = remember { arrayOfNulls<PickedPhoto>(1) }
+            if (photo != null) lastPhoto[0] = photo
             Sheet(visible = photo != null, onDismiss = { picked = null }, haze = hz, side = sheetSide) {
+                val photo = lastPhoto[0]
                 if (photo != null) RecipeCard(
                     photo, content.recipe, numbers = advanced,
                     onTerm = ::openTermById,

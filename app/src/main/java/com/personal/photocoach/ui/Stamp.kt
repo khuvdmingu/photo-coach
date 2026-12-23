@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +32,8 @@ private val stamps = ConcurrentHashMap<String, Loaded>()
 fun Stamp(look: Look, modifier: Modifier = Modifier, scene: Boolean = false) {
     val path = (if (scene) "scenes/" else "stamps/") + look.id + ".webp"
     val assets = LocalContext.current.applicationContext.assets
-    val loaded = produceState(stamps[path], path) {
+    // 색감이 바뀌면 상태를 새로 만든다 (produceState 는 키가 바뀌어도 앞 그림을 들고 있어 잠깐 앞 우표가 보인다)
+    val loaded = key(path) { produceState(stamps[path], path) {
         value = stamps[path] ?: withContext(Dispatchers.IO) {
             Loaded(
                 runCatching {
@@ -39,7 +41,7 @@ fun Stamp(look: Look, modifier: Modifier = Modifier, scene: Boolean = false) {
                 }.getOrNull(),
             ).also { stamps[path] = it }
         }
-    }.value
+    }.value }
     Box(modifier, contentAlignment = Alignment.Center) {
         val image = loaded?.image
         if (image != null) {
