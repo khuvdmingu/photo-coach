@@ -27,35 +27,47 @@ xcrun simctl ui "$DEV" appearance dark
 xcrun simctl install "$DEV" "$APP" || fail "설치가 안 돼요"
 for p in camera photos-add; do xcrun simctl privacy "$DEV" grant $p $ID || echo "$p 권한은 못 줬어요"; done
 
-# 접고 펼치기는 simctl 에 없어 Simulator 의 메뉴로 해 본다. 못 해도 지금 상태로 찍는다
-SIM=$(ls -d "$(xcode-select -p)"/Applications/*.app | grep -iE 'simulator|device' | head -1)
-[ -n "$SIM" ] && open "$SIM" && sleep 10
-PROC=$(basename "${SIM:-Simulator}" .app)
-menu() { perl -e 'alarm 20; exec @ARGV' osascript -e "tell application \"System Events\" to tell process \"$PROC\" to $1" 2>&1; }
-echo "Device 메뉴: $(menu 'get name of menu items of menu 1 of menu bar item "Device" of menu bar 1')"
+# 켜져 있는 화면만 찍는다. 접힌 듀오의 안쪽 화면은 꺼져 있어 새까맣다
+lit() {
+  local d f=/tmp/lit.png
+  LIT=""
+  for d in $IDS; do
+    rm -f $f
+    xcrun simctl io "$DEV" screenshot --display="${d%:*}" $f >/dev/null 2>&1
+    [ "$(stat -f%z $f 2>/dev/null || echo 0)" -gt 60000 ] && LIT="$LIT $d"
+  done
+  echo "켜진 화면:$LIT"
+}
 
 # 작은 그림을 기록에도 글자로 남긴다 (보관함이 가득 차 있어도 볼 수 있게). python tools/ci.py pics 폴더
 snap() { # $1 = 이름, 나머지 = 앱에 줄 인자
   local name=$1 d n
   [ "$KIND" = duo ] || name="$KIND-$name"
   shift
-  xcrun simctl launch --terminate-running-process "$DEV" $ID "$@" >/dev/null || fail "앱이 안 열려요: $name"
+  xcrun simctl launch --terminate-running-process --stdout=/tmp/app.out --stderr=/tmp/app.err "$DEV" $ID "$@" >/dev/null || fail "앱이 안 열려요: $name"
   sleep "${WAIT:-6}"
   # grep -q 를 바로 잇지 않는다: 먼저 끝나 버리면 앞 명령이 실패로 잡혀 꺼진 줄 안다
   local alive
   alive=$(xcrun simctl spawn "$DEV" launchctl list)
-  case "$alive" in *$ID*) ;; *) crash; fail "앱이 꺼졌어요: $name" ;; esac
-  for d in $IDS; do
+  case "$alive" in *$ID*) ;; *) echo "::error::앱이 꺼졌어요: $name"; crash; BAD="$BAD $name"; return ;; esac
+  echo "$name $(grep -ho '@@SCREEN.*' /tmp/app.err /tmp/app.out 2>/dev/null | tail -1)"
+  for d in $LIT; do
     n="$name-${d#*:}"
     xcrun simctl io "$DEV" screenshot --display="${d%:*}" "$OUT/$n.png" >/dev/null 2>&1 || { echo "$n 못 찍음"; continue; }
     sips -Z 900 -s format jpeg -s formatOptions 45 "$OUT/$n.png" --out /tmp/p.jpg >/dev/null && echo "@@PIC $n.jpg $(base64 -i /tmp/p.jpg | tr -d '\n')"
   done
 }
 crash() {
+  tail -c 5000 /tmp/app.out /tmp/app.err 2>/dev/null
   xcrun simctl spawn "$DEV" log show --last 1m --style compact --predicate 'process == "PhotoCoach"' 2>/dev/null | grep -iE 'exception|error|fatal|kotlin|terminat' | tail -40
   ls -t ~/Library/Logs/DiagnosticReports/PhotoCoach* 2>/dev/null | head -1 | xargs -I{} head -c 6000 {}
 }
+BAD=""
 READY="-coach.onboarded YES"
+xcrun simctl launch "$DEV" $ID $READY -demo window_light.jpg >/dev/null
+sleep 6
+lit
+[ -n "$LIT" ] || fail "켜진 화면이 없어요"
 snap camera $READY -demo window_light.jpg
 if [ "$KIND" != duo ]; then
   snap tip $READY -demo horizon_lesson.jpg -tilt 5 -coach.scene landscape
@@ -67,6 +79,7 @@ if [ "$KIND" != duo ]; then
   snap wide-looks $READY -demo wb_cake.webp -coach.look y1972 -landscape YES -screen looks
   snap onboarding -screen onboarding
   xcrun simctl shutdown "$DEV"
+  [ -z "$BAD" ] || fail "앱이 꺼진 화면:$BAD"
   exit 0
 fi
 snap tip $READY -demo horizon_lesson.jpg -tilt 5 -coach.scene landscape
@@ -83,14 +96,27 @@ snap glossary $READY -screen glossary
 snap settings $READY -screen settings
 snap onboarding -screen onboarding
 
-# 접은 상태도 (메뉴가 있을 때만)
-for m in Fold Unfold "Toggle Fold" Close Open "Fold Device" "Unfold Device"; do
-  R=$(menu "click menu item \"$m\" of menu 1 of menu bar item \"Device\" of menu bar 1") || continue
-  echo "메뉴 '$m': $R"
-  sleep 5
-  snap turned-camera $READY -demo window_light.jpg
-  snap turned-looks $READY -demo wb_cake.webp -coach.look y1972 -screen looks
-  snap turned-wide $READY -demo window_light.jpg -landscape YES
-  break
-done
+# 안쪽 화면 크기로 그려 줄인 것 (2007x2853 을 3으로 나눈 크기). 여백은 짐작이다: 세로는 위에, 눕히면 오른쪽 띠에 시각이 있다
+TALL="-canvas 669x951 -insets 54x0x34x0" WIDE="-canvas 951x669 -insets 0x0x21x84 -landscape YES"
+snap inner-tall $READY $TALL -demo window_light.jpg
+snap inner-tall-looks $READY $TALL -demo wb_cake.webp -coach.look y1972 -screen looks
+snap inner-tall-lab $READY $TALL -demo wb_cake.webp -screen lab
+snap inner-tall-term $READY $TALL -demo window_light.jpg -screen term
+snap inner-tall-glossary $READY $TALL -screen glossary
+snap inner-wide $READY $WIDE -demo window_light.jpg
+snap inner-wide-looks $READY $WIDE -demo wb_cake.webp -coach.look y1972 -screen looks
+snap inner-wide-compare $READY $WIDE -demo wb_cake.webp -coach.look y1972 -screen compare
+snap inner-wide-settings $READY $WIDE -screen settings
+
+# 진짜로 펼쳐 보기. 되면 안쪽 화면이 켜진다
+source "$(dirname "$0")/unfold.sh"
+if unfold; then
+  snap open-camera $READY -demo window_light.jpg
+  snap open-looks $READY -demo wb_cake.webp -coach.look y1972 -screen looks
+  snap open-wide $READY -demo window_light.jpg -landscape YES
+  snap open-glossary $READY -screen glossary
+else
+  echo "::notice::가상 듀오를 펼치지 못했어요. 안쪽 화면은 크기만 맞춰 그린 inner- 그림으로 본다"
+fi
 ls "$OUT"
+[ -z "$BAD" ] || fail "앱이 꺼진 화면:$BAD"

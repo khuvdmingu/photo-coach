@@ -639,7 +639,8 @@ internal fun CameraScreen(
                     lab(Modifier.widthIn(max = 560.dp))
                 }
                 comparing -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { preview(Modifier, wide) }
+                    // 세로로 넉넉하면 위아래 버튼 줄이 사진을 덮지 않게 비운다
+                    Box(Modifier.fillMaxSize().padding(top = if (wide) 0.dp else 76.dp, bottom = if (wide) 0.dp else 60.dp), contentAlignment = Alignment.Center) { preview(Modifier, wide) }
                     CompareControls(look?.title ?: "색온도", split, { split = it },
                         back = { comparing = false; showLooks = true }, done = { comparing = false; showLooks = false })
                 }
