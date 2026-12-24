@@ -117,7 +117,7 @@ Success
 누름: 잇기
 찍음: vlog_exporting
 찍음: vlog_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.600000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.884278|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.660000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.945689|
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -131,12 +131,19 @@ Success
 누름: 닫기
 누름: 사진 찍기
 누름: 돌아보기
-못 찾음: 결과 카드 만들기
-찍음: card_missed
-못 찾음: 사진 찍기
+누름: 결과 카드 만들기
+찍음: card_saved
+누름: 사진 찍기
 누름: 돌아보기
-못 찾음: 자리 바꿔 찍기
-찍음: land_series_missed
+누름: 자리 바꿔 찍기
+찍음: land_series_1
+누름: 사진 찍기
+누름: 사진 찍기
+누름: 사진 찍기
+찍음: land_series_four
+누름: 옆으로 돌아
+찍음: land_series_liked
+못 찾음: 닫기
 누름: 구도 안내 켜기
 찍음: framing
 찍음: framing_land
@@ -185,6 +192,7 @@ Success
 찍음: camera_simple
 누름: 설정
 못 찾음: 필름 카메라
+못 찾음: 필름 카메라
 누름: 필름 카메라
 찍음: film_body
 찍음: film_land
@@ -215,10 +223,13 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.660000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.884278|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.300000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.945689|
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-24 09:33:15.850  3488  3989 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-24 09:43:14.627  3488  3488 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
-12-24 09:43:22.512  3488  3488 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-24 10:00:42.837   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for user 0
+12-24 10:00:42.840   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for any user
+12-24 10:00:42.844   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for user 0
+12-24 10:00:42.846   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for any user
+12-24 10:01:05.019  2920  3627 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 10:13:51.892  2920  2920 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
