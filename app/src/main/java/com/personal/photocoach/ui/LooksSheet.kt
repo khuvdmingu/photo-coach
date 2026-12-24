@@ -121,7 +121,7 @@ fun ColumnScope.LooksContent(
         Chip(scene + " 추천", group == null) { group = null }
         // 뒤에 두면 잘려서 있는 줄 모른다
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
-        for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
+        for (g in LookGroup.entries) Chip(g.label, g == group, Modifier.keepInView(g == group)) { group = g }
         LinkButton("원래대로", color = if (current == null && warmth == 0f && !labOn) Ink.TextFaint else Ink.OnSecondary) {
             onPick(null)
             onWarmth(0f)
@@ -139,7 +139,7 @@ fun ColumnScope.LooksContent(
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
                     Txt("이 사진처럼 찍기", Type.Label, maxLines = 1)
-                    Txt("마음에 드는 사진의 촬영 값으로 맞춰요", Type.Meta, maxLines = 1)
+                    Txt("마음에 드는 사진의 촬영 값으로 맞춰요", Type.Meta, maxLines = 2)
                 }
                 Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
             }
@@ -238,7 +238,7 @@ private fun LookRow(
             Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
                 Txt(look.title, Type.Label, maxLines = 1)
-                Txt(look.sub, Type.Meta, maxLines = 1)
+                Txt(look.sub, Type.Meta, maxLines = 2)
             }
             if (selected) Icon(Ic.Check, tint = Ink.Primary, size = 20.dp)
         }

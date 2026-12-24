@@ -447,7 +447,7 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (g in LayoutGuide.entries) {
-                Chip(copy.getValue(g.name)[0], guide == g) {
+                Chip(copy.getValue(g.name)[0], guide == g, Modifier.keepInView(guide == g)) {
                     if (session.applied) session.select(null)
                     session.manual = g
                 }
@@ -492,18 +492,21 @@ fun ColumnScope.ShotCard(
     onSpotlight: () -> Unit,
     onSeries: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
+    /** 가로로 들면 시트가 낮아서 사진을 줄여야 글과 버튼이 보인다 */
+    low: Boolean = false,
     gallery: () -> Unit,
 ) {
     var lines by remember { mutableStateOf(true) }
     val image by rememberPhoto(shot.uri, 1080)
+    val tall = if (low) 144.dp else 240.dp
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("돌아보기", Type.Title, Modifier.weight(1f))
         LinkButton("닫기", onClick = close)
     }
     // 사진이 열리기 전에도 자리를 잡아 두어 아래 글이 밀리지 않게 한다
-    if (image == null) Box(Modifier.fillMaxWidth().height(240.dp).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))
+    if (image == null) Box(Modifier.fillMaxWidth().height(tall).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))
     image?.let { bitmap ->
-        Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 240.dp).aspectRatio(bitmap.width.toFloat() / bitmap.height)
+        Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = tall).aspectRatio(bitmap.width.toFloat() / bitmap.height)
             .clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
             Image(bitmap, "방금 찍은 사진", Modifier.fillMaxSize())
             if (lines && shot.guide != null) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)

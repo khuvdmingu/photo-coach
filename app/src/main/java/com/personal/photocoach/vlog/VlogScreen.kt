@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -501,9 +502,11 @@ private fun ClipCell(c: Clip, on: Boolean, onClick: () -> Unit) {
     val image by produceState<ImageBitmap?>(null, c.file.path) {
         value = withContext(Dispatchers.IO) { frameOf(c.file)?.asImageBitmap() }
     }
+    // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
+    val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     Box(
         Modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
-            .width(48.dp).height(72.dp).clip(shape).background(Ink.Muted)
+            .width(wide).height(72.dp).clip(shape).background(Ink.Muted)
             .then(if (on) Modifier.border(2.dp, Ink.Primary, shape) else Modifier),
         contentAlignment = Alignment.BottomCenter,
     ) {

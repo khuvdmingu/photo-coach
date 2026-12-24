@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -319,6 +320,11 @@ fun CameraScreen(
     val film = layoutStyle == LayoutStyle.CAMERA
     var print by remember { mutableStateOf<Print?>(null) }
     BackHandler(framing.active && countdown == 0) { framing.toggle() }
+    // 자리를 바꿔 찍는 중에 뒤로 가면 앱이 닫히며 모은 사진을 잃는다. 그것만 멈춘다
+    BackHandler(series != null && !busy && countdown == 0) {
+        series = null
+        notifyUser(content.series.getValue("stopped"))
+    }
     var comparing by remember { mutableStateOf(false) }
     // 색 만들기: 카메라 화면을 보며 만지도록 다른 단추를 모두 치운다
     var labOpen by remember { mutableStateOf(false) }
@@ -990,7 +996,7 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, labels = bottomLabels, film = film, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, labels = bottomLabels, film = film, upright = landscape, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
             ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -1297,6 +1303,7 @@ fun CameraScreen(
                     onSpotlight = { review = null; spot = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
+                    low = landscape,
                 ) {
                     review = null
                     openGallery(shot.uri)
@@ -1398,22 +1405,39 @@ fun CameraScreen(
     }
 }
 
-/** 왼쪽 아래 색감 단추: 지금 색감의 우표를 보여 준다. 글자는 [labels] 설정대로 */
+/**
+ * 왼쪽 아래 색감 단추: 지금 색감의 우표를 보여 준다. 글자는 [labels] 설정대로.
+ * 가로로 들면([upright]) 이름을 그림 아래에 둔다. 옆에 두면 이름 길이만큼 아래 줄이 높아져 셔터가 움직인다.
+ */
 @Composable
-private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: Boolean, upright: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val now = look?.takeIf { active }
     val name = now?.title?.substringAfter(" ") ?: "색감"
     val showText = labels == LabelStyle.BOTH || labels == LabelStyle.FEW && now != null
-    Row(
-        modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else "색감 고르기" }
-            .press(onClick).height(52.dp).clip(CircleShape).background(Ink.Muted).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val described = modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else "색감 고르기" }.press(onClick)
+    val picture: @Composable () -> Unit = {
         if (now != null) {
             Stamp(now, Modifier.size(width = 48.dp, height = 40.dp), scene = !film)
         } else {
             Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = Ink.Text, size = 22.dp) }
         }
+    }
+    if (upright && showText) {
+        // 넓이는 셔터(76dp)를 넘지 않는다
+        Column(
+            described.widthIn(min = 64.dp, max = 76.dp).clip(RoundedCornerShape(20.dp)).background(Ink.Muted).padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            picture()
+            Txt(name, Type.Label.copy(fontSize = 12.sp, lineHeight = 16.sp), color = Ink.Text, maxLines = 1)
+        }
+        return
+    }
+    Row(
+        described.height(52.dp).clip(CircleShape).background(Ink.Muted).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        picture()
         if (showText) {
             Spacer(Modifier.width(8.dp))
             Txt(name, Type.Label.copy(fontSize = 14.sp), Modifier.weight(1f, fill = false), color = Ink.Text, maxLines = 1)
