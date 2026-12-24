@@ -59,6 +59,15 @@ Success
 누름: 원래대로
 찍음: lab_reset
 누름: 완료
+누름: 사진 찍기
+누름: 돌아보기
+누름: 자리 바꿔 찍기
+누름: 사진 찍기
+안 나옴: 가운데 3번째
+찍음: series_back
+누름: 사진 찍기
+찍음: save_back
+찍음: save_back_after
 누름: 용어 모음
 찍음: glossary
 찍음: glossary_2
@@ -118,7 +127,10 @@ Success
 누름: 잇기
 찍음: vlog_exporting
 찍음: vlog_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.340000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.891256|
+누름: 영상 설정
+찍음: vlog_done_options
+누름: 닫기
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.060000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.751200|
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -206,6 +218,12 @@ Success
 누름: 화면 단계
 누름: 색감 고르기
 찍음: looks_picks
+누름: 필름과 카메라
+못 찾음: 아이폰 따뜻한 색
+못 찾음: 아이폰 따뜻한 색
+누름: 아이폰 따뜻한 색
+찍음: look_iphone
+누름: 추천
 누름: 안개 낀 산
 찍음: look_chosen
 누름: 전후 비교
@@ -223,9 +241,9 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.340000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.891256|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.720000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.751200|
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-24 10:35:10.310  3506  4008 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-24 10:45:30.510  3506  3506 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-24 12:59:51.672  3648  4047 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 13:12:09.938  3648  3648 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
