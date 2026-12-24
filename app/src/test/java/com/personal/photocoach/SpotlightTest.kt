@@ -4,6 +4,7 @@ import com.personal.photocoach.coach.Area
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
+import com.personal.photocoach.ui.Series
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,12 +63,27 @@ class SpotlightTest {
         for (k in listOf("reading", "broken", "found", "none", "crowd", "saved", "failed")) assertTrue(k, words.getString(k).isNotBlank())
         val terms = asset("terms.json").getJSONArray("terms")
         val byId = (0 until terms.length()).map { terms.getJSONObject(it) }.associateBy { it.getString("id") }
-        for (id in listOf("distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur")) {
+        val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")
+        for (id in listOf("distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur") + stand) {
+            assertTrue(id, byId.getValue(id).getString("ask").isNotBlank())
             assertEquals(id, 2, byId.getValue(id).getJSONArray("lesson").length())
             assertEquals(id, 2, byId.getValue(id).getJSONArray("choices").length())
         }
+        val quiz = asset("tips.json").getJSONObject("quiz")
+        for (k in stand + listOf("title", "tile", "ask", "done")) assertTrue(k, quiz.getString(k).isNotBlank())
         assertEquals(3, byId.getValue("wb").getJSONArray("lesson").length())
         assertEquals(3, byId.getValue("wb").getJSONArray("choices").length())
+    }
+
+    @Test
+    fun seriesAndCardWordsAreComplete() {
+        val words = asset("tips.json").getJSONObject("series").let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+        for (id in Series.all) for (k in listOf("_name", "_why")) assertTrue(id + k, words.getValue(id + k).isNotBlank())
+        for (k in Series.steps + listOf("title", "ask", "stopped")) assertTrue(k, words.getValue(k).isNotBlank())
+        // 돌아보던 사진 한 장에서 시작해 세 장을 더 찍는다
+        assertTrue(Series.say(words, 1).startsWith("3장 가운데 1번째.") && Series.say(words, 1).endsWith(words.getValue("near")))
+        assertTrue(Series.say(words, 3).endsWith(words.getValue("height")))
+        for (k in listOf("saved", "failed")) assertTrue(k, asset("tips.json").getJSONObject("card").getString(k).isNotBlank())
     }
 
     @Test

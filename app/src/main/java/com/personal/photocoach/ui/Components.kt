@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -238,6 +239,8 @@ fun BoxScope.Sheet(
                     // 시트 안 빈 곳을 눌러도 닫히지 않게 누름을 삼킨다
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                     .navigationBarsPadding()
+                    // 글을 쓰는 시트(2초 영상 제목)가 자판에 가리지 않게
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
                 content = content,

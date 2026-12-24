@@ -91,7 +91,13 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 2초 영상 화면의 문장 */
     val vlog: Map<String, String>,
     /** 주인공 살리기 카드의 문장 */
-    val spotlight: Map<String, String>) {
+    val spotlight: Map<String, String>,
+    /** 한 장에서 구도 찾기의 문장 */
+    val quiz: Map<String, String>,
+    /** 자리를 바꿔 더 찍기의 문장 */
+    val series: Map<String, String>,
+    /** 결과 카드의 문장 */
+    val card: Map<String, String>) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -123,7 +129,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val review = back.keys().asSequence().associateWith { back.getString(it) }
             val spot = root.getJSONObject("spotlight")
             val spotlight = spot.keys().asSequence().associateWith { spot.getString(it) }
-            return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight)
+            fun words(name: String) = root.getJSONObject(name).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+            return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight,
+                words("quiz"), words("series"), words("card"))
         }
 
         private fun Context.readAsset(path: String): String =

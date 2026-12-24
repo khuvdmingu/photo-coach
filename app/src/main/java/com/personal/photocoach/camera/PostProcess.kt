@@ -103,11 +103,56 @@ object PostProcess {
     fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float): Uri? {
         val opened = open(context, uri) ?: return null
         val bmp = opened.bmp
-        val name = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null }?.substringBeforeLast('.') ?: "PhotoCoach"
         val out = SpotShader.render(bmp, glow, power)
         bmp.recycle()
-        return save(context, out, opened.tags, name + "_focus", "focus")
+        return save(context, out, opened.tags, nameOf(context, uri) + "_focus", "focus")
+    }
+
+    private fun nameOf(context: Context, uri: Uri): String =
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }?.substringBeforeLast('.') ?: "PhotoCoach"
+
+    /**
+     * 결과 카드: 종이 바탕에 사진을 놓고 아래에 [facts] (이름, 값)를 적은 새 사진. 원본은 그대로 둔다.
+     * 올리거나 보내기 좋게 긴 변을 2160 으로 줄인다.
+     */
+    fun card(context: Context, uri: Uri, facts: List<Pair<String, String>>): Uri? {
+        val opened = open(context, uri) ?: return null
+        var photo = opened.bmp
+        val k = 2160f / maxOf(photo.width, photo.height)
+        if (k < 1f) {
+            val small = Bitmap.createScaledBitmap(photo, (photo.width * k).toInt().coerceAtLeast(1), (photo.height * k).toInt().coerceAtLeast(1), true)
+            if (small !== photo) photo.recycle()
+            photo = small
+        }
+        val unit = minOf(photo.width, photo.height) / 100f
+        val pad = 5 * unit
+        val rowH = 10 * unit
+        val rows = facts.chunked(2)
+        val out = Bitmap.createBitmap(
+            (photo.width + pad * 2).toInt(), (photo.height + pad * 2 + rows.size * rowH + pad * 0.6f).toInt(), Bitmap.Config.ARGB_8888,
+        )
+        val c = Canvas(out)
+        c.drawColor(Ink.Text.toArgb())
+        c.drawBitmap(photo, pad, pad, null)
+        val bottom = pad + photo.height
+        photo.recycle()
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ink.Secondary.toArgb(); alpha = 170; textSize = 2.6f * unit }
+        val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ink.OnPrimary.toArgb(); typeface = Typeface.DEFAULT_BOLD }
+        val column = (out.width - pad * 3) / 2f
+        rows.forEachIndexed { r, row ->
+            row.forEachIndexed { i, (name, value) ->
+                val x = pad + i * (column + pad)
+                val y = bottom + pad + r * rowH
+                c.drawText(name, x, y + 2.4f * unit, small)
+                // 긴 색감 이름은 칸에 맞게 글자를 줄인다
+                big.textSize = 3.8f * unit
+                val wide = big.measureText(value)
+                if (wide > column) big.textSize *= column / wide
+                c.drawText(value, x, y + 7 * unit, big)
+            }
+        }
+        return save(context, out, opened.tags, nameOf(context, uri) + "_card", "card")
     }
 
     /**

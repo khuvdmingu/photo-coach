@@ -311,6 +311,10 @@ fun CameraScreen(
     /** 주인공 살리기로 연 사진 */
     var spot by remember { mutableStateOf<Uri?>(null) }
     var spotSaving by remember { mutableStateOf(false) }
+    /** 자리를 바꿔 더 찍는 중이면 지금까지 모은 사진 (첫 장은 돌아보던 사진) */
+    var series by remember { mutableStateOf<List<Uri>?>(null) }
+    var compared by remember { mutableStateOf<List<Uri>?>(null) }
+    var cardSaving by remember { mutableStateOf(false) }
     var crowd by remember { mutableStateOf(false) }
     val film = layoutStyle == LayoutStyle.CAMERA
     var print by remember { mutableStateOf<Print?>(null) }
@@ -372,7 +376,7 @@ fun CameraScreen(
         else -> 0
     }
 
-    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null
+    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
@@ -382,7 +386,7 @@ fun CameraScreen(
     if (coachOn && !framing.active && trackingView != null && bound.ready && (scene == Scene.PEOPLE || scene == Scene.FULLBODY || scene == Scene.TRAVEL)) {
         WatchCrowd(
             trackingView, quarter,
-            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || clear,
+            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || clear,
             kinds = content.subjects.keys,
         ) { crowd = it }
     }
@@ -526,7 +530,7 @@ fun CameraScreen(
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null &&
+        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null &&
             !busy && countdown == 0 && voiceState == VoiceState.Idle,
     )
     val placeOn = remember { prefs.placeNudge }
@@ -650,7 +654,16 @@ fun CameraScreen(
                 prefs.shots += 1
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
                 if (film && uri != null) print = Print(uri, colorAtShot)
+                val going = series
                 notice = when {
+                    going != null && uri != null -> {
+                        val all = going + uri
+                        if (all.size > Series.steps.size) {
+                            series = null
+                            compared = all
+                        } else series = all
+                        null
+                    }
                     prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
                     uri == null -> Notice(text)
@@ -786,6 +799,25 @@ fun CameraScreen(
         }
     }
 
+    // ---- 결과 카드: 사진 아래에 구도와 색감을 적은 새 사진. 보낼지는 사용자가 고른다 ----
+    fun share(uri: Uri) {
+        runCatching {
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/jpeg")
+                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+        }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
+    }
+    fun saveCard(uri: Uri, facts: List<Pair<String, String>>) {
+        if (cardSaving) return
+        cardSaving = true
+        notice = Notice("결과 카드를 만들고 있어요", ms = 30_000L)
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.card(context, uri, facts) }.getOrNull() }
+            cardSaving = false
+            notice = if (saved == null) Notice(content.card.getValue("failed"))
+                else Notice(content.card.getValue("saved"), "보내기", ms = 9000L) { share(saved) }
+        }
+    }
+
     fun follow(r: Recipe, exact: Boolean) {
         picked = null
         val oldMode = mode
@@ -903,6 +935,10 @@ fun CameraScreen(
                 message != null -> StatusBar(message.text, null, message.label) {
                     notice = null
                     message.action?.invoke()
+                }
+                series != null -> StatusBar(Series.say(content.series, series.orEmpty().size), null, "그만두기") {
+                    series = null
+                    notifyUser(content.series.getValue("stopped"))
                 }
                 framing.active -> GuideBar(framing, aim, content.framing, content.reasons, null) { suggested ->
                     framing.applied = true
@@ -1259,10 +1295,19 @@ fun CameraScreen(
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
                     onSpotlight = { review = null; spot = shot.uri },
+                    onSeries = { review = null; notice = null; series = listOf(shot.uri) },
+                    onCard = { review = null; saveCard(shot.uri, it) },
                 ) {
                     review = null
                     openGallery(shot.uri)
                 }
+            }
+            val four = compared
+            val lastFour = remember { arrayOfNulls<List<Uri>>(1) }
+            if (four != null) lastFour[0] = four
+            val shownFour = four ?: lastFour[0]
+            Sheet(visible = four != null, onDismiss = { compared = null }, haze = hz, side = sheetSide) {
+                if (shownFour != null) SeriesCard(shownFour, content.series, onGallery = ::openGallery) { compared = null }
             }
             val focused = spot
             Sheet(visible = focused != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {

@@ -33,6 +33,13 @@ object S25Ultra {
     fun lensFor(zoom: Float): Lens = lenses.lastOrNull { zoom + 0.01f >= it.zoom } ?: lenses.first()
 }
 
+/** 결과 카드에 적을 폰 이름. 아는 기종만 판매 이름으로 바꾼다 */
+fun phoneName(maker: String, model: String): String = when {
+    model.startsWith("SM-S938") -> S25Ultra.MODEL
+    maker.equals("samsung", ignoreCase = true) -> "Galaxy $model"
+    else -> model
+}
+
 /** 칩 글자: 0.6, 1, 2, 3 ... 뒤에 '배' */
 fun zoomLabel(z: Float): String {
     val s = if (z % 1f == 0f) z.toInt().toString() else String.format(java.util.Locale.US, "%.1f", z)

@@ -1,5 +1,8 @@
 package com.personal.photocoach.color
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -73,19 +76,23 @@ fun ColorLabPanel(
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            message = "프리셋을 읽고 있어요"
+            message = "파일을 읽고 있어요"
             val got = withContext(Dispatchers.IO) {
                 runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { XmpPreset.find(it) }?.let { XmpPreset.parse(it, "가져온 필터") }
+                    val cr = context.contentResolver
+                    // 색 표인지는 앞부분만 봐도 알아서 먼저 본다
+                    cr.openInputStream(uri)?.use { CubeFile.read(it) }?.let { Grade(fileName(context, uri) ?: "가져온 색 표", cube = it) }
+                        ?: cr.openInputStream(uri)?.use { XmpPreset.find(it) }?.let { XmpPreset.parse(it, "가져온 필터") }
                 }.getOrNull()
             }
             if (got == null) {
-                message = "이 파일에서 색 값을 찾지 못했어요. 라이트룸 프리셋(DNG, XMP)인지 확인해 주세요."
+                message = "이 파일에서 색 값을 찾지 못했어요. 라이트룸 프리셋(DNG, XMP)이나 색 표(CUBE)인지 확인해 주세요."
             } else {
                 val named = got.named(freeName(got.name, mine))
                 onMine(mine + named)
                 onGrade(named)
-                message = named.name + " 필터를 가져왔어요. 라이트룸과 조금 다르게 보일 수 있어요."
+                message = named.name + (if (named.cube != null) " 색 표를 가져왔어요. 로그 영상용 색 표는 사진에서 너무 진하게 보일 수 있어요."
+                    else " 필터를 가져왔어요. 라이트룸과 조금 다르게 보일 수 있어요.")
             }
         }
     }
@@ -126,7 +133,7 @@ fun ColorLabPanel(
                     KnobRow(Part.LUM.label, "어둡게", "밝게", grade[band, Part.LUM]) { onGrade(grade.with(band, Part.LUM, it)) }
                 }
                 Tab.MINE -> {
-                    if (mine.isEmpty()) Txt("아직 없어요. 색을 만지고 저장하거나, 가지고 있는 라이트룸 프리셋 파일(DNG, XMP)을 가져오세요.", Type.Soft)
+                    if (mine.isEmpty()) Txt("아직 없어요. 색을 만지고 저장하거나, 가지고 있는 라이트룸 프리셋(DNG, XMP)이나 색 표(CUBE) 파일을 가져오세요.", Type.Soft)
                     for (g in mine) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { Chip(g.name, g == grade) { onGrade(if (g == grade) Grade.NONE else g) } }
@@ -136,12 +143,18 @@ fun ColorLabPanel(
                             }
                         }
                     }
-                    LinkButton("프리셋 가져오기") { open.launch(arrayOf("*/*")) }
+                    LinkButton("필터 파일 가져오기") { open.launch(arrayOf("*/*")) }
                 }
             }
         }
     }
 }
+
+/** 고른 파일의 이름 (확장자 없이) */
+private fun fileName(context: Context, uri: Uri): String? =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        ?.substringBeforeLast('.')?.trim()?.take(24)?.takeIf { it.isNotEmpty() }
 
 private fun freeName(base: String, mine: List<Grade>): String {
     val names = mine.map { it.name }.toSet()
