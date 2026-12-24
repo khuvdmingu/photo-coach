@@ -17,6 +17,11 @@ Success
 찍음: spotlight_saved
 누름: 사진 찍기
 누름: 돌아보기
+누름: 결과 카드 만들기
+찍음: card_saved
+누름: 사진 찍기
+누름: 사진 찍기
+누름: 돌아보기
 누름: 자리 바꿔 찍기
 찍음: series_1
 누름: 사진 찍기
@@ -26,9 +31,6 @@ Success
 누름: 옆으로 돌아
 찍음: series_liked
 누름: 닫기
-누름: 사진 찍기
-안 나옴: 돌아보기
-찍음: card_missed
 누름: 색감 고르기
 누름: 추천
 찍음: looks_picks
@@ -42,6 +44,16 @@ Success
 못 찾음: 느낌 맞추기
 찍음: recipe_applied
 누름: 닫기
+누름: 색감 고르기
+누름: 색 만들기
+누름: 내 필터
+찍음: lab_mine
+누름: 필터 파일 가져오기
+누름: swap.cube
+찍음: lab_cube
+누름: 원래대로
+찍음: lab_reset
+누름: 완료
 누름: 용어 모음
 찍음: glossary
 누름: 3분할
@@ -98,7 +110,7 @@ Success
 누름: 잇기
 찍음: vlog_exporting
 찍음: vlog_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.700000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.940367|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.760000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.942033|
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -138,9 +150,10 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.700000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.940367|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.560000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.942033|
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-24 07:37:54.278  3665  4021 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-24 07:46:43.652  3665  3665 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-24 07:57:06.620  3748  4052 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 08:06:42.894  3748  3748 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
+12-24 08:06:52.406  3748  3748 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
