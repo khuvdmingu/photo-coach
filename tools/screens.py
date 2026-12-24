@@ -161,6 +161,31 @@ def series():
     tap("닫기", exact=True, last=True)
 
 
+def cube():
+    """빨강과 파랑을 맞바꾸는 색 표를 가져와 화면 색이 바뀌는지 본다"""
+    n = 5
+    with open("/tmp/swap.cube", "w") as f:
+        f.write('TITLE "swap"\nLUT_3D_SIZE %d\n' % n)
+        for b in range(n):
+            for g in range(n):
+                for r in range(n):
+                    f.write("%.4f %.4f %.4f\n" % (b / (n - 1), g / (n - 1), r / (n - 1)))
+    adb("push", "/tmp/swap.cube", "/sdcard/Download/swap.cube")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    if tap("색감 고르기", wait=3) and tap("색 만들기", exact=True, wait=3) and tap("내 필터", exact=True, wait=2):
+        shot("lab_mine")
+        if tap("필터 파일 가져오기", exact=True, wait=5):
+            if not find("swap.cube"):
+                # 최근 파일에 없으면 다운로드 폴더로
+                tap("Show roots", wait=2)
+                tap("Downloads", wait=4)
+            tap("swap.cube", wait=5)
+            shot("lab_cube")
+            tap("원래대로", exact=True, wait=2)
+            shot("lab_reset")
+        tap("완료", exact=True, wait=3)
+
+
 def result_card():
     tap("사진 찍기", exact=True, wait=2)
     if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and tap("결과 카드 만들기", exact=True, wait=2):
@@ -216,9 +241,13 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
+    # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")
-    series()
     result_card()
+    tap("사진 찍기", exact=True, wait=2)
+    until("열어 보기", seconds=60)
+    time.sleep(8)
+    series()
 
     # 이 사진처럼 찍기
     tap("색감 고르기", wait=3)
@@ -237,6 +266,8 @@ def main():
             back()
     if find("닫기", exact=True):
         tap("닫기", exact=True)
+
+    cube()
 
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
