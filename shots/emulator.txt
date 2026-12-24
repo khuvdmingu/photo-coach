@@ -1,40 +1,40 @@
 INFO         | createView
-INFO         | removeView: view=0x55bd4c6d7080
+INFO         | removeView: view=0x5640a2056c60
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55bd4c6d7b80
+INFO         | removeView: view=0x5640b8269970
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55bd5291b810
+INFO         | removeView: view=0x5640a2057810
 INFO         | Initialized camera with name: environment
 INFO         | createView
-dlopen "libcuda.so" failed!
-dlopen "libcuda.so" failed!
-dlopen "libcuda.so" failed!
-Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
-[h264 @ 0x55bd55ed1a80] no frame!
-[h264 @ 0x55bd55ed1a80] no frame!
-ERROR        | Failed to find ColorBuffer: 476
+INFO         | removeView: view=0x5640a2057340
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56409e726e70
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56409e726e70
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5640a2057810
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5640b7292630
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5640b7292630
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5640b7292630
+INFO         | Initialized camera with name: environment
+INFO         | createView
+[h264 @ 0x5640b3f8a480] no frame!
+[h264 @ 0x5640b3f8a480] no frame!
+[h264 @ 0x5640b3f8a480] no frame!
+[h264 @ 0x5640b3d11200] no frame!
+[h264 @ 0x5640b3d11200] no frame!
+ERROR        | Failed to find ColorBuffer: 762
 ERROR        | Failed to bind to texture: invalid color buffer.
-[h264 @ 0x55bd56d25b00] no frame!
-[h264 @ 0x55bd56d25b00] no frame!
-[h264 @ 0x55bd43db7680] no frame!
-[h264 @ 0x55bd43db7680] no frame!
-INFO         | removeView: view=0x55bd48869600
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55bd5291af20
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55bd5291af20
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55bd2d4f7ce0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-[h264 @ 0x55bd33302000] no frame!
-[h264 @ 0x55bd33302000] no frame!
-[h264 @ 0x55bd4af80480] no frame!
-[h264 @ 0x55bd4af80480] no frame!
-[h264 @ 0x55bd56ce8900] no frame!
-[h264 @ 0x55bd56ce8900] no frame!
+[h264 @ 0x5640bfdfbb00] no frame!
+[h264 @ 0x5640bfdfbb00] no frame!
