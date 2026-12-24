@@ -5,7 +5,7 @@
 
   python tools/ci.py runs            최근 빌드 5개
   python tools/ci.py show [run_id]   빌드의 단계별 결과 (기본: 가장 최근)
-  python tools/ci.py errors [run_id] 실패한 단계의 오류 줄만 (Kotlin e:, What went wrong 등)
+  python tools/ci.py errors [run_id] 실패한 단계의 오류 줄만 (Kotlin e:, 실패한 시험, What went wrong 등)
   python tools/ci.py wait [sha]      그 커밋 빌드가 끝날 때까지 기다렸다가 결과와 오류 (기본: 지금 HEAD)
 """
 import json
@@ -81,7 +81,7 @@ def show(run):
             print("   %-3s %-28s %s/%s" % (s["number"], s["name"], s["status"], s["conclusion"]))
 
 
-PAT = re.compile(r"(^e: |error:|What went wrong|FAILURE|Unresolved reference|Execution failed|> Task .*FAILED|::error)")
+PAT = re.compile(r"(^e: |error:|What went wrong|FAILURE|Unresolved reference|Execution failed|> Task .*FAILED|::error| > .* FAILED$| at \w+Test\.kt:\d+)")
 
 
 def errors(run):
