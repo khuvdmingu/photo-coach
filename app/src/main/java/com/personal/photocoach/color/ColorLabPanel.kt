@@ -109,7 +109,7 @@ fun ColorLabPanel(
                     val named = grade.named(freeName("내 필터", mine))
                     onMine(mine + named)
                     onGrade(named)
-                    message = named.name + "로 저장했어요"
+                    message = "\"" + named.name + "\" 필터로 저장했어요"
                     tab = Tab.MINE
                 }
             }

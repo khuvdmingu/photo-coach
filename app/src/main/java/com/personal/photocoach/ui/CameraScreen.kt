@@ -1326,8 +1326,9 @@ fun CameraScreen(
             Sheet(visible = four != null, onDismiss = { compared = null }, haze = hz, side = sheetSide) {
                 if (shownFour != null) SeriesCard(shownFour, content.series, onGallery = ::openGallery) { compared = null }
             }
-            val focused = spot
-            Sheet(visible = focused != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+            val shownSpot = keepLast(spot)
+            Sheet(visible = spot != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+                val focused = shownSpot
                 if (focused != null) SpotlightCard(
                     focused, content.spotlight, content.subjects.keys, spotSaving,
                     onOther = { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -1366,7 +1367,9 @@ fun CameraScreen(
                 }
                 openTerm = null
             }
+            val shownTerm = keepLast(t)
             Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide) {
+                val t = shownTerm
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
                     val ex = exposure
