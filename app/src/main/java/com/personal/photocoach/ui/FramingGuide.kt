@@ -30,6 +30,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.SubjectModel
 import com.personal.photocoach.coach.*
 import com.personal.photocoach.data.Term
+import com.personal.photocoach.device.phoneName
 import com.personal.photocoach.device.zoomLabel
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -489,6 +490,8 @@ fun ColumnScope.ShotCard(
     close: () -> Unit,
     onTerm: (Term) -> Unit,
     onSpotlight: () -> Unit,
+    onSeries: () -> Unit,
+    onCard: (List<Pair<String, String>>) -> Unit,
     gallery: () -> Unit,
 ) {
     var lines by remember { mutableStateOf(true) }
@@ -547,9 +550,23 @@ fun ColumnScope.ShotCard(
     )
     Txt(facts.joinToString(", "), Type.Meta)
     VGap(8.dp)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PillButton("주인공 살리기", tone = Tone.PRIMARY, height = 44.dp, onClick = onSpotlight)
-        Spacer(Modifier.weight(1f))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillButton("주인공 살리기", Modifier.weight(1f), tone = Tone.PRIMARY, height = 44.dp, onClick = onSpotlight)
+        PillButton("자리 바꿔 찍기", Modifier.weight(1f), height = 44.dp, onClick = onSeries)
+    }
+    VGap(4.dp)
+    Row(Modifier.offset(x = (-12).dp)) {
+        LinkButton("결과 카드 만들기") { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
         LinkButton("갤러리에서 보기", onClick = gallery)
     }
+}
+
+/** 결과 카드에 적을 것: (이름, 값). 장소는 적지 않는다 */
+private fun cardFacts(shot: ShotInfo, guide: String?, numbers: Boolean): List<Pair<String, String>> = buildList {
+    add("카메라" to phoneName(android.os.Build.MANUFACTURER, android.os.Build.MODEL))
+    if (guide != null) add("구도" to guide)
+    add("색감" to shot.look)
+    add("배율" to zoomLabel(shot.zoom))
+    val light = listOfNotNull(shot.lesson.iso?.let { "ISO $it" }, shot.lesson.exposureNs?.let { shutterText(it) })
+    if (numbers && light.isNotEmpty()) add("빛" to light.joinToString(", "))
 }

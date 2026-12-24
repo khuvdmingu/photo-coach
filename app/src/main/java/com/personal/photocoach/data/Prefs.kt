@@ -120,6 +120,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("stamp", false)
         set(v) = bool("stamp", v)
 
+    /** 2초 영상을 4K 로 찍나 */
+    var vlogSharp: Boolean
+        get() = sp.getBoolean("vlog_sharp", false)
+        set(v) = bool("vlog_sharp", v)
+
     var ratio: Ratio
         get() = Ratio.of(sp.getString("ratio", null))
         set(v) = str("ratio", v.id)

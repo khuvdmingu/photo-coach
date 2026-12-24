@@ -1,8 +1,9 @@
 """연습 사진(코덱스 원본)을 앱에 넣을 크기로 만든다.
 
-  python tools/make_practice.py <원본 폴더>
+  python tools/make_practice.py <원본 폴더>          # 첫 묶음
+  python tools/make_practice.py <원본 폴더> stand    # 어디에 설까요 다섯 가지와 구도 찾기
 
-원본: work/photo-coach-assets/looks-2026-12-22/practice (저장소 밖). 왼쪽이 아쉬운 쪽, 오른쪽이 권하는 쪽.
+원본: work/photo-coach-assets/looks-2026-12-22/practice 와 stand-2026-12-24 (저장소 밖). 왼쪽이 아쉬운 쪽, 오른쪽이 권하는 쪽.
 관절 자르기는 따로 뽑지 않고 low_angle 의 전신 사진을 발목과 허벅지에서 잘라 만든다.
 """
 import os
@@ -30,12 +31,27 @@ def join(a, b, w, h):
     return s
 
 
-for k in ("low_angle", "clean_bg", "side_light", "motion_blur"):
+def pair(k, left=0.0):
+    """[left] 는 오른쪽 사진의 왼쪽과 아래를 이만큼 더 잘라 사람을 1/3 선에 맞추는 값"""
     im = load(k)
     n = im.width // 2
     # 가운데 경계가 1~2픽셀 어긋날 수 있어 안쪽으로 조금 자른다
     e = 6
-    save(join(im.crop((e, e, n - e, im.height - e)), im.crop((n + e, e, im.width - e, im.height - e)), 640, 640), "pair_" + k)
+    d = round(n * left)
+    save(join(im.crop((e, e, n - e, im.height - e)), im.crop((n + e + d, e, im.width - e, im.height - e - d)), 640, 640), "pair_" + k)
+
+
+if "stand" in sys.argv[2:]:
+    pair("thirds", 0.03)
+    for k in ("leading_lines", "natural_frame", "foreground", "negative_space"):
+        pair(k)
+    # 왼쪽을 잘라 사람을 오른쪽 1/3 선에 세운다. 표시할 자리는 ui/Practice.kt 에 있다
+    q = load("quiz").crop((244, 0, 1448, 1086))
+    save(q.resize((1080, round(1080 * q.height / q.width)), Image.LANCZOS), "quiz_seaside")
+    sys.exit()
+
+for k in ("low_angle", "clean_bg", "side_light", "motion_blur"):
+    pair(k)
 
 full = load("low_angle")
 full = full.crop((full.width // 2 + 6, 0, full.width, full.height))

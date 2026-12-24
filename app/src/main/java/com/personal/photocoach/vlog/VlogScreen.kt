@@ -10,12 +10,14 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.DynamicRange
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
 import androidx.camera.video.QualitySelector
+import androidx.camera.video.Recorder
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.LifecycleCameraController
@@ -31,19 +33,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +62,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +71,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -72,6 +82,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Observer
@@ -87,6 +98,7 @@ import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.LinkButton
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
+import com.personal.photocoach.ui.Sheet
 import com.personal.photocoach.ui.SquircleShape
 import com.personal.photocoach.ui.Tone
 import com.personal.photocoach.ui.Txt
@@ -112,7 +124,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -133,6 +145,11 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     // 사진 화면에서 고른 색감. 컷은 원래 색으로 두고 이어 붙일 때 입혀서, 나중에 다른 색으로도 만들 수 있다
     val color = remember(look) { LookCube.colorOnly(look) }
     var tinted by remember { mutableStateOf(!color.isIdentity) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var sharp by remember { mutableStateOf(sharpAtFirst) }
+    // 4K 로 못 찍는 카메라에서는 화질을 고르게 하지 않는다
+    var canSharp by remember { mutableStateOf(false) }
+    var options by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableIntStateOf(0) }
 
@@ -142,8 +159,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             // 미리보기도 영상과 같은 16:9 로 받아야 보이는 만큼 찍힌다
             previewResolutionSelector = ResolutionSelector.Builder()
                 .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build()
-            // 컷마다 화질이 다르면 이어 붙이기 어렵다. FHD 로 고정하고 없을 때만 가까운 것으로
-            videoCaptureQualitySelector = QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD))
+            videoCaptureQualitySelector = qualityOf(sharpAtFirst)
         }
     }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -153,6 +169,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             if (z != null) {
                 zoom = z.zoomRatio
                 zooms = z.minZoomRatio..z.maxZoomRatio
+                // 배율을 바꿀 때마다 불리므로 한 번 알아냈으면 다시 묻지 않는다
+                if (!canSharp) canSharp = camera.cameraInfo?.let { Recorder.getVideoCapabilities(it).isQualitySupported(Quality.UHD, DynamicRange.SDR) } == true
             }
         }
         camera.zoomState.observe(owner, watch)
@@ -227,7 +245,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         progress = 0
         exporting = scope.launch {
             try {
-                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, onProgress = { progress = it }) {
+                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) {
                     saved = it
                     message = words["done"]
                 }
@@ -250,12 +268,15 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     }
     BackHandler { leave() }
 
-    Column(Modifier.fillMaxSize().background(Ink.Bg).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(Ink.Bg)) {
+    // 제목을 쓸 때 자판이 올라와도 카메라 화면이 줄지 않게 자판 자리는 빼고 비운다
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             LinkButton("사진으로") { leave() }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (d in days) Chip(dayName(d), d == day) {
                     if (exporting == null && recording == null) {
+                        if (day != d) title = ""
                         day = d
                         chosen = null
                         saved = null
@@ -318,8 +339,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                     }
                     else -> {
                         Txt(if (clips.isEmpty()) words["empty"].orEmpty() else clips.size.toString() + "컷, 이어 붙이면 " + clips.size * 2 + "초", Type.Meta, Modifier.weight(1f))
-                        if (!color.isIdentity) LinkButton(if (tinted) "색감 켬" else "색감 끔", color = if (tinted) Ink.Primary else Ink.TextSoft) { tinted = !tinted }
-                        LinkButton(if (stamp) "시각 켬" else "시각 끔", color = if (stamp) Ink.Primary else Ink.TextSoft) { stamp = !stamp }
+                        LinkButton("영상 설정", color = Ink.Primary) { if (recording == null) options = true }
                     }
                 }
             }
@@ -350,6 +370,87 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             }
         }
     }
+    Sheet(visible = options, onDismiss = { options = false }) {
+        Options(
+            words, title, { title = it }, stamp, { stamp = it },
+            tinted = tinted.takeIf { !color.isIdentity }, onTinted = { tinted = it },
+            sharp = sharp.takeIf { canSharp },
+            onSharp = {
+                if (sharp != it && recording == null) {
+                    sharp = it
+                    onSharp(it)
+                    camera.videoCaptureQualitySelector = qualityOf(it)
+                }
+            },
+            onClose = { options = false },
+        )
+    }
+    }
+}
+
+/** 컷마다 화질이 다르면 이어 붙이기 어렵다. 한 가지로 정해 두고 없을 때만 가까운 것으로 */
+private fun qualityOf(sharp: Boolean): QualitySelector {
+    val q = if (sharp) Quality.UHD else Quality.FHD
+    return QualitySelector.from(q, FallbackStrategy.lowerQualityOrHigherThan(q))
+}
+
+/** 영상 설정. [tinted] 나 [sharp] 가 null 이면 고를 것이 없어서 보이지 않는다 */
+@Composable
+private fun Options(
+    words: Map<String, String>,
+    title: String,
+    onTitle: (String) -> Unit,
+    stamp: Boolean,
+    onStamp: (Boolean) -> Unit,
+    tinted: Boolean?,
+    onTinted: (Boolean) -> Unit,
+    sharp: Boolean?,
+    onSharp: (Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    @Composable
+    fun Pick(name: String, on: Boolean, yes: String, no: String, set: (Boolean) -> Unit) {
+        VGap(16.dp)
+        Txt(name, Type.Label)
+        VGap(8.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(no, !on) { set(false) }
+            Chip(yes, on) { set(true) }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Txt("영상 설정", Type.Title, Modifier.weight(1f))
+        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
+    }
+    VGap(8.dp)
+    Txt("제목", Type.Label)
+    VGap(8.dp)
+    BasicTextField(
+        title, { onTitle(it.take(VlogExport.TITLE_MAX)) },
+        Modifier.fillMaxWidth().semantics { contentDescription = "영상 제목" },
+        textStyle = Type.Body,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        cursorBrush = SolidColor(Ink.Primary),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxWidth().clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                if (title.isEmpty()) Txt(words["title_hint"].orEmpty(), Type.Body, color = Ink.TextFaint)
+                inner()
+            }
+        },
+    )
+    VGap(8.dp)
+    Txt(words["title_note"].orEmpty(), Type.Meta)
+    Pick("찍은 시각", stamp, "넣기", "빼기", onStamp)
+    if (tinted != null) Pick("색감", tinted, "입히기", "원래 색", onTinted)
+    if (sharp != null) {
+        Pick("화질", sharp, "선명하게", "보통", onSharp)
+        if (sharp) {
+            VGap(8.dp)
+            Txt(words["sharp_note"].orEmpty(), Type.Meta)
+        }
+    }
+    VGap(8.dp)
 }
 
 private fun dayName(d: LocalDate): String {

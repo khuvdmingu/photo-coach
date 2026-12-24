@@ -1,5 +1,6 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -8,9 +9,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.imageResource
@@ -27,7 +36,10 @@ import kotlin.math.roundToInt
 private val tile = SquircleShape(16.dp, Radii.SMOOTHING)
 
 /** 사진 둘을 이어 붙인 한 장. 왼쪽이 아쉬운 쪽, 오른쪽이 권하는 쪽이고 [flip] 이면 자리를 바꿔 보여 준다 */
-private class PhotoPair(val image: Int, val ratio: Float, val flip: Boolean = false)
+private class PhotoPair(val image: Int, val ratio: Float, val flip: Boolean = false, val marks: List<Mark> = emptyList())
+
+/** 사진 위에 그리는 표시 하나. 자리는 사진의 가로세로를 1 로 본 값이고, [box] 면 두 점이 마주 보는 모서리다 */
+private class Mark(val box: Boolean, vararg val at: Float)
 
 private val pairs = mapOf(
     "distortion" to PhotoPair(R.drawable.portrait_pair, 0.8f),
@@ -36,9 +48,49 @@ private val pairs = mapOf(
     "clean_bg" to PhotoPair(R.drawable.pair_clean_bg, 1f),
     "side_light" to PhotoPair(R.drawable.pair_side_light, 1f, flip = true),
     "motion_blur" to PhotoPair(R.drawable.pair_motion_blur, 1f),
+    // 같은 곳에서 선 자리만 다른 사진 다섯
+    "thirds" to PhotoPair(R.drawable.pair_thirds, 1f, marks = listOf(Mark(false, 0.333f, 0f, 0.333f, 1f))),
+    "leading_lines" to PhotoPair(R.drawable.pair_leading_lines, 1f, flip = true,
+        marks = listOf(Mark(false, 0.205f, 1f, 0.485f, 0.5f), Mark(false, 0.81f, 1f, 0.522f, 0.5f))),
+    "natural_frame" to PhotoPair(R.drawable.pair_natural_frame, 1f, marks = listOf(Mark(true, 0.195f, 0.25f, 0.78f, 0.87f))),
+    "foreground" to PhotoPair(R.drawable.pair_foreground, 1f, flip = true, marks = listOf(Mark(true, 0.02f, 0.53f, 0.98f, 0.98f))),
+    "negative_space" to PhotoPair(R.drawable.pair_negative_space, 1f, marks = listOf(Mark(true, 0.17f, 0.24f, 0.9f, 0.66f))),
 )
 
-private val shelf = listOf("distortion", "backlight", "horizon", "low_angle", "joints", "clean_bg", "side_light", "motion_blur", "wb")
+/** 「한 장에서 구도 찾기」 사진에 들어 있는 구도와 그 자리. 여기 없는 구도는 사진에도 없다 */
+private val quizMarks = mapOf(
+    "thirds" to listOf(Mark(false, 0.667f, 0f, 0.667f, 1f)),
+    "leading_lines" to listOf(Mark(false, 0f, 0.925f, 0.33f, 0.8f, 0.64f, 0.68f), Mark(false, 0.24f, 1f, 0.5f, 0.83f, 0.715f, 0.69f)),
+    "foreground" to listOf(Mark(true, 0.58f, 0.63f, 0.98f, 0.98f)),
+    "negative_space" to listOf(Mark(true, 0.02f, 0.02f, 0.98f, 0.5f)),
+)
+private const val QUIZ = "quiz"
+
+private val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")
+private val shelf = listOf(
+    "어디에 설까요?" to stand + QUIZ,
+    "무엇이 달라 보이나요?" to listOf("distortion", "backlight", "horizon", "low_angle", "joints", "clean_bg", "side_light", "motion_blur", "wb"),
+)
+
+/** 권하는 쪽 사진에 어디를 보면 되는지 그린다. 밝은 곳에서도 보이게 어두운 테두리를 깐다 */
+@Composable
+private fun Marks(marks: List<Mark>, modifier: Modifier) {
+    Canvas(modifier) {
+        val thin = 1.dp.toPx()
+        val dash = PathEffect.dashPathEffect(floatArrayOf(8 * thin, 6 * thin))
+        for (m in marks) {
+            fun p(i: Int) = Offset(m.at[i] * size.width, m.at[i + 1] * size.height)
+            val path = Path()
+            if (m.box) path.addRoundRect(RoundRect(Rect(p(0), p(2)), CornerRadius(8 * thin)))
+            else {
+                path.moveTo(p(0).x, p(0).y)
+                for (i in 2 until m.at.size step 2) path.lineTo(p(i).x, p(i).y)
+            }
+            drawPath(path, Ink.GuideShadow, style = Stroke(5 * thin, cap = StrokeCap.Round))
+            drawPath(path, Ink.Good, style = Stroke(2.5f * thin, cap = StrokeCap.Round, pathEffect = dash))
+        }
+    }
+}
 
 @Composable
 private fun half(id: String, right: Boolean): BitmapPainter {
@@ -50,23 +102,31 @@ private fun half(id: String, right: Boolean): BitmapPainter {
 }
 
 @Composable
-fun PracticeShelf(content: Content, open: (Term) -> Unit) {
+fun PracticeShelf(content: Content, openQuiz: () -> Unit, open: (Term) -> Unit) {
     Column(Modifier.padding(horizontal = 24.dp)) {
-        Txt("사진으로 연습하기", Type.Label)
-        VGap(12.dp)
-        for ((row, ids) in shelf.chunked(3).withIndex()) {
-            if (row > 0) VGap(16.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (id in ids) PracticeTile(id, content.term(id) ?: continue, open)
+        Txt("사진으로 연습하기", Type.Section)
+        for ((title, all) in shelf) {
+            VGap(16.dp)
+            Txt(title, Type.Label)
+            VGap(12.dp)
+            for ((row, ids) in all.chunked(3).withIndex()) {
+                if (row > 0) VGap(16.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (id in ids) {
+                        if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), openQuiz)
+                        else content.term(id)?.let { t -> PracticeTile(id, t.name) { open(t) } }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RowScope.PracticeTile(id: String, term: Term, open: (Term) -> Unit) {
-    Column(Modifier.weight(1f).press { open(term) }) {
+private fun RowScope.PracticeTile(id: String, name: String, open: () -> Unit) {
+    Column(Modifier.weight(1f).press(open)) {
         val painter = when (id) {
+            QUIZ -> painterResource(R.drawable.quiz_seaside)
             "backlight" -> painterResource(R.drawable.window_light)
             "horizon" -> painterResource(R.drawable.horizon_lesson)
             "wb" -> painterResource(R.drawable.wb_cake)
@@ -77,10 +137,61 @@ private fun RowScope.PracticeTile(id: String, term: Term, open: (Term) -> Unit) 
             alignment = when (id) {
                 "horizon" -> Alignment.CenterEnd
                 "low_angle", "joints" -> Alignment.TopCenter
+                // 사람이 아래쪽에 있는 사진
+                "thirds", "negative_space", QUIZ -> Alignment.BottomCenter
                 else -> Alignment.Center
             })
         VGap(8.dp)
-        Txt(term.name, Type.Label)
+        Txt(name, Type.Label)
+    }
+}
+
+/** 한 장에서 구도 찾기. 이름을 누르면 사진에 자리를 그려 주거나, 없으면 없다고 알려 준다 */
+@Composable
+fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
+    val words = content.quiz
+    var picked by rememberSaveable { mutableStateOf("") }
+    // 찾은 것은 쉼표로 이어 적는다 (화면을 돌려도 남게)
+    var found by rememberSaveable { mutableStateOf("") }
+    val got = found.split(',').filter { it.isNotEmpty() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
+        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
+    }
+    VGap(8.dp)
+    Txt(words.getValue("ask"), Type.Body)
+    VGap(12.dp)
+    Box(Modifier.fillMaxWidth().aspectRatio(1080f / 974f).clip(tile)) {
+        Image(painterResource(R.drawable.quiz_seaside), "바닷가 나무 길 끝에 빨간 옷을 입은 사람이 서 있고 앞쪽에 분홍 꽃이 핀 사진", Modifier.fillMaxSize())
+        quizMarks[picked]?.let { Marks(it, Modifier.fillMaxSize()) }
+    }
+    VGap(12.dp)
+    for (row in stand.chunked(3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (id in row) {
+                val term = content.term(id) ?: continue
+                Box(Modifier.semantics { stateDescription = if (id in got) "찾음" else "" }) {
+                    Chip(term.name, picked == id) {
+                        picked = id
+                        if (id in quizMarks && id !in got) found = (got + id).joinToString(",")
+                    }
+                }
+            }
+        }
+        VGap(8.dp)
+    }
+    // 글이 바뀔 때마다 시트 높이가 달라져 사진이 위아래로 움직이지 않게 자리를 미리 잡아 둔다
+    Column(Modifier.fillMaxWidth().heightIn(min = 152.dp)) {
+        if (picked.isNotEmpty()) {
+            VGap(4.dp)
+            Txt(words.getValue(picked), Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (picked in quizMarks) Ink.Good else Ink.Warn)
+        }
+        VGap(8.dp)
+        if (got.size == quizMarks.size) {
+            Txt(words.getValue("done"), Type.Soft, color = Ink.Text)
+            Row(Modifier.offset(x = (-12).dp)) { LinkButton("처음부터 다시") { picked = ""; found = "" } }
+        } else Txt("지금까지 " + got.size + "가지를 찾았어요.", Type.Meta)
     }
 }
 
@@ -98,9 +209,12 @@ fun PairPractice(term: Term) {
             val chosen = answer == i
             val accent = if (i == 1) Ink.Good else Ink.Warn
             Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i }) {
-                Image(half(term.id, i == 1), null, Modifier.fillMaxWidth().aspectRatio(pair.ratio).clip(tile)
-                    .then(if (chosen) Modifier.border(3.dp, accent, tile) else Modifier),
-                    contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxWidth().aspectRatio(pair.ratio).clip(tile)
+                    .then(if (chosen) Modifier.border(3.dp, accent, tile) else Modifier)) {
+                    Image(half(term.id, i == 1), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    // 답을 고른 뒤에만 권하는 쪽에 자리를 그린다
+                    if (answer >= 0 && i == 1) Marks(pair.marks, Modifier.fillMaxSize())
+                }
                 VGap(8.dp)
                 Txt(if (answer < 0) (if (at == 0) "사진 A" else "사진 B")
                     else term.choices[i],
@@ -111,7 +225,7 @@ fun PairPractice(term: Term) {
     VGap(8.dp)
     if (answer >= 0) {
         Txt(term.lesson[answer], Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Text)
-        LinkButton("다시 비교하기") { answer = -1 }
+        Row(Modifier.offset(x = (-12).dp)) { LinkButton("다시 비교하기") { answer = -1 } }
     } else Txt("사진을 눌러 확인해 보세요.", Type.Meta)
 }
 

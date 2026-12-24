@@ -82,9 +82,9 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
     VGap(12.dp)
     Txt(term.oneLine, Type.Body)
     when (term.id) {
-        "distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur" -> PairPractice(term)
         "wb" -> WhitePractice(term)
         "backlight" -> LightPractice(term)
+        else -> PairPractice(term) // 사진 짝이 없는 용어면 아무것도 그리지 않는다
     }
     if (term.up.isNotBlank() || term.down.isNotBlank()) {
         VGap(12.dp)

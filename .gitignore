@@ -6,6 +6,7 @@ local.properties
 .DS_Store
 captures/
 .kotlin/
+__pycache__/
 # 서명 키는 저장소에 넣지 않는다 (원본: work/_keys/photo-coach)
 *.p12
 *.jks

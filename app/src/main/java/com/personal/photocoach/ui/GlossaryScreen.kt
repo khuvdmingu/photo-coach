@@ -37,6 +37,7 @@ import com.personal.photocoach.data.Term
 @Composable
 fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, onForget: () -> Unit, onLearn: (String) -> Unit, onBack: () -> Unit) {
     var open by remember { mutableStateOf<Term?>(null) }
+    var quiz by remember { mutableStateOf(false) }
     val seen = content.terms.count { it.id in learned }
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
@@ -56,7 +57,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
                     VGap(24.dp)
                 }
                 item {
-                    PracticeShelf(content) { open = it }
+                    PracticeShelf(content, openQuiz = { quiz = true }) { open = it }
                     VGap(20.dp)
                     Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
                 }
@@ -83,6 +84,8 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
                 item { Spacer(Modifier.padding(24.dp)) }
             }
         }
+
+        Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content) { quiz = false } }
 
         val t = open
         Sheet(visible = t != null, onDismiss = { open = null }) {
