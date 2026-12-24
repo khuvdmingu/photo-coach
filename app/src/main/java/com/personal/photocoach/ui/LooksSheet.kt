@@ -121,7 +121,7 @@ fun ColumnScope.LooksContent(
         Chip(scene + " 추천", group == null) { group = null }
         // 뒤에 두면 잘려서 있는 줄 모른다
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
-        for (g in LookGroup.entries) Chip(g.label, g == group) { group = g }
+        for (g in LookGroup.entries) Chip(g.label, g == group, Modifier.keepInView(g == group)) { group = g }
         LinkButton("원래대로", color = if (current == null && warmth == 0f && !labOn) Ink.TextFaint else Ink.OnSecondary) {
             onPick(null)
             onWarmth(0f)

@@ -144,20 +144,20 @@ def look_back(name):
         shot(name + "_missed")
 
 
-def series():
+def series(name="series"):
     """돌아보기에서 자리를 바꿔 세 장 더 찍고 견준다"""
     tap("사진 찍기", exact=True, wait=2)
     if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=8) and tap("자리 바꿔 찍기", exact=True, wait=3)):
-        shot("series_missed")
+        shot(name + "_missed")
         return
-    shot("series_1")
+    shot(name + "_1")
     for s in ("가운데 2번째", "가운데 3번째", "네 장을 비교"):
         tap("사진 찍기", exact=True, wait=2)
         until(s, seconds=60)
     time.sleep(6)
-    shot("series_four")
+    shot(name + "_four")
     tap("옆으로 돌아", exact=True, wait=2)
-    shot("series_liked")
+    shot(name + "_liked")
     tap("닫기", exact=True, last=True)
 
 
@@ -174,6 +174,10 @@ def cube():
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     if tap("색감 고르기", wait=3) and tap("색 만들기", exact=True, wait=3) and tap("내 필터", exact=True, wait=2):
         shot("lab_mine")
+        for t, name in (("빛", "lab_light"), ("색깔별", "lab_bands")):
+            tap(t, exact=True, wait=2)
+            shot(name)
+        tap("내 필터", exact=True, wait=2)
         if tap("필터 파일 가져오기", exact=True, wait=5):
             if not find("swap.cube"):
                 # 최근 파일에 없으면 다운로드 폴더로
@@ -186,7 +190,81 @@ def cube():
         tap("완료", exact=True, wait=3)
 
 
-def result_card():
+def framing():
+    """구도 안내를 세로와 가로에서"""
+    if tap("구도 안내 켜기", exact=True, wait=6):
+        shot("framing")
+        hold("left")
+        shot("framing_land")
+        hold("up")
+        tap("구도 안내 끄기", exact=True, wait=2)
+
+
+def pro():
+    """심화 화면의 프로 막대와 용어 카드"""
+    if tap("ISO", exact=True, wait=3):
+        shot("term_iso")
+        back()
+    if tap("프로", exact=True, wait=5):
+        shot("pro_iso")
+        tap("초점 ", wait=2)
+        shot("pro_focus")
+        tap("색온도 ", wait=2)
+        shot("pro_white")
+        hold("left")
+        shot("pro_land")
+        hold("up")
+        tap("사진", exact=True, wait=4)
+
+
+def big_text():
+    """글자를 크게 쓰는 폰. 잘리거나 겹치는 곳을 본다"""
+    adb("shell", "settings", "put", "system", "font_scale", "1.5")
+    time.sleep(8)
+    shot("big_camera")
+    look_back("big_look_back")
+    if tap("색감 고르기", wait=4):
+        shot("big_looks")
+        back()
+    if tap("용어 모음", wait=3):
+        shot("big_glossary")
+        if tap("프레임 구도", exact=True, wait=3):
+            tap("사진 B", exact=True, wait=2)
+            shot("big_stand")
+            back()
+        if tap("구도 찾기", exact=True, wait=3):
+            tap("3분할", exact=True, last=True)
+            shot("big_quiz")
+            back()
+        back()
+    if tap("설정", exact=True, wait=3):
+        shot("big_settings")
+        back()
+    if tap("2초 영상", wait=6):
+        shot("big_vlog")
+        if tap("영상 설정", exact=True, wait=3):
+            shot("big_vlog_options")
+            back()
+        tap("사진으로", wait=5)
+    hold("left")
+    shot("big_land")
+    hold("up")
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    time.sleep(6)
+
+
+def graph():
+    """설정에서 밝기 그래프를 켜고 카메라 화면을 본 뒤 다시 끈다"""
+    for name in ("histogram", None):
+        if tap("설정", exact=True, wait=3):
+            tap("밝기 그래프", wait=1)
+            back()
+            time.sleep(4)
+            if name:
+                shot(name)
+
+
+def result_card(file="91_card"):
     tap("사진 찍기", exact=True, wait=2)
     if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and tap("결과 카드 만들기", exact=True, wait=2):
         until("결과 카드를 새 사진으로", "만들지 못했어요", seconds=60)
@@ -194,7 +272,7 @@ def result_card():
         names = [n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith("_card.jpg")]
         if names:
             adb("pull", "/sdcard/Pictures/PhotoCoach/" + names[-1], "/tmp/card.jpg", timeout=120)
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "/tmp/card.jpg", "-vf", "scale=720:-2", os.path.join(out, "91_card.jpg")])
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "/tmp/card.jpg", "-vf", "scale=720:-2", os.path.join(out, file + ".jpg")])
         else:
             log("!! 결과 카드 파일이 없음")
     else:
@@ -272,6 +350,12 @@ def main():
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
         shot("glossary")
+        for i in (2, 3):
+            swipe_up()
+            shot("glossary_%d" % i)
+        for _ in range(3):
+            adb("shell", "input", "swipe", "360", "450", "360", "1300", "300")
+        time.sleep(2)
         for i, name in enumerate(("3분할", "리딩라인", "프레임 구도", "전경", "여백 두기")):
             if tap(name, exact=True, wait=3):
                 if i == 0:
@@ -338,10 +422,19 @@ def main():
     back()
     hold("up")
     shot("portrait_again")
+    hold("left")
+    look_back("land_look_back")
+    result_card("92_card_land")
+    series("land_series")
+    hold("up")
+    framing()
+    graph()
+    big_text()
 
     # 심화, 간단 단계
     tap("화면 단계", wait=3)
     shot("camera_advanced")
+    pro()
     tap("화면 단계", wait=3)
     shot("camera_simple")
 
@@ -359,7 +452,8 @@ def main():
         hold("up")
         tap("색감 고르기", wait=4)
         shot("film_looks")
-        shot("film_era")
+        tap("필름과 카메라", exact=True, wait=3)
+        shot("film_group")
         back()
 
     # 색감. 알갱이가 움직이는 색감은 화면이 멈추지 않아 버튼을 못 찾으므로 알갱이 없는 것으로 본다
@@ -377,6 +471,10 @@ def main():
     shot("looks_picks")
     if tap("안개 낀 산", wait=4):
         shot("look_chosen")
+    if tap("전후 비교", exact=True, wait=5):
+        shot("compare")
+        tap("완료", exact=True, wait=3)
+        tap("색감 고르기", wait=3)
     tap("닫기", exact=True, wait=3)
     shot("camera_with_look")
     look_back("look_back_color")

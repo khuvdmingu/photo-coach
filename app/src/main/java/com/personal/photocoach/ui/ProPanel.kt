@@ -80,7 +80,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (t in ProTab.entries) {
-                Chip(t.label + " " + valueOf(t, v), t == tab) { onTab(t) }
+                Chip(t.label + " " + valueOf(t, v), t == tab, Modifier.keepInView(t == tab)) { onTab(t) }
             }
         }
         Spacer(Modifier.size(8.dp))
