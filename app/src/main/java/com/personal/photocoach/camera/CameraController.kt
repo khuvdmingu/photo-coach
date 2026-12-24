@@ -184,6 +184,10 @@ class CameraController(private val context: Context) {
     /** 셔터를 누른 때부터 JPEG 저장과 색 처리까지 */
     val busy: StateFlow<Boolean> = _busy
 
+    private val _capturing = MutableStateFlow(false)
+    /** 셔터를 누른 때부터 카메라가 사진을 다 넘겨줄 때까지. 이동안 다시 묶으면 찍던 사진을 잃는다 */
+    val capturing: StateFlow<Boolean> = _capturing
+
     private val _manualOn = MutableStateFlow(false)
     /** ISO, 셔터를 직접 정해 둔 상태인가 (자동 노출 꺼짐) */
     val manualOn: StateFlow<Boolean> = _manualOn
@@ -633,9 +637,13 @@ class CameraController(private val context: Context) {
         }
 
         _busy.value = true
+        _capturing.value = true
+        // RAW 를 같이 남기면 파일이 둘이라 저장 알림도 두 번 온다
+        var files = if (_bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG) 2 else 1
         var processing = false
         val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                if (--files <= 0) _capturing.value = false
                 val uri = outputFileResults.savedUri
                 // RAW 는 따로 저장만 하고 알림은 JPEG 쪽에서
                 if (outputFileResults.imageFormat == ImageFormat.RAW_SENSOR) return
@@ -654,14 +662,17 @@ class CameraController(private val context: Context) {
                     main.post {
                         _busy.value = false
                         if (released) return@post
-                        if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요" else "색을 입히지 못했어요. 원래 사진은 저장했어요")
+                        if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요." else "색을 입히지 못했어요. 원래 사진은 저장했어요.")
                     }
                 }
             }
 
             override fun onError(exception: ImageCaptureException) {
+                _capturing.value = false
                 if (!processing) _busy.value = false
-                if (!released) onFail("저장하지 못했어요")
+                if (!released) onFail(
+                    if (exception.imageCaptureError == ImageCapture.ERROR_FILE_IO) "저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요." else "저장하지 못했어요",
+                )
             }
         }
 
@@ -676,6 +687,7 @@ class CameraController(private val context: Context) {
             }
         } catch (_: Exception) {
             _busy.value = false
+            _capturing.value = false
             onFail("찍지 못했어요")
         }
     }

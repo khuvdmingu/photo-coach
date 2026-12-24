@@ -247,7 +247,7 @@ fun SettingsScreen(
                             VGap(4.dp)
                         }
                         VGap(4.dp)
-                        Txt("기기에서 먼저 인식해요. 폰의 기본 음성 인식기를 쓰면 인터넷에 연결될 수 있어요.", Type.Meta)
+                        Txt("폰 안에서 먼저 알아들어요. 폰의 기본 음성 인식기를 쓰면 인터넷에 연결될 수 있어요.", Type.Meta)
                     }
                 }
             }

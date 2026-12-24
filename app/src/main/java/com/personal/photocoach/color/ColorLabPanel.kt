@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -109,7 +110,7 @@ fun ColorLabPanel(
                     val named = grade.named(freeName("내 필터", mine))
                     onMine(mine + named)
                     onGrade(named)
-                    message = named.name + "로 저장했어요"
+                    message = "\"" + named.name + "\" 필터로 저장했어요"
                     tab = Tab.MINE
                 }
             }
@@ -143,7 +144,8 @@ fun ColorLabPanel(
                             }
                         }
                     }
-                    LinkButton("필터 파일 가져오기") { open.launch(arrayOf("*/*")) }
+                    // 위 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
+                    Row(Modifier.offset(x = (-12).dp)) { LinkButton("필터 파일 가져오기") { open.launch(arrayOf("*/*")) } }
                 }
             }
         }
