@@ -63,11 +63,14 @@ Success
 누름: 돌아보기
 누름: 자리 바꿔 찍기
 누름: 사진 찍기
-안 나옴: 가운데 3번째
 찍음: series_back
 누름: 사진 찍기
 찍음: save_back
 찍음: save_back_after
+찍음: switch_now
+찍자마자 야간: 늘어난 사진 1장
+찍음: switch_after
+누름: 사진
 누름: 용어 모음
 찍음: glossary
 찍음: glossary_2
@@ -130,7 +133,7 @@ Success
 누름: 영상 설정
 찍음: vlog_done_options
 누름: 닫기
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.060000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.751200|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.880000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.908089|
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -241,9 +244,10 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.720000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.751200|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.820000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.908089|
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-24 12:59:51.672  3648  4047 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-24 13:12:09.938  3648  3648 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-24 13:33:00.643  3970  4511 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 13:45:03.728  3970  3970 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
+12-24 13:45:12.195  3970  3970 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
