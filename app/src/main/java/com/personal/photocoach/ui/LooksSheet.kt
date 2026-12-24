@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -275,7 +276,8 @@ private fun LookRow(
                 }
 
                 var expanded by remember(look.id) { mutableStateOf(false) }
-                LinkButton(if (expanded) "설명 접기" else "촬영 요령과 질감 보기") { expanded = !expanded }
+                // 위 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
+                Row(Modifier.offset(x = (-12).dp)) { LinkButton(if (expanded) "설명 접기" else "촬영 요령과 질감 보기") { expanded = !expanded } }
                 if (expanded) {
                     if (look.tips.isNotEmpty()) {
                         Spacer(Modifier.size(8.dp))

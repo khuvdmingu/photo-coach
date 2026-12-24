@@ -2,8 +2,6 @@
 
   python tools/cut_stamps.py <시트가 있는 폴더> [확인용 그림.png] [stamps 또는 scenes]
 
-  python tools/cut_stamps.py --pair <시트.png> <색감 id>   (왼쪽이 카메라, 오른쪽이 장면인 두 장짜리 시트)
-
 카메라 우표는 stamps, 색감 목록의 장면 우표는 scenes(원본 work/photo-coach-assets/looks-2026-12-22, 코덱스).
 
 시트는 sheet1.png ~ sheet4.png. 원본은 work/photo-coach-assets/stamps-2026-12-22 (저장소 밖).
@@ -17,7 +15,6 @@ y1998 y2005 y2011 y2026 y2026m s_superia s_pro400h s_eterna s_cchrome s_acros s_
 s_m9 s_monochrom s_lauthentic s_lvivid s_gr f_wes f_wkw f_iwai f_matrix f_amelie f_schindler f_br2049
 f_fincher f_lalaland f_madmax f_godard f_technicolor f_kubrick f_bong f_parkcw""".split()
 W, H, OVER = 264, 208, 4
-ASSETS = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "assets")
 out = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "assets", sys.argv[3] if len(sys.argv) > 3 else "stamps")
 
 
@@ -32,12 +29,12 @@ def runs(line, need, least):
     return res
 
 
-def cut(path, nx=4, ny=3):
+def cut(path):
     im = Image.open(path).convert("RGB")
     lum = np.asarray(im.convert("L")) > 60
     cols = runs(lum.mean(0), 0.05, im.width // 10)
     rows = runs(lum.mean(1), 0.05, im.height // 10)
-    assert len(cols) == nx and len(rows) == ny, (path, cols, rows)
+    assert len(cols) == 4 and len(rows) == 3, (path, cols, rows)
     # 우표 밖으로 나온 그림(즉석 사진 종이)은 다른 줄 높이에 맞춰 자른다
     low = min(b - a for a, b in rows)
     rows = [(a, a + low if b - a > low * 1.04 else b) for a, b in rows]
@@ -57,13 +54,6 @@ def cut(path, nx=4, ny=3):
             t.paste(c, ((W - c.width) // 2, (H - c.height) // 2))
             yield t
 
-
-if sys.argv[1] == "--pair":
-    for kind, t in zip(("stamps", "scenes"), cut(sys.argv[2], 2, 1)):
-        p = os.path.join(ASSETS, kind, sys.argv[3] + ".webp")
-        t.save(p, quality=84, method=6)
-        print(kind, os.path.getsize(p) // 1024, "KB")
-    sys.exit()
 
 os.makedirs(out, exist_ok=True)
 ids, cells = iter(IDS), []

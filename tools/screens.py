@@ -183,7 +183,7 @@ def series_back():
         back()
         return
     tap("사진 찍기", exact=True, wait=2)
-    until("가운데 3번째", seconds=60)
+    until("가운데 2번째", seconds=60)
     back()
     shot("series_back")
     # 저장하는 도중에 누른 뒤로 가기
@@ -192,6 +192,25 @@ def series_back():
     shot("save_back")
     until("돌아보기", "사진 보기", seconds=60)
     shot("save_back_after")
+
+
+def photos():
+    return len([n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith(".jpg")])
+
+
+def quick_switch():
+    """찍자마자 다른 모드를 눌러도 그 사진이 남아야 한다. 화면만 보면 모르니 파일 수를 센다"""
+    shutter, night = find("사진 찍기", exact=True), find("야간", exact=True)
+    if not (shutter and night):
+        log("못 찾음: 찍자마자 모드 바꾸기")
+        return
+    before = photos()
+    adb("shell", "input tap %d %d; input tap %d %d" % (*shutter, *night))
+    shot("switch_now")
+    time.sleep(15)
+    log("찍자마자 야간: 늘어난 사진 %d장" % (photos() - before))
+    shot("switch_after")
+    tap("사진", exact=True, wait=5)
 
 
 def cube():
@@ -380,6 +399,7 @@ def main():
 
     cube()
     series_back()
+    quick_switch()
 
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
@@ -507,14 +527,6 @@ def main():
     until("시대", seconds=20)
     time.sleep(6)
     shot("looks_picks")
-    # 12-24 더한 색감: 목록의 우표와 입힌 화면
-    if tap("필름과 카메라", exact=True, wait=3):
-        for _ in range(8):
-            if tap("아이폰 따뜻한 색", wait=4, tries=1):
-                break
-            swipe_up()
-        shot("look_iphone")
-        tap("추천", wait=3)
     if tap("안개 낀 산", wait=4):
         shot("look_chosen")
     if tap("전후 비교", exact=True, wait=5):

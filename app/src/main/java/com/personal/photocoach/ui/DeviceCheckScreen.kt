@@ -18,11 +18,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.camera.DeviceProbe
 import com.personal.photocoach.camera.DeviceReport
 import com.personal.photocoach.device.zoomLabel
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * 기기 점검. 이 폰이 이 앱에 무엇을 주는지 그대로 보여 준다.
@@ -119,7 +122,12 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 /** ok: true 면 초록 체크, false 면 흐린 엑스, null 이면 표시 없이 글만 */
 @Composable
 private fun Line(ok: Boolean?, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // 체크와 엑스는 그림이라 화면 읽기에는 말로 알린다
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (ok != null) stateDescription = if (ok) "돼요" else "안 돼요" }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         when (ok) {
             true -> Icon(Ic.Check, tint = Ink.Good, size = 20.dp)
             false -> Icon(Ic.Close, tint = Ink.TextFaint, size = 20.dp)
@@ -130,4 +138,10 @@ private fun Line(ok: Boolean?, text: String) {
     }
 }
 
-private fun mpLabel(mp: Float): String = String.format(Locale.US, "%.0f", mp.toDouble()) + "MP"
+/** 1200만 화소, 2억 화소 처럼 */
+private fun mpLabel(mp: Float): String {
+    val man = mp.roundToInt() * 100
+    val eok = man / 10_000
+    val rest = man % 10_000
+    return listOfNotNull(if (eok > 0) "${eok}억" else null, if (rest > 0) "${rest}만" else null).joinToString(" ") + " 화소"
+}

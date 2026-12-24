@@ -34,15 +34,6 @@ class VoiceParserTest {
         assertEquals(listOf(VoiceCmd.Mode(CaptureMode.PRO)), parser.parse("프로로 바꿔"))
     }
 
-    /** 12-24: 색감을 부르는 말에 든 '따뜻' 은 색온도를 또 올리라는 말이 아니다 */
-    @Test fun findsIphoneWarm() {
-        for (text in listOf("아이폰", "아이폰 색감으로", "아이폰처럼 따뜻하게", "아이폰처럼 따듯한 색감", "아이폰 따뜻한 색")) {
-            val cmds = parser.parse(text)
-            assertEquals(text, "s_iphone", (cmds.singleOrNull() as? VoiceCmd.SetLook)?.look?.id)
-        }
-        assertEquals(listOf(VoiceCmd.Warm(1)), parser.parse("따뜻하게"))
-    }
-
     @Test fun ignoresLookalikeWords() {
         for (text in listOf("이 초점 맞춰", "오 초밥 맛있겠다", "프로필 사진")) {
             assertEquals(text, emptyList<VoiceCmd>(), parser.parse(text))

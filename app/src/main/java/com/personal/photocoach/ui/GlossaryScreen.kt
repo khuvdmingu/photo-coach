@@ -42,7 +42,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 LinkButton("뒤로", onClick = onBack)
             }
             Column(Modifier.padding(horizontal = 24.dp)) {
@@ -87,8 +87,9 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
 
         Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content) { quiz = false } }
 
-        val t = open
-        Sheet(visible = t != null, onDismiss = { open = null }) {
+        val shown = keepLast(open)
+        Sheet(visible = open != null, onDismiss = { open = null }) {
+            val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }
                 TermCard(term = t, controls = null, onClose = { open = null })

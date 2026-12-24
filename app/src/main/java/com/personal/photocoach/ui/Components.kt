@@ -265,6 +265,15 @@ fun BoxScope.Sheet(
     }
 }
 
+/** 시트가 내려가는 동안에도 내용이 남아 있게, 비워지기 전 마지막 값을 돌려준다 */
+@Composable
+fun <T : Any> keepLast(now: T?): T? {
+    val last = remember { arrayOfNulls<Any>(1) }
+    if (now != null) last[0] = now
+    @Suppress("UNCHECKED_CAST")
+    return now ?: last[0] as T?
+}
+
 /** [on] 인 동안 화면이 저절로 꺼지지 않게 한다 (긴 타이머, 영상 만들기) */
 @Composable
 fun KeepAwake(on: Boolean) {

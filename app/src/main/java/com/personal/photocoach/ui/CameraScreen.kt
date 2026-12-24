@@ -410,7 +410,10 @@ fun CameraScreen(
     // ---- 카메라 묶기: 모드, 비율, 저장 형식이 바뀌면 다시 ----
     val cfg = BindConfig(mode, ratio, ultraHdr, raw)
     LaunchedEffect(previewView, cfg) {
-        previewView?.let { controller.bind(owner, it, cfg) }
+        val view = previewView ?: return@LaunchedEffect
+        // 찍는 중에 모드나 비율을 바꾸면 사진을 다 받은 뒤에 다시 묶는다 (야간은 몇 초 걸린다)
+        withTimeoutOrNull(20_000) { controller.capturing.first { !it } }
+        controller.bind(owner, view, cfg)
     }
     LaunchedEffect(flash) {
         controller.setFlash(flash)
@@ -631,7 +634,12 @@ fun CameraScreen(
         return if (enabled) tip else tip.copy(action = null)
     }
 
-    fun openGallery(uri: Uri) {
+    /** 찍는 중에 화면을 떠나면 카메라가 꺼져 사진이나 색이 빠질 수 있다. 저장이 끝난 뒤에만 옮긴다 (갤러리나 사진 고르기도) */
+    fun leave(go: () -> Unit) {
+        if (busy) notifyUser("사진을 저장하고 있어요. 잠깐만요.") else go()
+    }
+
+    fun openGallery(uri: Uri) = leave {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "image/jpeg")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
@@ -653,7 +661,9 @@ fun CameraScreen(
         // 찍는 순간의 안내와 빛을 남겨 두었다가 돌아보기 카드에서 하나만 알려 준다
         val lesson = lookBack(pick.warning.takeIf { coachOn }, pick.idle.takeIf { coachOn }, info.iso, info.exposureNs, mode.id)
         val zoomAtShot = controller.zoom.value
-        val colorAtShot = if (p.isIdentity) "원본" else l?.title ?: grade.name.ifBlank { if (grade.isIdentity) "색온도 조절" else "내가 만든 색" }
+        // 세기를 0으로 내린 색감은 입히지 않은 것이다
+        val worn = l?.takeIf { amount > 0.001f }
+        val colorAtShot = if (p.isIdentity) "원본" else worn?.title ?: grade.name.ifBlank { if (grade.isIdentity) "색온도 조절" else "내가 만든 색" }
         controller.takePhoto(
             look = p,
             cinema = l?.cinemaRatio?.takeIf { amount > 0f },
@@ -661,7 +671,7 @@ fun CameraScreen(
             stamp = prefs.stamp,
             label = l?.id ?: "",
             onSaved = { uri ->
-                val text = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요"
+                val text = if (worn != null) "\"" + worn.title + "\" 색감으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
                 if (film && uri != null) print = Print(uri, colorAtShot)
@@ -773,11 +783,6 @@ fun CameraScreen(
         content.term(id)?.let { openTerm = it }
     }
 
-    /** 찍는 중에 화면을 떠나면 카메라가 꺼져 사진이나 색이 빠질 수 있다. 저장이 끝난 뒤에만 옮긴다 */
-    fun leave(go: () -> Unit) {
-        if (busy) notifyUser("사진을 저장하고 있어요. 잠깐만요.") else go()
-    }
-
     // ---- 이 사진처럼 찍기: 고른 사진의 촬영 값을 읽어 배율, 밝기, 모드로 옮긴다 ----
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -792,7 +797,7 @@ fun CameraScreen(
         voice.cancel()
         cancelTimer()
         showLooks = false
-        pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        leave { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     }
 
     // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
@@ -813,7 +818,7 @@ fun CameraScreen(
     }
 
     // ---- 결과 카드: 사진 아래에 구도와 색감을 적은 새 사진. 보낼지는 사용자가 고른다 ----
-    fun share(uri: Uri) {
+    fun share(uri: Uri) = leave {
         runCatching {
             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("image/jpeg")
                 .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
@@ -1323,11 +1328,12 @@ fun CameraScreen(
             Sheet(visible = four != null, onDismiss = { compared = null }, haze = hz, side = sheetSide) {
                 if (shownFour != null) SeriesCard(shownFour, content.series, onGallery = ::openGallery) { compared = null }
             }
-            val focused = spot
-            Sheet(visible = focused != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+            val shownSpot = keepLast(spot)
+            Sheet(visible = spot != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+                val focused = shownSpot
                 if (focused != null) SpotlightCard(
                     focused, content.spotlight, content.subjects.keys, spotSaving,
-                    onOther = { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                     onClose = { spot = null },
                     onSave = { g, p -> saveSpot(focused, g, p) },
                 )
@@ -1363,7 +1369,9 @@ fun CameraScreen(
                 }
                 openTerm = null
             }
+            val shownTerm = keepLast(t)
             Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide) {
+                val t = shownTerm
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
                     val ex = exposure
