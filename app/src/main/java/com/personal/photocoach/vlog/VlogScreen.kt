@@ -169,7 +169,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             if (z != null) {
                 zoom = z.zoomRatio
                 zooms = z.minZoomRatio..z.maxZoomRatio
-                canSharp = camera.cameraInfo?.let { Recorder.getVideoCapabilities(it).isQualitySupported(Quality.UHD, DynamicRange.SDR) } == true
+                // 배율을 바꿀 때마다 불리므로 한 번 알아냈으면 다시 묻지 않는다
+                if (!canSharp) canSharp = camera.cameraInfo?.let { Recorder.getVideoCapabilities(it).isQualitySupported(Quality.UHD, DynamicRange.SDR) } == true
             }
         }
         camera.zoomState.observe(owner, watch)

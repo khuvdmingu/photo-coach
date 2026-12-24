@@ -180,16 +180,19 @@ fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
         }
         VGap(8.dp)
     }
-    if (picked.isNotEmpty()) {
-        VGap(4.dp)
-        Txt(words.getValue(picked), Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = if (picked in quizMarks) Ink.Good else Ink.Warn)
+    // 글이 바뀔 때마다 시트 높이가 달라져 사진이 위아래로 움직이지 않게 자리를 미리 잡아 둔다
+    Column(Modifier.fillMaxWidth().heightIn(min = 152.dp)) {
+        if (picked.isNotEmpty()) {
+            VGap(4.dp)
+            Txt(words.getValue(picked), Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (picked in quizMarks) Ink.Good else Ink.Warn)
+        }
+        VGap(8.dp)
+        if (got.size == quizMarks.size) {
+            Txt(words.getValue("done"), Type.Soft, color = Ink.Text)
+            Row(Modifier.offset(x = (-12).dp)) { LinkButton("처음부터 다시") { picked = ""; found = "" } }
+        } else Txt("지금까지 " + got.size + "가지를 찾았어요.", Type.Meta)
     }
-    VGap(8.dp)
-    if (got.size == quizMarks.size) {
-        Txt(words.getValue("done"), Type.Soft, color = Ink.Text)
-        LinkButton("처음부터 다시") { picked = ""; found = "" }
-    } else Txt("지금까지 " + got.size + "가지를 찾았어요.", Type.Meta)
 }
 
 @Composable
@@ -222,7 +225,7 @@ fun PairPractice(term: Term) {
     VGap(8.dp)
     if (answer >= 0) {
         Txt(term.lesson[answer], Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Text)
-        LinkButton("다시 비교하기") { answer = -1 }
+        Row(Modifier.offset(x = (-12).dp)) { LinkButton("다시 비교하기") { answer = -1 } }
     } else Txt("사진을 눌러 확인해 보세요.", Type.Meta)
 }
 
