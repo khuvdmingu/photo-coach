@@ -447,7 +447,7 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (g in LayoutGuide.entries) {
-                Chip(copy.getValue(g.name)[0], guide == g) {
+                Chip(copy.getValue(g.name)[0], guide == g, Modifier.keepInView(guide == g)) {
                     if (session.applied) session.select(null)
                     session.manual = g
                 }

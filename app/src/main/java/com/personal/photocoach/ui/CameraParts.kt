@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -21,15 +22,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.Alignment
@@ -224,12 +229,29 @@ private fun ChoiceTrack(modifier: Modifier = Modifier, content: @Composable RowS
     }
 }
 
+/**
+ * 옆으로 미는 줄에서 고른 칸이 끝에 잘려 있으면 보이는 곳까지 민다. [key] 는 칸 넓이가 달라지는 것(글자 표시, 든 방향).
+ * 위아래로 미는 화면 안의 칸에는 쓰지 않는다. 그 화면까지 따라 움직인다.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.keepInView(on: Boolean, key: Any? = null): Modifier {
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(on, key) {
+        if (!on) return@LaunchedEffect
+        // 자리가 정해진 다음에
+        withFrameNanos { }
+        view.bringIntoView()
+    }
+    return bringIntoViewRequester(view)
+}
+
 /** 장면 고르기. 글자는 [labels] 설정대로. 폰을 가로로 들면([quarter] 1, 3) 한 칸 한 칸을 바로 세운다 */
 @Composable
 fun SceneChips(scene: Scene, labels: LabelStyle, modifier: Modifier = Modifier, quarter: Int = 0, onScene: (Scene) -> Unit) {
     ChoiceTrack(modifier.padding(vertical = 4.dp)) {
         for (s in Scene.entries) {
-            FloatChoice(s.label, s == scene, Modifier.rotateLayout(quarter), icon = sceneIcon(s), labels = labels) { onScene(s) }
+            FloatChoice(s.label, s == scene, Modifier.keepInView(s == scene, labels to quarter).rotateLayout(quarter), icon = sceneIcon(s), labels = labels) { onScene(s) }
         }
     }
 }
@@ -579,7 +601,7 @@ fun ModeBar(
         // 뒤에 두면 밀어야 보인다. iOS 카메라처럼 영상을 사진 앞에 둔다
         FloatChoice("2초 영상", false, Modifier.rotateLayout(quarter), icon = Ic.Movie, labels = labels, onClick = onVlog)
         for (m in modes) {
-            FloatChoice(m.label, m == mode, Modifier.rotateLayout(quarter), icon = modeIcon(m), labels = labels) { onMode(m) }
+            FloatChoice(m.label, m == mode, Modifier.keepInView(m == mode, labels to quarter).rotateLayout(quarter), icon = modeIcon(m), labels = labels) { onMode(m) }
         }
     }
 }
