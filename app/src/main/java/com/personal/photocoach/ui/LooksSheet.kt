@@ -139,7 +139,7 @@ fun ColumnScope.LooksContent(
                 Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(1f)) {
                     Txt("이 사진처럼 찍기", Type.Label, maxLines = 1)
-                    Txt("마음에 드는 사진의 촬영 값으로 맞춰요", Type.Meta, maxLines = 1)
+                    Txt("마음에 드는 사진의 촬영 값으로 맞춰요", Type.Meta, maxLines = 2)
                 }
                 Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
             }
@@ -238,7 +238,7 @@ private fun LookRow(
             Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
                 Txt(look.title, Type.Label, maxLines = 1)
-                Txt(look.sub, Type.Meta, maxLines = 1)
+                Txt(look.sub, Type.Meta, maxLines = 2)
             }
             if (selected) Icon(Ic.Check, tint = Ink.Primary, size = 20.dp)
         }

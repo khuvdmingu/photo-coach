@@ -76,6 +76,17 @@ def tap(label, exact=False, wait=1.5, tries=2, last=False):
     return False
 
 
+def reach(label, wait=2):
+    """가로로 든 시트에서 아래에 가려진 버튼까지 밀어서 누른다 (왼쪽으로 든 화면은 오른쪽으로 밀면 내려간다)"""
+    for _ in range(4):
+        if find(label, exact=True, last=True):
+            return tap(label, exact=True, wait=wait, last=True)
+        adb("shell", "input", "swipe", "140", "1180", "520", "1180", "500")
+        time.sleep(1.5)
+    log("못 찾음: " + label)
+    return False
+
+
 def shot(name):
     global count
     count += 1
@@ -147,7 +158,7 @@ def look_back(name):
 def series(name="series"):
     """돌아보기에서 자리를 바꿔 세 장 더 찍고 견준다"""
     tap("사진 찍기", exact=True, wait=2)
-    if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=8) and tap("자리 바꿔 찍기", exact=True, wait=3)):
+    if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=8) and reach("자리 바꿔 찍기", wait=3)):
         shot(name + "_missed")
         return
     shot(name + "_1")
@@ -156,7 +167,7 @@ def series(name="series"):
         until(s, seconds=60)
     time.sleep(6)
     shot(name + "_four")
-    tap("옆으로 돌아", exact=True, wait=2)
+    reach("옆으로 돌아")
     shot(name + "_liked")
     tap("닫기", exact=True, last=True)
 
@@ -266,7 +277,7 @@ def graph():
 
 def result_card(file="91_card"):
     tap("사진 찍기", exact=True, wait=2)
-    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and tap("결과 카드 만들기", exact=True, wait=2):
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and reach("결과 카드 만들기"):
         until("결과 카드를 새 사진으로", "만들지 못했어요", seconds=60)
         shot("card_saved")
         names = [n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith("_card.jpg")]

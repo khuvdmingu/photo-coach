@@ -1303,6 +1303,7 @@ fun CameraScreen(
                     onSpotlight = { review = null; spot = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
+                    low = landscape,
                 ) {
                     review = null
                     openGallery(shot.uri)
