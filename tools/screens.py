@@ -527,6 +527,14 @@ def main():
     until("시대", seconds=20)
     time.sleep(6)
     shot("looks_picks")
+    # 12-24 더한 색감: 목록의 우표와 입힌 화면
+    if tap("필름과 카메라", exact=True, wait=3):
+        for _ in range(8):
+            if tap("아이폰 따뜻한 색", wait=4, tries=1):
+                break
+            swipe_up()
+        shot("look_iphone")
+        tap("추천", wait=3)
     if tap("안개 낀 산", wait=4):
         shot("look_chosen")
     if tap("전후 비교", exact=True, wait=5):
