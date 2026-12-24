@@ -160,6 +160,7 @@ def series(name="series"):
     tap("사진 찍기", exact=True, wait=2)
     if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=8) and reach("자리 바꿔 찍기", wait=3)):
         shot(name + "_missed")
+        back()
         return
     shot(name + "_1")
     for s in ("가운데 2번째", "가운데 3번째", "네 장을 비교"):
@@ -169,7 +170,9 @@ def series(name="series"):
     shot(name + "_four")
     reach("옆으로 돌아")
     shot(name + "_liked")
-    tap("닫기", exact=True, last=True)
+    # 가로에서는 아래로 밀어 두어서 닫기가 안 보인다. 시트가 남으면 다음 단계가 뒤쪽 버튼 대신 시트만 닫는다
+    if not tap("닫기", exact=True, last=True):
+        back()
 
 
 def cube():
@@ -203,7 +206,7 @@ def cube():
 
 def framing():
     """구도 안내를 세로와 가로에서"""
-    if tap("구도 안내 켜기", exact=True, wait=6):
+    if tap("구도 안내 켜기", exact=True, wait=6) and until("구도 안내 끄기", seconds=20):
         shot("framing")
         hold("left")
         shot("framing_land")
@@ -386,6 +389,7 @@ def main():
             tap("사진 B", wait=2)
             shot("practice_answer")
             back()
+        swipe_up()
         if tap("화이트밸런스", exact=True, wait=3):
             shot("practice_white")
             back()
