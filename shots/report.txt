@@ -95,7 +95,8 @@ Success
 찍음: practice_pair
 누름: 사진 B
 찍음: practice_answer
-못 찾음: 화이트밸런스
+누름: 화이트밸런스
+찍음: practice_white
 누름: 설정
 찍음: settings_1
 찍음: settings_2
@@ -117,7 +118,7 @@ Success
 누름: 잇기
 찍음: vlog_exporting
 찍음: vlog_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.660000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.945689|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.340000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.891256|
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -147,7 +148,7 @@ Success
 누름: 구도 안내 켜기
 찍음: framing
 찍음: framing_land
-못 찾음: 구도 안내 끄기
+누름: 구도 안내 끄기
 누름: 설정
 누름: 밝기 그래프
 찍음: histogram
@@ -192,7 +193,6 @@ Success
 찍음: camera_simple
 누름: 설정
 못 찾음: 필름 카메라
-못 찾음: 필름 카메라
 누름: 필름 카메라
 찍음: film_body
 찍음: film_land
@@ -223,13 +223,9 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.300000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.945689|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.340000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.891256|
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-24 10:00:42.837   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for user 0
-12-24 10:00:42.840   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for any user
-12-24 10:00:42.844   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for user 0
-12-24 10:00:42.846   562   584 E AppHibernationService: Package com.personal.photocoach is not installed for any user
-12-24 10:01:05.019  2920  3627 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-24 10:13:51.892  2920  2920 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-24 10:35:10.310  3506  4008 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 10:45:30.510  3506  3506 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
