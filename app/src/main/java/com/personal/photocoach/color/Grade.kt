@@ -40,9 +40,12 @@ enum class Part(val id: String, val label: String) {
  * 라이트룸처럼 색을 만지는 값 묶음. 화면, 카메라와 상관없는 순수한 계산만 한다.
  * [v] 는 0 이 아닌 값만 담는다. 열쇠는 Knob.id 또는 "색깔.부분"(예: green.s), 색 입히기는 tone.*.
  * [curves] 는 곡선 점들(0..1 의 x, y 를 번갈아). 열쇠는 all, r, g, b. 가져온 프리셋에만 있다.
+ * [cube] 는 가져온 색 표(.cube). 빛과 색을 다 만진 뒤 맨 끝에 입힌다.
  */
-class Grade(val name: String = "", val v: Map<String, Float> = emptyMap(), val curves: Map<String, List<Float>> = emptyMap()) {
-    val isIdentity: Boolean get() = v.values.all { abs(it) < 0.001f } && curves.isEmpty()
+class Grade(
+    val name: String = "", val v: Map<String, Float> = emptyMap(), val curves: Map<String, List<Float>> = emptyMap(), val cube: Cube? = null,
+) {
+    val isIdentity: Boolean get() = v.values.all { abs(it) < 0.001f } && curves.isEmpty() && cube == null
 
     operator fun get(k: Knob): Float = v[k.id] ?: 0f
     operator fun get(b: Band, p: Part): Float = v[key(b, p)] ?: 0f
@@ -51,18 +54,19 @@ class Grade(val name: String = "", val v: Map<String, Float> = emptyMap(), val c
     fun with(b: Band, p: Part, x: Float) = with(key(b, p), x)
     fun with(key: String, x: Float): Grade {
         val c = x.coerceIn(-1f, 1f)
-        return Grade(name, if (abs(c) < 0.001f) v - key else v + (key to c), curves)
+        return Grade(name, if (abs(c) < 0.001f) v - key else v + (key to c), curves, cube)
     }
-    fun named(n: String) = Grade(n, v, curves)
+    fun named(n: String) = Grade(n, v, curves, cube)
 
-    override fun equals(other: Any?) = other is Grade && other.name == name && other.v == v && other.curves == curves
-    override fun hashCode() = v.hashCode() * 31 + curves.hashCode()
+    override fun equals(other: Any?) = other is Grade && other.name == name && other.v == v && other.curves == curves && other.cube == cube
+    override fun hashCode() = (v.hashCode() * 31 + curves.hashCode()) * 31 + cube.hashCode()
 
     fun json(): JSONObject = JSONObject().put("name", name)
         .put("v", JSONObject().also { o -> v.forEach { (k, x) -> o.put(k, x.toDouble()) } })
         .put("curves", JSONObject().also { o ->
             curves.forEach { (k, l) -> o.put(k, JSONArray().also { a -> l.forEach { a.put(it.toDouble()) } }) }
         })
+        .also { o -> cube?.let { o.put("cube", it.text()) } }
 
     /** 한 점의 색(0..1 세 개)을 바꿔 [c] 에 도로 적는다 */
     fun apply(c: FloatArray) = Baked(this).apply(c)
@@ -78,7 +82,7 @@ class Grade(val name: String = "", val v: Map<String, Float> = emptyMap(), val c
             o.optJSONObject("curves")?.let { m ->
                 for (k in m.keys()) m.getJSONArray(k).let { a -> c[k] = List(a.length()) { a.getDouble(it).toFloat() } }
             }
-            return Grade(o.optString("name", ""), v, c)
+            return Grade(o.optString("name", ""), v, c, o.optString("cube", "").takeIf { it.isNotEmpty() }?.let { Cube.parse(it) })
         }
         fun parse(text: String): Grade = runCatching { parse(JSONObject(text)) }.getOrDefault(NONE)
         fun list(text: String): List<Grade> = runCatching {
@@ -105,6 +109,7 @@ private class Baked(g: Grade) {
     private val shadowTone = tone(g, "tone.sh")
     private val lightTone = tone(g, "tone.hi")
     private val curve = listOf("all", "r", "g", "b").map { k -> g.curves[k]?.let { Curve(it) } }
+    private val cube = g.cube
     private val hsl = FloatArray(3)
 
     private fun tone(g: Grade, key: String): FloatArray? {
@@ -152,6 +157,7 @@ private class Baked(g: Grade) {
             for (i in 0..2) c[i] += (shadowTone?.get(i) ?: 0f) * (1f - y) + (lightTone?.get(i) ?: 0f) * y
         }
         clamp(c)
+        cube?.apply(c)
     }
 
     /** 색상이 걸친 이웃 두 색깔의 값을 거리만큼 섞어 쓴다. 회색에 가까울수록 덜 바뀐다 */

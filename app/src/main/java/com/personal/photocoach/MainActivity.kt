@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     )
                     Route.VLOG -> {
                         val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, 0f, grade = Grade.parse(prefs.grade)) }
-                        VlogScreen(content.vlog, prefs.feedback, color) { route = Route.CAMERA }
+                        VlogScreen(content.vlog, prefs.feedback, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
                     }
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }

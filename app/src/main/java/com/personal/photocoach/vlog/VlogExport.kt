@@ -2,14 +2,19 @@ package com.personal.photocoach.vlog
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.CharacterStyle
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import androidx.annotation.OptIn
+import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -29,6 +34,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.PostProcess
+import com.personal.photocoach.ui.Ink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -40,16 +46,21 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** 컷을 한 줄로 이어 세로 영상(1080 x 1920) 하나로 만들고 갤러리에 저장한다. 모두 폰 안에서 한다 */
+/** 컷을 한 줄로 이어 세로 영상(1080 x 1920, 선명하게면 2160 x 3840) 하나로 만들고 갤러리에 저장한다. 모두 폰 안에서 한다 */
 @OptIn(UnstableApi::class)
 object VlogExport {
+    /** 제목은 한 줄이라 이만큼만 */
+    const val TITLE_MAX = 20
+
     /**
      * 메인 스레드에서 부른다 (Transformer 가 만든 스레드에서만 다룰 수 있다). 취소하면 만들던 것도 멈춘다.
      * @param stamp 컷마다 왼쪽 아래에 찍은 시각을 넣는다
      * @param look 입힐 색감. null 이면 원래 색
+     * @param title 첫 컷 가운데에 넣을 제목. 비었으면 넣지 않는다
+     * @param sharp 4K 로 만든다. 4K 로 찍지 않은 컷이 섞였거나 폰이 못 만들면 1080 으로
      * @param onSaved 갤러리에 저장된 영상 주소. 옮기는 중에 취소해도 부른다
      */
-    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, onProgress: (Int) -> Unit, onSaved: (Uri) -> Unit) {
+    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, title: String, sharp: Boolean, onProgress: (Int) -> Unit, onSaved: (Uri) -> Unit) {
         val temp = File(context.cacheDir, "vlog_export.mp4")
         try {
             // 소리가 없는 컷이 섞이면 그 컷만 무음으로 채워 잇는다. 그게 안 되면 예전처럼 모두 소리 없이
@@ -60,13 +71,16 @@ object VlogExport {
             val sound = withSound == clips.size
             val mixed = withSound in 1 until clips.size
             val cube = look?.takeIf { !it.isIdentity }?.let { withContext(Dispatchers.Default) { LookCube.of(it) } }
-            fun items(removeAudio: Boolean) = clips.map { c ->
+            // 1080 의 몇 배로 만드나
+            var k = if (sharp && withContext(Dispatchers.IO) { clips.all { shortSide(it.file) >= 2160 } }) 2 else 1
+            fun items(removeAudio: Boolean) = clips.mapIndexed { i, c ->
                 val effects = mutableListOf<Effect>(
-                    Presentation.createForWidthAndHeight(1080, 1920, Presentation.LAYOUT_SCALE_TO_FIT),
+                    Presentation.createForWidthAndHeight(1080 * k, 1920 * k, Presentation.LAYOUT_SCALE_TO_FIT),
                 )
                 // 시각 글자는 색감에 물들지 않게 나중에 얹는다
                 if (cube != null) effects += SingleColorLut.createFromCube(cube)
-                if (stamp) effects += OverlayEffect(listOf<TextureOverlay>(timeText(c.label)))
+                val texts = listOfNotNull<TextureOverlay>(timeText(c.label, k).takeIf { stamp }, titleText(title, k).takeIf { i == 0 && title.isNotBlank() })
+                if (texts.isNotEmpty()) effects += OverlayEffect(texts)
                 EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(c.file)))
                     .setRemoveAudio(removeAudio)
                     .setEffects(Effects(emptyList(), effects))
@@ -75,15 +89,25 @@ object VlogExport {
             fun whole(removeAudio: Boolean, force: Boolean) = Composition.Builder(
                 EditedMediaItemSequence.Builder(items(removeAudio)).experimentalSetForceAudioTrack(force).build(),
             ).build()
-            if (mixed) {
-                try {
-                    export(context, whole(removeAudio = false, force = true), temp, onProgress)
-                } catch (_: ExportException) {
-                    withContext(Dispatchers.IO) { temp.delete() }
-                    export(context, whole(removeAudio = true, force = false), temp, onProgress)
+            suspend fun make() {
+                if (mixed) {
+                    try {
+                        export(context, whole(removeAudio = false, force = true), temp, onProgress)
+                    } catch (_: ExportException) {
+                        withContext(Dispatchers.IO) { temp.delete() }
+                        export(context, whole(removeAudio = true, force = false), temp, onProgress)
+                    }
+                } else {
+                    export(context, whole(removeAudio = !sound, force = false), temp, onProgress)
                 }
-            } else {
-                export(context, whole(removeAudio = !sound, force = false), temp, onProgress)
+            }
+            try {
+                make()
+            } catch (e: ExportException) {
+                if (k == 1) throw e
+                k = 1
+                withContext(Dispatchers.IO) { temp.delete() }
+                make()
             }
             // 갤러리로 옮기기 시작하면 '그만두기' 를 눌러도 끝까지 하고 결과를 알린다 (취소했는데 영상만 몰래 남지 않게)
             // 취소된 뒤에는 돌려주는 값이 버려지므로 결과는 이 안에서 [onSaved] 로 넘긴다
@@ -124,17 +148,44 @@ object VlogExport {
         }
     }
 
-    private fun timeText(label: String): TextOverlay {
+    private fun timeText(label: String, k: Int): TextOverlay {
         val s = SpannableString(label)
+        s.setSpan(AbsoluteSizeSpan(70 * k), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         s.setSpan(ForegroundColorSpan(PostProcess.STAMP), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        s.setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        s.setSpan(StyleSpan(Typeface.BOLD), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         // 글자의 왼쪽 아래를 화면 왼쪽 아래 안쪽에 맞춘다
         val place = StaticOverlaySettings.Builder()
             .setOverlayFrameAnchor(-1f, -1f)
             .setBackgroundFrameAnchor(-0.88f, -0.86f)
-            .setScale(0.7f, 0.7f)
             .build()
         return TextOverlay.createStaticTextOverlay(s, place)
+    }
+
+    /** 첫 컷 가운데의 제목. 길면 한 줄에 들어가게 글자를 줄이고, 밝은 하늘에서도 읽히게 어두운 둘레를 깐다 */
+    private fun titleText(title: String, k: Int): TextOverlay {
+        val s = SpannableString(title)
+        val wide = TextPaint().apply { textSize = 100f; typeface = Typeface.DEFAULT_BOLD }.measureText(title).coerceAtLeast(1f)
+        val size = (100f * 1080 * 0.82f / wide).coerceAtMost(96f) * k
+        for (span in listOf(
+            AbsoluteSizeSpan(size.toInt()), StyleSpan(Typeface.BOLD), ForegroundColorSpan(Ink.Text.toArgb()),
+            object : CharacterStyle() {
+                override fun updateDrawState(tp: TextPaint) = tp.setShadowLayer(6f * k, 0f, 0f, 0xB3000000.toInt())
+            },
+        )) s.setSpan(span, 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return TextOverlay.createStaticTextOverlay(s, StaticOverlaySettings.Builder().build())
+    }
+
+    private fun shortSide(f: File): Int {
+        val r = MediaMetadataRetriever()
+        return try {
+            r.setDataSource(f.path)
+            fun side(key: Int) = r.extractMetadata(key)?.toIntOrNull() ?: 0
+            minOf(side(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), side(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT))
+        } catch (_: RuntimeException) {
+            0
+        } finally {
+            r.release()
+        }
     }
 
     private fun hasAudio(f: File): Boolean {

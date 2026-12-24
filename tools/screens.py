@@ -54,16 +54,18 @@ def nodes():
     return []
 
 
-def find(label, exact=False):
-    for t, d, x, y in nodes():
+def find(label, exact=False, last=False):
+    """[last] 는 시트처럼 위에 겹친 것을 찾을 때. 밑에 깔린 화면의 같은 글자가 먼저 나온다"""
+    got = nodes()
+    for t, d, x, y in reversed(got) if last else got:
         if any((s == label) if exact else (label in s) for s in (t, d) if s):
             return x, y
     return None
 
 
-def tap(label, exact=False, wait=1.5, tries=2):
+def tap(label, exact=False, wait=1.5, tries=2, last=False):
     for _ in range(tries):
-        at = find(label, exact)
+        at = find(label, exact, last)
         if at:
             adb("shell", "input", "tap", str(at[0]), str(at[1]))
             log("누름: " + label)
@@ -142,6 +144,38 @@ def look_back(name):
         shot(name + "_missed")
 
 
+def series():
+    """돌아보기에서 자리를 바꿔 세 장 더 찍고 견준다"""
+    tap("사진 찍기", exact=True, wait=2)
+    if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=8) and tap("자리 바꿔 찍기", exact=True, wait=3)):
+        shot("series_missed")
+        return
+    shot("series_1")
+    for s in ("가운데 2번째", "가운데 3번째", "네 장을 비교"):
+        tap("사진 찍기", exact=True, wait=2)
+        until(s, seconds=60)
+    time.sleep(6)
+    shot("series_four")
+    tap("옆으로 돌아", exact=True, wait=2)
+    shot("series_liked")
+    tap("닫기", exact=True, last=True)
+
+
+def result_card():
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and tap("결과 카드 만들기", exact=True, wait=2):
+        until("결과 카드를 새 사진으로", "만들지 못했어요", seconds=60)
+        shot("card_saved")
+        names = [n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith("_card.jpg")]
+        if names:
+            adb("pull", "/sdcard/Pictures/PhotoCoach/" + names[-1], "/tmp/card.jpg", timeout=120)
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "/tmp/card.jpg", "-vf", "scale=720:-2", os.path.join(out, "91_card.jpg")])
+        else:
+            log("!! 결과 카드 파일이 없음")
+    else:
+        shot("card_missed")
+
+
 def hold(side):
     """폰을 세로로, 또는 가로로 든 것처럼 중력을 바꾼다"""
     v = {"up": "0:9.8:0", "left": "9.8:0:0", "right": "-9.8:0:0"}[side]
@@ -183,6 +217,8 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     look_back("look_back")
+    series()
+    result_card()
 
     # 이 사진처럼 찍기
     tap("색감 고르기", wait=3)
@@ -205,6 +241,20 @@ def main():
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
         shot("glossary")
+        for i, name in enumerate(("3분할", "리딩라인", "프레임 구도", "전경", "여백 두기")):
+            if tap(name, exact=True, wait=3):
+                if i == 0:
+                    shot("stand_before")
+                # 권하는 쪽의 자리가 용어마다 다르다
+                tap("사진 A" if name in ("리딩라인", "전경") else "사진 B", exact=True, wait=2)
+                shot("stand_%d" % (i + 1))
+                back()
+        if tap("구도 찾기", exact=True, wait=3):
+            shot("quiz")
+            for i, name in enumerate(("프레임 구도", "3분할", "리딩라인", "전경", "여백 두기")):
+                tap(name, exact=True, last=True)
+                shot("quiz_%d" % (i + 1))
+            back()
         if tap("관절 자르기", exact=True, wait=3):
             shot("practice_pair")
             tap("사진 B", wait=2)
@@ -231,6 +281,15 @@ def main():
                 shot("vlog_recording")
             until("%d컷" % (i + 1), seconds=40)
         shot("vlog_three")
+        if tap("영상 설정", exact=True, wait=3):
+            shot("vlog_options")
+            if tap("영상 제목", exact=True, wait=3):
+                adb("shell", "input", "text", "Weekend%swalk")
+                time.sleep(2)
+                shot("vlog_typing")
+                adb("shell", "input", "keyevent", "ENTER")
+                time.sleep(2)
+            tap("닫기", exact=True, wait=2)
         if tap("잇기", exact=True, wait=3):
             shot("vlog_exporting")
             until("영상 보기", "만들지 못했어요", seconds=240)
