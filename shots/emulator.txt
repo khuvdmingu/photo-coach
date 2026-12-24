@@ -1,40 +1,40 @@
+INFO         | createView
+INFO         | removeView: view=0x5612c325bce0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559aec22cb00
+INFO         | removeView: view=0x5612d72be0b0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559ad5f10bb0
+INFO         | removeView: view=0x5612d72be0b0
 INFO         | Initialized camera with name: environment
 INFO         | createView
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
-[h264 @ 0x559af4544000] no frame!
-[h264 @ 0x559af4544000] no frame!
-[h264 @ 0x559ae9e48900] no frame!
-[h264 @ 0x559ae9e48900] no frame!
-[h264 @ 0x559ad4df8d80] no frame!
-[h264 @ 0x559ad4df8d80] no frame!
-[h264 @ 0x559ad4df8d80] no frame!
-INFO         | removeView: view=0x559acc31fc30
+[h264 @ 0x5612ddf56400] no frame!
+[h264 @ 0x5612ddf56400] no frame!
+[h264 @ 0x5612ddf56400] no frame!
+[h264 @ 0x5612cc716400] no frame!
+[h264 @ 0x5612cc716400] no frame!
+[h264 @ 0x5612d3ee3600] no frame!
+[h264 @ 0x5612d3ee3600] no frame!
+INFO         | removeView: view=0x5612d72be0b0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559acc31fc30
+INFO         | removeView: view=0x5612dfbef130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559aec33b130
+INFO         | removeView: view=0x5612cbabe2c0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559af8527d90
+INFO         | removeView: view=0x5612cbabe2c0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-[h264 @ 0x559ad1906900] no frame!
-[h264 @ 0x559ad1906900] no frame!
-[h264 @ 0x559b05a02400] no frame!
-[h264 @ 0x559b05a02400] no frame!
-ERROR        | Failed to find ColorBuffer: 542
-ERROR        | Failed to bind to texture: invalid color buffer.
-[h264 @ 0x559b05a06400] no frame!
-[h264 @ 0x559b05a06400] no frame!
-[h264 @ 0x559b05a06400] no frame!
+[h264 @ 0x5612cc717a80] no frame!
+[h264 @ 0x5612cc717a80] no frame!
+[h264 @ 0x5612cc717a80] no frame!
+[h264 @ 0x5612fc622400] no frame!
+[h264 @ 0x5612fc622400] no frame!
+[h264 @ 0x5612fcde6400] no frame!
+[h264 @ 0x5612fcde6400] no frame!

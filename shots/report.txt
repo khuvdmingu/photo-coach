@@ -15,6 +15,20 @@ Success
 찍음: spotlight_before
 누름: 새 사진으로 저장
 찍음: spotlight_saved
+누름: 사진 찍기
+누름: 돌아보기
+누름: 자리 바꿔 찍기
+찍음: series_1
+누름: 사진 찍기
+누름: 사진 찍기
+누름: 사진 찍기
+찍음: series_four
+누름: 옆으로 돌아
+찍음: series_liked
+누름: 닫기
+누름: 사진 찍기
+안 나옴: 돌아보기
+찍음: card_missed
 누름: 색감 고르기
 누름: 추천
 찍음: looks_picks
@@ -30,12 +44,39 @@ Success
 누름: 닫기
 누름: 용어 모음
 찍음: glossary
+누름: 3분할
+찍음: stand_before
+누름: 사진 B
+찍음: stand_1
+누름: 리딩라인
+누름: 사진 A
+찍음: stand_2
+누름: 프레임 구도
+누름: 사진 B
+찍음: stand_3
+누름: 전경
+누름: 사진 A
+찍음: stand_4
+누름: 여백 두기
+누름: 사진 B
+찍음: stand_5
+누름: 구도 찾기
+찍음: quiz
+누름: 프레임 구도
+찍음: quiz_1
+누름: 3분할
+찍음: quiz_2
+누름: 리딩라인
+찍음: quiz_3
+누름: 전경
+찍음: quiz_4
+누름: 여백 두기
+찍음: quiz_5
 누름: 관절 자르기
 찍음: practice_pair
 누름: 사진 B
 찍음: practice_answer
-누름: 화이트밸런스
-찍음: practice_white
+못 찾음: 화이트밸런스
 누름: 설정
 찍음: settings_1
 찍음: settings_2
@@ -49,10 +90,15 @@ Success
 누름: 2초 찍기
 누름: 2초 찍기
 찍음: vlog_three
+누름: 영상 설정
+찍음: vlog_options
+누름: 영상 제목
+찍음: vlog_typing
+누름: 닫기
 누름: 잇기
 찍음: vlog_exporting
 찍음: vlog_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.660000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.924656|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.700000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.940367|
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -65,6 +111,7 @@ Success
 누름: 화면 단계
 찍음: camera_simple
 누름: 설정
+못 찾음: 필름 카메라
 못 찾음: 필름 카메라
 누름: 필름 카메라
 찍음: film_body
@@ -91,8 +138,9 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.540000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.924656|
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.700000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.940367|
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-23 16:55:37.233  3573  4101 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 07:37:54.278  3665  4021 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-24 07:46:43.652  3665  3665 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
