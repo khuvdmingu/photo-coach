@@ -501,7 +501,7 @@ fun ColumnScope.ShotCard(
     val tall = if (low) 144.dp else 240.dp
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("돌아보기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", onClick = close)
+        LinkButton("닫기", color = Ink.TextSoft, onClick = close)
     }
     // 사진이 열리기 전에도 자리를 잡아 두어 아래 글이 밀리지 않게 한다
     if (image == null) Box(Modifier.fillMaxWidth().height(tall).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))

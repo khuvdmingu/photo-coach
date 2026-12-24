@@ -83,7 +83,7 @@ fun ColumnScope.SpotlightCard(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("주인공 살리기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", onClick = onClose)
+        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     if (image == null) {
         Box(Modifier.fillMaxWidth().height(280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {

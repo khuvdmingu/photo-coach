@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -96,6 +97,7 @@ import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.Chip
 import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
@@ -116,6 +118,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 private const val CLIP_MS = 2000L
+
+/** 남은 자리가 이보다 적으면 영상을 못 만든 까닭을 저장 공간으로 본다 */
+private const val LOW_SPACE = 500L * 1024 * 1024
 
 private typealias ViewController = androidx.camera.view.CameraController
 
@@ -194,6 +199,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         message = null
         saved = null
         chosen = null
+        // 지난 날 영상에 쓴 제목이 오늘 영상에 들어가지 않게
+        if (day != today) title = ""
         day = today
         filled = 0f
         try {
@@ -212,7 +219,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             fx.good(feedback)
                         } else {
                             part.delete()
-                            message = words["cut"]
+                            message = words[if (e.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "full" else "cut"]
                         }
                         version++
                     }
@@ -253,7 +260,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                message = words["failed"]
+                // 만든 영상과 갤러리로 옮길 자리가 둘 다 있어야 한다
+                message = words[if (context.cacheDir.usableSpace < LOW_SPACE) "full" else "failed"]
             } finally {
                 exporting = null
             }
@@ -268,6 +276,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         }
     }
     BackHandler { leave() }
+    // 4K 는 만드는 데 오래 걸린다. 화면이 꺼지면 앱이 멈춰서 영상이 끊긴다
+    KeepAwake(exporting != null)
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
     // 제목을 쓸 때 자판이 올라와도 카메라 화면이 줄지 않게 자판 자리는 빼고 비운다
@@ -321,7 +331,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                         LinkButton("그만두기") { exporting?.cancel() }
                     }
                     done != null -> {
-                        Txt("갤러리의 PhotoCoach 폴더에 저장했어요.", Type.Meta, Modifier.weight(1f))
+                        // 제목이나 색을 바꿔 바로 다시 만들 수 있게. 왼쪽 글자 줄에 맞춰 버튼 안쪽 여백만큼 당긴다
+                        Box(Modifier.weight(1f).offset(x = (-12).dp)) { LinkButton("영상 설정") { options = true } }
                         LinkButton("영상 보기", color = Ink.Primary) {
                             runCatching {
                                 context.startActivity(
@@ -336,6 +347,11 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             store.delete(sel)
                             chosen = null
                             version++
+                            // 지난 날의 컷을 다 지우면 그 날짜도 목록에서 사라지므로 오늘로 돌아간다
+                            if (clips.size == 1 && day != LocalDate.now()) {
+                                day = LocalDate.now()
+                                title = ""
+                            }
                         }
                     }
                     else -> {
