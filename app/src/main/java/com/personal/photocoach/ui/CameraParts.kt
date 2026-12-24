@@ -745,7 +745,7 @@ fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier
 fun StatusBar(text: String, haze: HazeState?, label: String? = null, action: () -> Unit = {}) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape)
-        .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        .padding(start = 16.dp, end = if (label == null) 16.dp else 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Txt(text, Type.Label, Modifier.weight(1f).padding(vertical = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite })
