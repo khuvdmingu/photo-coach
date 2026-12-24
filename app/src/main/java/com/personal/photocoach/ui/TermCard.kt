@@ -121,9 +121,13 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
             Txt(if (controls.manualOn) "ISO와 셔터를 자동으로 돌리면 밝기를 조절할 수 있어요."
                 else "이 카메라에서는 밝기 보정을 지원하지 않아요.", Type.Soft)
         } else {
-            Txt(if (manual && !controls.proMode) "카드를 닫으면 다시 자동으로 돌아가요."
-                else "카드를 닫아도 바꾼 값이 유지돼요.", Type.Meta)
-            VGap(12.dp)
+            // 직접 바꿀 수 없는 카메라에서는 바꾼 값 이야기를 하지 않는다
+            val fixed = term.tryKind == TryKind.ISO && controls.isoRange == null || term.tryKind == TryKind.SHUTTER && controls.shutterRangeNs == null
+            if (!fixed) {
+                Txt(if (manual && !controls.proMode) "카드를 닫으면 다시 자동으로 돌아가요."
+                    else "카드를 닫아도 바꾼 값이 유지돼요.", Type.Meta)
+                VGap(12.dp)
+            }
             TryArea(term.tryKind, controls)
         }
     }

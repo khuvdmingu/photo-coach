@@ -183,7 +183,7 @@ def series_back():
         back()
         return
     tap("사진 찍기", exact=True, wait=2)
-    until("가운데 3번째", seconds=60)
+    until("가운데 2번째", seconds=60)
     back()
     shot("series_back")
     # 저장하는 도중에 누른 뒤로 가기
@@ -192,6 +192,25 @@ def series_back():
     shot("save_back")
     until("돌아보기", "사진 보기", seconds=60)
     shot("save_back_after")
+
+
+def photos():
+    return len([n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith(".jpg")])
+
+
+def quick_switch():
+    """찍자마자 다른 모드를 눌러도 그 사진이 남아야 한다. 화면만 보면 모르니 파일 수를 센다"""
+    shutter, night = find("사진 찍기", exact=True), find("야간", exact=True)
+    if not (shutter and night):
+        log("못 찾음: 찍자마자 모드 바꾸기")
+        return
+    before = photos()
+    adb("shell", "input tap %d %d; input tap %d %d" % (*shutter, *night))
+    shot("switch_now")
+    time.sleep(15)
+    log("찍자마자 야간: 늘어난 사진 %d장" % (photos() - before))
+    shot("switch_after")
+    tap("사진", exact=True, wait=5)
 
 
 def cube():
@@ -380,6 +399,7 @@ def main():
 
     cube()
     series_back()
+    quick_switch()
 
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
