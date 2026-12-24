@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -142,8 +143,11 @@ private fun TryArea(kind: TryKind, c: TryControls) {
     when (kind) {
         TryKind.EXPOSURE -> {
             val ev = c.evIndex * c.evStep
-            Txt("밝기 " + signed(ev), Type.Label)
-            VGap(8.dp)
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt("밝기 " + signed(ev), Type.Label, Modifier.weight(1f))
+                // 막대로 꼭 0 에 맞추기 어렵고, 심화가 아니면 바꾼 밝기를 되돌릴 곳이 여기뿐이다
+                if (c.evIndex != 0) LinkButton("0으로") { c.onEvIndex(0) }
+            }
             ValueSlider(
                 fraction = frac(c.evIndex.toFloat(), c.evMin.toFloat(), c.evMax.toFloat()),
                 onFraction = { f -> c.onEvIndex((c.evMin + f * (c.evMax - c.evMin)).roundToInt()) },

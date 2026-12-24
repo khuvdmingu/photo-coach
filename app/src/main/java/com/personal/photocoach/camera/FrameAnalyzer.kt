@@ -81,6 +81,8 @@ class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.A
         lastMs = now
         try {
             onStats(summarize(image))
+        } catch (_: IndexOutOfBoundsException) {
+            // 기기마다 프레임 버퍼 끝이 조금씩 다르다. 한 장 못 잰 것으로 앱이 꺼지지 않게 넘긴다
         } finally {
             image.close()
         }

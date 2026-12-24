@@ -410,7 +410,10 @@ fun CameraScreen(
     // ---- 카메라 묶기: 모드, 비율, 저장 형식이 바뀌면 다시 ----
     val cfg = BindConfig(mode, ratio, ultraHdr, raw)
     LaunchedEffect(previewView, cfg) {
-        previewView?.let { controller.bind(owner, it, cfg) }
+        val view = previewView ?: return@LaunchedEffect
+        // 찍는 중에 모드나 비율을 바꾸면 사진을 다 받은 뒤에 다시 묶는다 (야간은 몇 초 걸린다)
+        withTimeoutOrNull(20_000) { controller.capturing.first { !it } }
+        controller.bind(owner, view, cfg)
     }
     LaunchedEffect(flash) {
         controller.setFlash(flash)
