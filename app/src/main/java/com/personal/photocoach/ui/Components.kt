@@ -265,6 +265,17 @@ fun BoxScope.Sheet(
     }
 }
 
+/** [on] 인 동안 화면이 저절로 꺼지지 않게 한다 (긴 타이머, 영상 만들기) */
+@Composable
+fun KeepAwake(on: Boolean) {
+    if (!on) return
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
 /** 조금 흐리게 (못 쓰는 단추, 아직 안 본 용어) */
 fun Modifier.dim(on: Boolean): Modifier = if (on) this.alpha(0.4f) else this
 

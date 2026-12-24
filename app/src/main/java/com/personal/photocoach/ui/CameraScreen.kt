@@ -137,7 +137,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-private class Notice(val text: String, val label: String? = null, val ms: Long = 5500L, val action: (() -> Unit)? = null)
+/** [ms] 를 비우면 버튼이 있는 알림은 5.5초, 글만 있는 알림은 읽을 만큼(짧아도 2.4초) 띄운다 */
+private class Notice(val text: String, val label: String? = null, ms: Long? = null, val action: (() -> Unit)? = null) {
+    val ms: Long = ms ?: if (action != null) 5500L else maxOf(2400L, text.length * 120L)
+}
 
 /** 핀치 배율: 손가락을 떼고 잠깐 지나면 지금 배율에서 다시 시작 */
 private class Pinch {
@@ -238,6 +241,8 @@ fun CameraScreen(
         countdown = 0
     }
     BackHandler(countdown > 0) { cancelTimer() }
+    // 30초 타이머는 화면이 꺼지는 시간보다 길 수 있다
+    KeepAwake(countdown > 0)
 
     // 센서는 화면이 보일 때만 (홈으로 나가면 끈다: 50Hz 로 계속 돌면 배터리를 먹는다)
     DisposableEffect(owner) {
@@ -288,7 +293,7 @@ fun CameraScreen(
     var notice by remember { mutableStateOf<Notice?>(null) }
     fun notifyUser(text: String) { notice = Notice(text) }
     // 저장 중 뒤로가기로 앱이 뒤로 가면 카메라가 닫혀 사진이 빠질 수 있다 (시트가 열려 있으면 시트가 먼저 닫힌다)
-    BackHandler(busy) { notifyUser("사진을 저장하고 있어요. 잠깐만요") }
+    BackHandler(busy) { notifyUser("사진을 저장하고 있어요. 잠깐만요.") }
     val voiceState by voice.state.collectAsState()
     val motionState = motion.state.collectAsState()
     val hold by remember { derivedStateOf { motionState.value.holdDeg } }
@@ -463,7 +468,7 @@ fun CameraScreen(
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
         // 개발용 판은 가상 폰이 느려서 알림을 오래 띄운다 (tools/screens.py)
-        delay((if (current.action == null) 2400L else current.ms) * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
+        delay(current.ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
         if (notice === current) notice = null
     }
     LaunchedEffect(focusAt) {
@@ -735,6 +740,8 @@ fun CameraScreen(
             voiceJob?.cancel()
             voiceJob = scope.launch {
                 delay(700)
+                // "야간 모드로 찍어" 처럼 모드도 바꿨으면 카메라가 그 모드로 열린 뒤에 찍는다
+                withTimeoutOrNull(4000) { controller.bound.first { it.failed || it.ready && it.mode == mode } }
                 shoot()
             }
         }
@@ -768,7 +775,7 @@ fun CameraScreen(
 
     /** 찍는 중에 화면을 떠나면 카메라가 꺼져 사진이나 색이 빠질 수 있다. 저장이 끝난 뒤에만 옮긴다 */
     fun leave(go: () -> Unit) {
-        if (busy) notifyUser("사진을 저장하고 있어요. 잠깐만요") else go()
+        if (busy) notifyUser("사진을 저장하고 있어요. 잠깐만요.") else go()
     }
 
     // ---- 이 사진처럼 찍기: 고른 사진의 촬영 값을 읽어 배율, 밝기, 모드로 옮긴다 ----
@@ -936,7 +943,7 @@ fun CameraScreen(
                     previewView?.let { controller.bind(owner, it, cfg) }
                 }
                 busy -> StatusBar("사진을 저장하고 있어요", null)
-                countdown > 0 -> StatusBar("${countdown}초 후 촬영", null, "취소") { cancelTimer() }
+                countdown > 0 -> StatusBar("${countdown}초 뒤에 찍어요", null, "취소") { cancelTimer() }
                 voiceState != VoiceState.Idle -> VoiceCard(voiceState, null) { voice.cancel() }
                 message != null -> StatusBar(message.text, null, message.label) {
                     notice = null

@@ -175,6 +175,25 @@ def series(name="series"):
         back()
 
 
+def series_back():
+    """자리 바꿔 찍는 가운데 뒤로 가기: 앱은 그대로이고 찍던 것만 그만둬야 한다"""
+    tap("사진 찍기", exact=True, wait=2)
+    if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=8) and reach("자리 바꿔 찍기", wait=3)):
+        shot("series_back_missed")
+        back()
+        return
+    tap("사진 찍기", exact=True, wait=2)
+    until("가운데 3번째", seconds=60)
+    back()
+    shot("series_back")
+    # 저장하는 도중에 누른 뒤로 가기
+    tap("사진 찍기", exact=True, wait=0)
+    back()
+    shot("save_back")
+    until("돌아보기", "사진 보기", seconds=60)
+    shot("save_back_after")
+
+
 def cube():
     """빨강과 파랑을 맞바꾸는 색 표를 가져와 화면 색이 바뀌는지 본다"""
     n = 5
@@ -360,6 +379,7 @@ def main():
         tap("닫기", exact=True)
 
     cube()
+    series_back()
 
     # 용어 모음, 설정
     if tap("용어 모음", wait=3):
@@ -424,6 +444,9 @@ def main():
             shot("vlog_exporting")
             until("영상 보기", "만들지 못했어요", seconds=240)
             shot("vlog_done")
+            if tap("영상 설정", exact=True, wait=3):
+                shot("vlog_done_options")
+                tap("닫기", exact=True, wait=2)
             movie("plain")
         tap("사진으로", wait=5)
         shot("camera_back")

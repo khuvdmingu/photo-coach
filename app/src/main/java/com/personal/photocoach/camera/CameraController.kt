@@ -654,14 +654,16 @@ class CameraController(private val context: Context) {
                     main.post {
                         _busy.value = false
                         if (released) return@post
-                        if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요" else "색을 입히지 못했어요. 원래 사진은 저장했어요")
+                        if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요." else "색을 입히지 못했어요. 원래 사진은 저장했어요.")
                     }
                 }
             }
 
             override fun onError(exception: ImageCaptureException) {
                 if (!processing) _busy.value = false
-                if (!released) onFail("저장하지 못했어요")
+                if (!released) onFail(
+                    if (exception.imageCaptureError == ImageCapture.ERROR_FILE_IO) "저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요." else "저장하지 못했어요",
+                )
             }
         }
 
