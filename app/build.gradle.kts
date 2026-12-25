@@ -20,6 +20,7 @@ android {
         // 기준 기기(S25 Ultra)만 넣어 AI 실행 라이브러리 크기를 줄인다
         ndk { abiFilters += (System.getenv("PC_ABI") ?: "arm64-v8a") }
         versionName = System.getenv("PC_VERSION_NAME") ?: "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // 서명 키는 저장소 밖(work/_keys/photo-coach)에 두고, Actions 에서는 시크릿으로 받는다.
@@ -68,6 +69,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // 시험에서 assets 의 json 을 실제로 읽는다 (안드로이드 스텁은 빈 껍데기). APK 에는 안 들어간다
     testImplementation("org.json:json:20240303")
+    // 가상 폰에서만 도는 시험(색이 화면과 같은가, 2억 화소 사진). screens.yml 이 돌리고 APK 에는 안 들어간다
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     val composeBom = platform("androidx.compose:compose-bom:2025.08.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

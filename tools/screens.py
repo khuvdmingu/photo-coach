@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """가상 폰에서 앱을 눌러 보며 화면을 찍는다. GitHub Actions(screens.yml)에서만 돌린다.
 
-  python3 tools/screens.py app.apk shots
+  python3 tools/screens.py app.apk shots [sturdy]
 
+sturdy 를 붙이면 화면 훑기 대신 막히고 끊기는 때(권한 거절, 다른 앱이 카메라를 가져감, 찍자마자 홈, 저장 공간 없음)만 본다.
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
@@ -213,6 +214,120 @@ def quick_switch():
     tap("사진", exact=True, wait=5)
 
 
+def cut_off(name, *keys):
+    """찍자마자 화면을 떠나도 그 사진이 남아야 한다"""
+    at = find("사진 찍기", exact=True)
+    if not at:
+        log("못 찾음: " + name)
+        return
+    before = photos()
+    adb("shell", "input tap %d %d; " % at + "; ".join("input keyevent " + k for k in keys))
+    time.sleep(14)
+    adb("shell", "input", "keyevent", "WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    launch()
+    log("%s: 늘어난 사진 %d장" % (name, photos() - before))
+    shot(name)
+    until("좋아요", "1분간 숨기기", "카메라를 열지 못했어요", "다시 시도", seconds=30)
+
+
+def camera_uid(state):
+    """카메라 서비스에게 이 앱을 막으라고 한다. 다른 앱에게 카메라를 빼앗긴 것과 같은 길이다"""
+    log("카메라 " + state + ": " + adb("shell", "cmd", "media.camera", *state.split()).strip())
+
+
+def sturdy():
+    """막히고 끊기는 때"""
+    # 권한을 거절했다가 나중에 허용
+    adb("shell", "pm", "revoke", APP, "android.permission.CAMERA")
+    launch()
+    shot("no_permission")
+    if tap("카메라 허용하기", exact=True, wait=3):
+        shot("permission_ask")
+        if tap("Don’t allow", wait=2) or tap("Don't allow", wait=2):
+            shot("permission_denied")
+        adb("shell", "input", "keyevent", "HOME")
+        adb("shell", "pm", "grant", APP, "android.permission.CAMERA")
+        launch()
+        until("좋아요", "1분간 숨기기", seconds=40)
+        shot("permission_later")
+
+    for i in range(3):
+        cut_off("home_%d" % (i + 1), "HOME")
+    cut_off("sleep", "SLEEP")
+    cut_off("call_like_recents", "APP_SWITCH")
+
+    # 다른 앱이 카메라를 가져감
+    camera_uid("set-uid-state " + APP + " idle")
+    log("막힘 안내: " + str(until("다시 시도", seconds=30)))
+    shot("blocked")
+    before = photos()
+    tap("사진 찍기", exact=True, wait=4)
+    shot("blocked_shutter")
+    log("막힌 채 찍음: 늘어난 사진 %d장" % (photos() - before))
+    camera_uid("reset-uid-state " + APP)
+    time.sleep(12)
+    shot("unblocked")
+    if find("다시 시도", exact=True):
+        tap("다시 시도", exact=True, wait=6)
+        shot("unblocked_retry")
+    tap("사진 찍기", exact=True, wait=12)
+    log("풀린 뒤 찍음: 늘어난 사진 %d장" % (photos() - before))
+    shot("unblocked_photo")
+
+    # 글자 크기가 바뀌거나 자판(블루투스 리모컨)이 붙어도 찍던 사진이 남나
+    at = find("사진 찍기", exact=True)
+    before = photos()
+    if at:
+        adb("shell", "input tap %d %d; settings put system font_scale 1.15" % at)
+        time.sleep(12)
+        log("찍자마자 글자 크기: 늘어난 사진 %d장" % (photos() - before))
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(4)
+        shot("font_change")
+
+    # 2초 영상에서 막힘
+    if tap("2초 영상", wait=6):
+        camera_uid("set-uid-state " + APP + " idle")
+        time.sleep(3)
+        tap("2초 찍기", exact=True, wait=2)
+        shot("vlog_blocked")
+        log("영상 막힘 안내: " + str(until("움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
+        shot("vlog_blocked_after")
+        camera_uid("reset-uid-state " + APP)
+        time.sleep(8)
+        tap("2초 찍기", exact=True, wait=1)
+        until("1컷", seconds=40)
+        shot("vlog_unblocked")
+        tap("2초 찍기", exact=True, wait=0)
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(3)
+        launch()
+        shot("vlog_home")
+        tap("사진으로", wait=5)
+
+    # 저장 공간이 거의 없을 때. 색감을 입혀 두 번 저장하는 길로
+    if tap("색감 고르기", wait=4) and tap("안개 낀 산", wait=4):
+        tap("닫기", exact=True, wait=3)
+    free = adb("shell", "df", "-k", "/data").split("\n")
+    left = int(free[1].split()[3]) if len(free) > 1 else 0
+    log("남은 자리 %d MB" % (left // 1024))
+    for keep in (6, 1):
+        adb("shell", "rm", "-f", "/data/local/tmp/fill")
+        size = left - keep * 1024
+        adb("shell", "fallocate", "-l", str(size) + "K", "/data/local/tmp/fill", timeout=120)
+        log("채운 뒤: " + adb("shell", "df", "-k", "/data").split("\n")[1])
+        before = photos()
+        tap("사진 찍기", exact=True, wait=3)
+        until("저장 공간", "저장했어요", "저장하지 못했어요", "찍지 못했어요", seconds=50)
+        shot("full_%dmb" % keep)
+        log("자리 %dMB: 늘어난 사진 %d장" % (keep, photos() - before))
+    adb("shell", "rm", "-f", "/data/local/tmp/fill")
+    time.sleep(3)
+    tap("사진 찍기", exact=True, wait=15)
+    shot("full_after")
+
+
 def cube():
     """빨강과 파랑을 맞바꾸는 색 표를 가져와 화면 색이 바뀌는지 본다"""
     n = 5
@@ -371,6 +486,9 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
+    if "sturdy" in sys.argv[3:]:
+        sturdy()
+        return
     # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")
     result_card()

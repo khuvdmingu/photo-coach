@@ -111,6 +111,7 @@ import com.personal.photocoach.ui.press
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -212,6 +213,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                 when (e) {
                     is VideoRecordEvent.Status -> filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
                     is VideoRecordEvent.Finalize -> {
+                        val gaveUp = recording == null
                         recording = null
                         filled = 0f
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
@@ -219,7 +221,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             fx.good(feedback)
                         } else {
                             part.delete()
-                            message = words[if (e.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "full" else "cut"]
+                            // 놓아준 컷은 까닭을 이미 알렸다
+                            if (!gaveUp) message = words[if (e.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "full" else "cut"]
                         }
                         version++
                     }
@@ -230,6 +233,16 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             part.delete()
             message = words["not_ready"]
         }
+    }
+
+    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 넉넉히 기다렸다가 놓아준다
+    LaunchedEffect(recording) {
+        val r = recording ?: return@LaunchedEffect
+        delay(CLIP_MS + 6000)
+        recording = null
+        filled = 0f
+        r.stop()
+        message = words["stuck"]
     }
 
     var micAsked by remember { mutableStateOf(false) }

@@ -1,5 +1,7 @@
 # 가상 폰에 앱을 깔고 눌러 보며 화면을 찍는다 (tools/screens.py). check/** 브랜치를 푸시할 때만 돈다.
+# 그 전에 기기 시험(app/src/androidTest)을 돌려 화면 색과 저장된 색을 견준다. 결과는 qc/ 에 남는다.
 # 찍은 화면은 같은 브랜치의 shots/ 에 커밋한다. 이 브랜치는 main 에 합치지 않는다.
+# tools/only.txt 에 sturdy 라고 적으면 화면 훑기 대신 막히고 끊기는 때만 본다 (12분쯤).
 # 가상 폰에는 삼성 처리 모드, 기압계, 진짜 렌즈가 없다. 꺼지는지, 겹치는지, 이어지는지만 본다.
 name: Screens
 
@@ -17,7 +19,7 @@ concurrency:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
@@ -34,7 +36,7 @@ jobs:
           PC_ABI: x86_64
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
 
       - name: 가상 폰 준비
         run: |
@@ -54,14 +56,36 @@ jobs:
             echo "hw.keyboard=yes"
           } >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
 
-      - name: 눌러 보며 찍기
+      - name: 가상 폰 켜기
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emu.log" 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
           python3 -m pip install --quiet --break-system-packages pillow || true
           command -v ffmpeg > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
-          python3 tools/screens.py app/build/outputs/apk/debug/app-debug.apk shots
+
+      - name: 기기 시험 (색, 큰 사진)
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p qc
+          python3 -c "
+          from PIL import Image
+          g = Image.linear_gradient('L')
+          Image.merge('RGB', (g, g.rotate(90), g.rotate(180))).resize((16320, 12240)).save('/tmp/big.jpg', quality=85)"
+          adb push /tmp/big.jpg /data/local/tmp/big.jpg
+          adb shell chmod 644 /data/local/tmp/big.jpg
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 1200 adb shell am instrument -w com.personal.photocoach.test/androidx.test.runner.AndroidJUnitRunner > qc/result.txt 2>&1 || true
+          adb pull /sdcard/Android/data/com.personal.photocoach/files/qc/. qc/ || true
+          tail -60 qc/result.txt
+          adb shell rm -f /data/local/tmp/big.jpg
+          adb shell pm clear com.personal.photocoach
+
+      - name: 눌러 보며 찍기
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 tools/screens.py app/build/outputs/apk/debug/app-debug.apk shots $(cat tools/only.txt 2>/dev/null)
 
       - name: 화면을 브랜치에 남기기
         if: always()
@@ -71,6 +95,8 @@ jobs:
           tail -40 "$RUNNER_TEMP/emu.log" > shots/emulator.txt || true
           git config user.name "screens"
           git config user.email "screens@users.noreply.github.com"
-          git add -f shots
+          mkdir -p qc
+          touch qc/.keep
+          git add -f shots qc
           git commit -m "화면 ${{ github.run_number }}" || exit 0
           git push

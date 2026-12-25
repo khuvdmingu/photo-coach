@@ -289,6 +289,7 @@ fun CameraScreen(
     val focus by controller.focus.collectAsState()
     val pro by controller.pro.collectAsState()
     val bound by controller.bound.collectAsState()
+    val trouble by controller.trouble.collectAsState()
     val busy by controller.busy.collectAsState()
     var notice by remember { mutableStateOf<Notice?>(null) }
     fun notifyUser(text: String) { notice = Notice(text) }
@@ -462,7 +463,7 @@ fun CameraScreen(
         controller.setTargetRotation(r)
     }
 
-    val good = pick.warning == null && hasStats && bound.ready
+    val good = pick.warning == null && hasStats && bound.ready && trouble == null
     // '맞춤' 진동은 고쳐 볼 것이 있다가 사라질 때만 (카메라를 열자마자 울리지 않게)
     var goodArmed by remember { mutableStateOf(false) }
     LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
@@ -947,6 +948,7 @@ fun CameraScreen(
                 bound.failed -> StatusBar("카메라를 열지 못했어요", null, "다시 시도") {
                     previewView?.let { controller.bind(owner, it, cfg) }
                 }
+                trouble != null -> StatusBar(trouble?.text.orEmpty(), null, "다시 시도") { controller.retry() }
                 busy -> StatusBar("사진을 저장하고 있어요", null)
                 countdown > 0 -> StatusBar("${countdown}초 뒤에 찍어요", null, "취소") { cancelTimer() }
                 voiceState != VoiceState.Idle -> VoiceCard(voiceState, null) { voice.cancel() }
