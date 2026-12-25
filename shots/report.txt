@@ -37,6 +37,7 @@ Success
 찍음: ev_framed_middle
 누름: 설정
 못 찾음: 필름 카메라
+못 찾음: 필름 카메라
 누름: 필름 카메라
 누름: 화면 단계
 누름: 밝기
@@ -50,18 +51,22 @@ Success
 못 찾음: 열린 화면
 누름: 열린 화면
 == 프로 값 되돌리기 ==
-누름: 사진 찍기
 누름: 화면 단계
 누름: 프로
-막대: ISO 0.30
-보임: 정한 ISO = ISO 자동
+누름: 색온도 
+누름: 그늘
+보임: 정한 색온도 = 색온도 그늘
 찍음: pro_before
 누름: 색감 고르기
 누름: 추천
 누름: 이 사진처럼 찍기
 누름: Photo taken
-못 찾음: 느낌 맞추기
-못 찾음: 사진
+찍음: pro_recipe
+누름: 느낌 맞추기
+찍음: pro_followed
+누름: 되돌리기
+보임: 되돌린 색온도 = 색온도 그늘
+찍음: pro_restored
 누름: 화면 단계
 누름: 화면 단계
 == 색온도 느낌 ==
@@ -80,7 +85,17 @@ Success
 누름: 닫기
 보임: 지금 색을 바꿔 두었어요 = 색감 고르기. 지금 색을 바꿔 두었어요
 찍음: warm_only_camera
-못 찾음: 2초 영상
+누름: 2초 영상
+찍음: warm_vlog
+누름: 2초 찍기
+누름: 영상 설정
+보임: 입히기 = 입히기
+찍음: warm_vlog_options
+누름: 닫기
+누름: 잇기
+찍음: warm_vlog_done
+영상: stream|codec_name=amr_nb|codec_type=audio|duration=1.900000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=1.844322|
+누름: 사진으로
 누름: 색감 고르기
 막대: 색온도 느낌 0.50
 보임: 막대를 가운데에 놓은 뒤 = 색온도 느낌 그대로
@@ -110,8 +125,8 @@ Success
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-25 13:18:31.761  4784  4881 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-25 13:25:05.716   557  1067 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-25 13:25:15.121  6639  6669 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-25 13:27:38.798   557  1067 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-25 13:27:48.033  7215  7249 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 13:33:52.076  3137  3788 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 13:44:01.264   564  1743 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-25 13:44:15.316  6483  6536 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 13:49:09.405   564  1742 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-25 13:49:20.664  7506  7542 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
