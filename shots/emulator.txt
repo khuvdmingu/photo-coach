@@ -1,0 +1,40 @@
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3245/jwks/52c5f826-3565-40ad-85c5-47b7914c5e5d/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/3245/jwks/52c5f826-3565-40ad-85c5-47b7914c5e5d for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_3245.ini
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Setting display: 0 configuration to: 1440x3120, dpi: 560x560 
+INFO         | setDisplayActiveConfig: id:0, 1440x3120
+WARNING      | getEnvironmentConfig: No environment config is provided
+INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
+INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
+INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 26080 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | Initialized camera with name: environment
+INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
+INFO         | createView
+INFO         | removeView: view=0x55b9e4486420
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55b9ea6c09a0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55b9ce442840
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55b9ce442840
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55b9dbd14bb0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55b9e2515760
+INFO         | Initialized camera with name: environment
+INFO         | createView
