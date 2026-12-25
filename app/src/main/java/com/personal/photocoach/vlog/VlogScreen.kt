@@ -88,9 +88,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.personal.photocoach.camera.CLOSED_MS
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
@@ -122,6 +125,9 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 private const val CLIP_MS = 2000L
+
+/** 처음 찍을 때는 준비가 길어질 수 있어 넉넉히 둔다 */
+private const val STALL_MS = 8000L
 
 /** 남은 자리가 이보다 적으면 영상을 못 만든 까닭을 저장 공간으로 본다 */
 private const val LOW_SPACE = 500L * 1024 * 1024
@@ -163,26 +169,35 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     var exporting by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableIntStateOf(0) }
 
-    val camera = remember {
+    // 다시 켤 때는 통째로 새로 만든다. 막혔던 것을 다시 묶으면 화면은 나와도 녹화에는 그림이 들어오지 않는다
+    var round by remember { mutableIntStateOf(0) }
+    val camera = remember(round) {
         LifecycleCameraController(context).apply {
             setEnabledUseCases(ViewController.VIDEO_CAPTURE)
             // 미리보기도 영상과 같은 16:9 로 받아야 보이는 만큼 찍힌다
             previewResolutionSelector = ResolutionSelector.Builder()
                 .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build()
-            videoCaptureQualitySelector = qualityOf(sharpAtFirst)
+            videoCaptureQualitySelector = qualityOf(sharp)
         }
     }
     var zoom by remember { mutableFloatStateOf(1f) }
     var zooms by remember { mutableStateOf(1f..1f) }
     // 카메라를 못 쓰는 까닭과, 지금 열려 있는지 (아직 모르면 null)
+    // 카메라가 아무 말 없이 닫힌 채로 있을 때도 있다. 그때도 까닭을 알리고 다시 켤 수 있게 한다
     var trouble by remember { mutableStateOf<Trouble?>(null) }
     var live by remember { mutableStateOf<Boolean?>(null) }
-    DisposableEffect(owner) {
+    DisposableEffect(Unit) { onDispose { fx.release() } }
+    DisposableEffect(owner, camera) {
+        val zoomBefore = zoom
         var states: LiveData<CameraState>? = null
         val state = Observer<CameraState> { s ->
             live = s.type == CameraState.Type.OPEN
             val error = s.error
-            if (error != null) Trouble.of(error.code)?.let { trouble = it } else if (live == true) trouble = null
+            if (error != null) Trouble.of(error.code)?.let { trouble = it }
+            else if (live == true) {
+                trouble = null
+                if (message == words["not_ready"]) message = null
+            }
         }
         val watch = Observer<androidx.camera.core.ZoomState?> { z ->
             if (z != null) {
@@ -202,21 +217,27 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         }
         camera.zoomState.observe(owner, watch)
         camera.bindToLifecycle(owner)
+        if (zoomBefore != 1f) camera.setZoomRatio(zoomBefore)
         onDispose {
             recording?.stop()
             camera.zoomState.removeObserver(watch)
             states?.removeObserver(state)
             camera.unbind()
-            fx.release()
+        }
+    }
+
+    LaunchedEffect(live, trouble) {
+        if (live != false || trouble != null) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(CLOSED_MS)
+            trouble = Trouble.BROKEN
         }
     }
 
     fun retry() {
         trouble = null
-        runCatching {
-            camera.unbind()
-            camera.bindToLifecycle(owner)
-        }
+        live = null
+        round++
     }
 
     fun start() {
@@ -239,18 +260,22 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         if (day != today) title = ""
         day = today
         filled = 0f
+        var mine: Recording? = null
         try {
-            recording = camera.startRecording(
+            mine = camera.startRecording(
                 FileOutputOptions.Builder(part).setDurationLimitMillis(CLIP_MS).build(),
                 if (mic) AudioConfig.create(true) else AudioConfig.AUDIO_DISABLED,
                 context.mainExecutor,
             ) { e ->
                 when (e) {
-                    is VideoRecordEvent.Status -> filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
+                    is VideoRecordEvent.Status -> if (recording === mine) filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
                     is VideoRecordEvent.Finalize -> {
-                        val gaveUp = recording == null
-                        recording = null
-                        filled = 0f
+                        // 놓아준 컷이 늦게 끝나면서 그사이 새로 찍기 시작한 컷을 건드리지 않게
+                        val gaveUp = recording !== mine
+                        if (!gaveUp) {
+                            recording = null
+                            filled = 0f
+                        }
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
                             fx.good(feedback)
@@ -264,17 +289,22 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                     else -> Unit
                 }
             }
+            recording = mine
         } catch (_: RuntimeException) {
             part.delete()
             message = words["not_ready"]
         }
     }
 
-    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 넉넉히 기다렸다가 놓아준다
+    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 한참 동안 조금도 차지 않으면 놓아준다
     LaunchedEffect(recording, trouble) {
         val r = recording ?: return@LaunchedEffect
         val known = trouble != null
-        if (!known) delay(CLIP_MS + 6000)
+        var seen = -1f
+        while (!known && filled > seen) {
+            seen = filled
+            delay(STALL_MS)
+        }
         recording = null
         filled = 0f
         r.stop()
@@ -359,6 +389,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             controller = camera
                         }
                     },
+                    update = { if (it.controller !== camera) it.controller = camera },
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         renderEffect = if (!tinted || color.isIdentity || size.width < 1f) null
                         else LookShader.previewEffect(color, size.width, size.height, 0f).asComposeRenderEffect()

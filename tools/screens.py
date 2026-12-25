@@ -231,6 +231,21 @@ def cut_off(name, *keys):
     until("좋아요", "1분간 숨기기", "카메라를 열지 못했어요", "다시 시도", seconds=30)
 
 
+def clip(name, n):
+    """2초 찍고 몇 초 만에 컷이 되는지 잰다. 안 되면 녹화 쪽 기록을 남긴다"""
+    for tag in ("Recorder", "VideoCapture", "VideoEncoder", "AudioEncoder", "AudioSource", "CameraStateMachine"):
+        adb("shell", "setprop", "log.tag." + tag, "VERBOSE")
+    adb("logcat", "-c")
+    t = time.time()
+    tap("2초 찍기", exact=True, wait=0)
+    got = until("%d컷" % n, "움직이지 않아요", "끊겨서", "준비하고", "카메라가 멈췄어요", seconds=40)
+    log("%s: %s, %.0f초" % (name, got, time.time() - t))
+    if got != "%d컷" % n:
+        rows = adb("logcat", "-d", "-v", "time").splitlines()
+        keep = [r for r in rows if any(k in r for k in ("New public camera state", "Recorder internal state", "W/Recorder", "E/Recorder", "Finalize", "E/VideoEncoder"))]
+        log("\n".join("    " + r[:220] for r in keep[:60]))
+
+
 def camera_uid(state):
     """카메라 서비스에게 이 앱을 막으라고 한다. 다른 앱에게 카메라를 빼앗긴 것과 같은 길이다"""
     log("카메라 " + state + ": " + adb("shell", "cmd", "media.camera", *state.split()).strip())
@@ -286,22 +301,31 @@ def sturdy():
         time.sleep(4)
         shot("font_change")
 
-    # 2초 영상에서 막힘
+    # 한참 나갔다 돌아왔을 때 멀쩡한 카메라를 멈췄다고 하지 않는지
+    for away in (5, 14):
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(away)
+        adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
+        log("%d초 나갔다 옴, 헛알림: %s" % (away, until("카메라가 멈췄어요", "다시 시도", seconds=9)))
+
+    # 2초 영상에서 막힘. 먼저 막히지 않은 채로 한 컷을 찍어 견준다
     if tap("2초 영상", wait=6):
+        clip("영상 막히기 전", 1)
         camera_uid("set-uid-state " + APP + " idle")
         time.sleep(3)
         tap("2초 찍기", exact=True, wait=2)
         shot("vlog_blocked")
-        log("영상 막힘 안내: " + str(until("막고 있어요", "움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
+        log("영상 막힘 안내: " + str(until("막고 있어요", "카메라가 멈췄어요", "움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
         shot("vlog_blocked_after")
         camera_uid("reset-uid-state " + APP)
-        time.sleep(8)
+        until("다시 시도", seconds=12)
         if find("다시 시도", exact=True):
             tap("다시 시도", exact=True, wait=8)
         shot("vlog_retry")
-        tap("2초 찍기", exact=True, wait=1)
-        log("영상 풀린 뒤: " + str(until("1컷", seconds=40)))
+        clip("영상 풀린 뒤", 2)
         shot("vlog_unblocked")
+        clip("영상 한 번 더", 3)
+        shot("vlog_third")
         tap("2초 찍기", exact=True, wait=0)
         adb("shell", "input", "keyevent", "HOME")
         time.sleep(3)
