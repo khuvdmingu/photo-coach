@@ -292,12 +292,15 @@ def sturdy():
         time.sleep(3)
         tap("2초 찍기", exact=True, wait=2)
         shot("vlog_blocked")
-        log("영상 막힘 안내: " + str(until("움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
+        log("영상 막힘 안내: " + str(until("막고 있어요", "움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
         shot("vlog_blocked_after")
         camera_uid("reset-uid-state " + APP)
         time.sleep(8)
+        if find("다시 시도", exact=True):
+            tap("다시 시도", exact=True, wait=8)
+        shot("vlog_retry")
         tap("2초 찍기", exact=True, wait=1)
-        until("1컷", seconds=40)
+        log("영상 풀린 뒤: " + str(until("1컷", seconds=40)))
         shot("vlog_unblocked")
         tap("2초 찍기", exact=True, wait=0)
         adb("shell", "input", "keyevent", "HOME")
@@ -309,11 +312,12 @@ def sturdy():
     # 저장 공간이 거의 없을 때. 색감을 입혀 두 번 저장하는 길로
     if tap("색감 고르기", wait=4) and tap("안개 낀 산", wait=4):
         tap("닫기", exact=True, wait=3)
-    free = adb("shell", "df", "-k", "/data").split("\n")
-    left = int(free[1].split()[3]) if len(free) > 1 else 0
-    log("남은 자리 %d MB" % (left // 1024))
     for keep in (6, 1):
         adb("shell", "rm", "-f", "/data/local/tmp/fill")
+        time.sleep(3)
+        free = adb("shell", "df", "-k", "/data").split("\n")
+        left = int(free[1].split()[3]) if len(free) > 1 else 0
+        log("남은 자리 %d MB" % (left // 1024))
         size = left - keep * 1024
         adb("shell", "fallocate", "-l", str(size) + "K", "/data/local/tmp/fill", timeout=120)
         log("채운 뒤: " + adb("shell", "df", "-k", "/data").split("\n")[1])

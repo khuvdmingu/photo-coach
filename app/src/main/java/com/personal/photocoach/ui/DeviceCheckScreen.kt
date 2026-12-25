@@ -97,7 +97,7 @@ fun DeviceCheckScreen(onBack: () -> Unit) {
                             Line(true, "셔터 " + shutterLabel(mr.exposureNs.lower) + " ~ " + shutterLabel(mr.exposureNs.upper))
                         }
                         val k = r.kelvin
-                        Line(k != null, if (k != null) "켈빈 " + k.first + "K ~ " + k.last + "K" else "켈빈 숫자로 정하기 (프리셋으로 대신)")
+                        Line(k != null, if (k != null) "켈빈 " + k.first + "K ~ " + k.last + "K" else "켈빈 숫자로 정하기 (전구, 그늘 같은 이름으로 대신)")
                         val f = r.minFocusCm
                         Line(
                             f != null,

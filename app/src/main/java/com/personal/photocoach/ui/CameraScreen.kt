@@ -653,6 +653,8 @@ fun CameraScreen(
             notifyUser("카메라를 준비하고 있어요")
             return
         }
+        // 막힌 까닭은 이미 화면에 떠 있다. 알림으로 또 남기면 풀린 뒤에도 막혔다고 나온다
+        if (controller.trouble.value != null) return controller.retry()
         notice = null
         shutterFx.shot(feedback, soundLevel)
         val l = look
