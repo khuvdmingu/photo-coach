@@ -123,6 +123,9 @@ import java.time.LocalTime
 
 private const val CLIP_MS = 2000L
 
+/** 처음 찍을 때는 준비가 길어질 수 있어 넉넉히 둔다 */
+private const val STALL_MS = 8000L
+
 /** 남은 자리가 이보다 적으면 영상을 못 만든 까닭을 저장 공간으로 본다 */
 private const val LOW_SPACE = 500L * 1024 * 1024
 
@@ -270,11 +273,15 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         }
     }
 
-    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 넉넉히 기다렸다가 놓아준다
+    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 한참 동안 조금도 차지 않으면 놓아준다
     LaunchedEffect(recording, trouble) {
         val r = recording ?: return@LaunchedEffect
         val known = trouble != null
-        if (!known) delay(CLIP_MS + 6000)
+        var seen = -1f
+        while (!known && filled > seen) {
+            seen = filled
+            delay(STALL_MS)
+        }
         recording = null
         filled = 0f
         r.stop()
