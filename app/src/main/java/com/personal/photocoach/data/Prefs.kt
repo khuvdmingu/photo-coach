@@ -164,4 +164,9 @@ class Prefs(context: Context) {
     var lookAmount: Float
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()
+
+    /** 색온도 느낌 -1(차갑게)..1(따뜻하게) */
+    var lookWarmth: Float
+        get() = sp.getFloat("look_warmth", 0f)
+        set(v) = sp.edit().putFloat("look_warmth", v).apply()
 }

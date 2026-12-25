@@ -72,12 +72,18 @@ fun ColorLabPanel(
     var tab by remember { mutableStateOf(if (mine.isNotEmpty() && grade.isIdentity) Tab.MINE else Tab.LIGHT) }
     var band by remember { mutableStateOf(Band.ORANGE) }
     var message by remember { mutableStateOf<String?>(null) }
+    /** 방금 지운 필터와 있던 자리. 다른 알림이 뜨거나 칸을 옮기면 비운다 */
+    var removed by remember { mutableStateOf<Pair<Int, Grade>?>(null) }
+    fun say(text: String?) {
+        message = text
+        removed = null
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            message = "파일을 읽고 있어요"
+            say("파일을 읽고 있어요")
             val got = withContext(Dispatchers.IO) {
                 runCatching {
                     val cr = context.contentResolver
@@ -87,13 +93,13 @@ fun ColorLabPanel(
                 }.getOrNull()
             }
             if (got == null) {
-                message = "이 파일에서 색 값을 찾지 못했어요. 라이트룸 프리셋(DNG, XMP)이나 색 표(CUBE)인지 확인해 주세요."
+                say("이 파일에서 색 값을 찾지 못했어요. 라이트룸 프리셋(DNG, XMP)이나 색 표(CUBE)인지 확인해 주세요.")
             } else {
                 val named = got.named(freeName(got.name, mine))
                 onMine(mine + named)
                 onGrade(named)
-                message = named.name + (if (named.cube != null) " 색 표를 가져왔어요. 로그 영상용 색 표는 사진에서 너무 진하게 보일 수 있어요."
-                    else " 필터를 가져왔어요. 라이트룸과 조금 다르게 보일 수 있어요.")
+                say(named.name + (if (named.cube != null) " 색 표를 가져왔어요. 로그 영상용 색 표는 사진에서 너무 진하게 보일 수 있어요."
+                    else " 필터를 가져왔어요. 라이트룸과 조금 다르게 보일 수 있어요."))
             }
         }
     }
@@ -110,16 +116,26 @@ fun ColorLabPanel(
                     val named = grade.named(freeName("내 필터", mine))
                     onMine(mine + named)
                     onGrade(named)
-                    message = "\"" + named.name + "\" 필터로 저장했어요"
+                    say("\"" + named.name + "\" 필터로 저장했어요")
                     tab = Tab.MINE
                 }
             }
             LinkButton("완료", onClick = onClose)
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (t in Tab.entries) Chip(t.label, t == tab) { tab = t; message = null }
+            for (t in Tab.entries) Chip(t.label, t == tab) { tab = t; say(null) }
         }
-        message?.let { Txt(it, Type.Meta, Modifier.padding(top = 8.dp)) }
+        message?.let { text ->
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt(text, Type.Meta, Modifier.weight(1f))
+                removed?.let { (at, g) ->
+                    LinkButton("되돌리기") {
+                        onMine(mine.putBack(at, g))
+                        say("\"" + g.name + "\" 필터를 되돌렸어요")
+                    }
+                }
+            }
+        }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
             when (tab) {
                 Tab.LIGHT -> for (k in LightKnobs) KnobRow(k.label, k.low, k.high, grade[k]) { onGrade(grade.with(k, it)) }
@@ -139,8 +155,10 @@ fun ColorLabPanel(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { Chip(g.name, g == grade) { onGrade(if (g == grade) Grade.NONE else g) } }
                             LinkButton("지우기", color = Ink.TextSoft) {
+                                val at = mine.indexOf(g)
                                 onMine(mine - g)
-                                message = "\"" + g.name + "\" 필터를 지웠어요"
+                                say("\"" + g.name + "\" 필터를 지웠어요")
+                                removed = at to g
                             }
                         }
                     }

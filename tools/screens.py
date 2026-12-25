@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """가상 폰에서 앱을 눌러 보며 화면을 찍는다. GitHub Actions(screens.yml)에서만 돌린다.
 
-  python3 tools/screens.py app.apk shots [sturdy]
+  python3 tools/screens.py app.apk shots [sturdy | polish]
 
 sturdy 를 붙이면 화면 훑기 대신 막히고 끊기는 때(권한 거절, 다른 앱이 카메라를 가져감, 찍자마자 홈, 저장 공간 없음)만 본다.
+polish 를 붙이면 바뀐 밝기 표시, 남는 색온도 느낌, 내 필터 되돌리기만 본다.
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
@@ -356,6 +357,145 @@ def sturdy():
     shot("full_after")
 
 
+def seen(label, name=None):
+    """화면에 그 글자가 있는지 적는다. 있으면 그 글을 돌려준다"""
+    got = next((s for t, d, _, _ in nodes() for s in (t, d) if label in s), None)
+    log(("보임: " if got else "안 보임: ") + (name or label) + (" = " + got if got else ""))
+    return got
+
+
+def slide(label, part):
+    """설명이 label 인 막대를 왼쪽 끝 0, 오른쪽 끝 1 로 보고 part 자리를 누른다 (막대는 화면 가운데에 있다)"""
+    at = find(label, exact=True, last=True)
+    if not at:
+        log("못 찾음: 막대 " + label)
+        return False
+    adb("shell", "input", "tap", str(int(at[0] + (part - 0.5) * 520)), str(at[1]))
+    log("막대: %s %.2f" % (label, part))
+    time.sleep(2)
+    return True
+
+
+def brighten():
+    """심화 화면의 용어 카드에서 밝기를 올리고 간단 화면으로 간다 (중간에서 시작해 간단에서 끝난다)"""
+    tap("화면 단계", wait=3)
+    if tap("밝기", exact=True, wait=3):
+        at = find("밝게", exact=True, last=True)
+        if at:
+            adb("shell", "input", "tap", str(at[0] - 90), str(at[1] - 55))
+            time.sleep(2)
+        seen("밝기 +", "카드의 밝기")
+        back()
+    tap("화면 단계", wait=3)
+
+
+def style(name):
+    if tap("설정", exact=True, wait=3):
+        for _ in range(6):
+            if tap(name, exact=True, wait=1, tries=1):
+                break
+            swipe_up()
+        back()
+        time.sleep(4)
+
+
+def polish():
+    """12-25 더한 것: 바뀐 밝기 표시, 껐다 켜도 남고 영상에도 입히는 색온도 느낌, 내 필터 되돌리기"""
+    chip = "누르면 0으로 돌아가요"
+    log("== 바뀐 밝기 표시 ==")
+    seen(chip, "처음 (없어야 함)")
+    brighten()
+    seen(chip, "간단 화면")
+    shot("ev_simple")
+    time.sleep(6)
+    shot("ev_simple_later")
+    hold("left")
+    shot("ev_simple_land")
+    hold("up")
+    tap("화면 단계", wait=3)
+    seen(chip, "중간 화면")
+    shot("ev_middle")
+    if tap(chip, wait=1):
+        shot("ev_reset")
+        seen(chip, "누른 뒤 (없어야 함)")
+        if tap("되돌리기", exact=True, wait=2):
+            seen(chip, "되돌린 뒤")
+    for name, file in (("틀 있는 화면", "ev_framed"), ("필름 카메라", "ev_film")):
+        style(name)
+        brighten()
+        seen(chip, name)
+        time.sleep(5)
+        shot(file)
+        tap("화면 단계", wait=3)
+        shot(file + "_middle")
+    style("열린 화면")
+
+    log("== 색온도 느낌 ==")
+    warm = "색온도 느낌 따뜻하게"
+    tap("색감 고르기", wait=4)
+    until("시대", seconds=20)
+    time.sleep(5)
+    if tap("안개 낀 산", wait=4):
+        slide("색온도 느낌", 0.9)
+        seen(warm, "고른 뒤")
+        shot("warm_look")
+    adb("shell", "am", "force-stop", APP)
+    launch()
+    shot("warm_again")
+    tap("색감 고르기", wait=5)
+    seen(warm, "껐다 켠 뒤")
+    shot("warm_again_sheet")
+    # 색감을 다시 누르면 색감만 빠지고 색온도는 남는다. 그때도 막대가 보여야 한다
+    tap("안개 낀 산", wait=4)
+    seen(warm, "색감을 뺀 뒤")
+    shot("warm_only")
+    tap("닫기", exact=True, wait=3)
+    seen("지금 색을 바꿔 두었어요")
+    shot("warm_only_camera")
+    if tap("2초 영상", wait=6):
+        shot("warm_vlog")
+        tap("2초 찍기", wait=1)
+        until("1컷", seconds=40)
+        if tap("영상 설정", exact=True, wait=3):
+            seen("입히기")
+            shot("warm_vlog_options")
+            tap("닫기", exact=True, wait=2)
+        if tap("잇기", exact=True, wait=3):
+            until("영상 보기", "만들지 못했어요", seconds=240)
+            shot("warm_vlog_done")
+            movie("warm")
+        tap("사진으로", wait=5)
+    tap("색감 고르기", wait=4)
+    slide("색온도 느낌", 0.5)
+    seen("색온도 느낌 그대로", "막대를 가운데에 놓은 뒤")
+    shot("warm_zero")
+    tap("닫기", exact=True, wait=3)
+    seen("지금 색을 바꿔 두었어요", "가운데로 돌린 뒤 (없어야 함)")
+
+    log("== 내 필터 되돌리기 ==")
+    tap("색감 고르기", wait=4)
+    if tap("색 만들기", exact=True, wait=3):
+        slide("밝기", 0.8)
+        tap("저장", exact=True, wait=2)
+        saved = seen("내 필터 1")
+        shot("filter_saved")
+        if saved and tap("지우기", exact=True, wait=2):
+            shot("filter_deleted")
+            if tap("되돌리기", exact=True, wait=2, last=True):
+                shot("filter_back")
+                seen("지우기", "되돌린 필터")
+        tap("완료", exact=True, wait=3)
+    adb("shell", "am", "force-stop", APP)
+    launch()
+    tap("색감 고르기", wait=4)
+    if tap("만든 색 고치기", exact=True, wait=3):
+        tap("내 필터", exact=True, wait=2)
+        seen("내 필터 1", "껐다 켠 뒤")
+        shot("filter_after_restart")
+        tap("원래대로", exact=True, wait=2)
+        tap("완료", exact=True, wait=2)
+
+
 def cube():
     """빨강과 파랑을 맞바꾸는 색 표를 가져와 화면 색이 바뀌는지 본다"""
     n = 5
@@ -516,6 +656,9 @@ def main():
     shot("camera_ready")
     if "sturdy" in sys.argv[3:]:
         sturdy()
+        return
+    if "polish" in sys.argv[3:]:
+        polish()
         return
     # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")
