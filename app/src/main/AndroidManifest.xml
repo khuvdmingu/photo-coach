@@ -39,13 +39,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PhotoCoach">
 
-        <!-- 화면은 세로로 고정한다. 폰을 가로로 들면 찍힌 사진만 가로로 저장된다 (CameraScreen 의 방향 감지) -->
+        <!--
+          화면은 세로로 고정한다. 폰을 가로로 들면 찍힌 사진만 가로로 저장된다 (CameraScreen 의 방향 감지).
+          configChanges: 블루투스 리모컨(자판으로 잡힌다)을 잇거나 글자 크기를 바꿔도 화면을 새로 만들지 않는다. 새로 만들면 찍던 사진을 잃는다.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|touchscreen|density|fontScale|fontWeightAdjustment|locale|layoutDirection|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

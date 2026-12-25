@@ -60,23 +60,28 @@ object Signals {
         // 셔터가 느린데 손이 흔들림
         if (expNs != null && expNs >= 33_000_000L && m.shake > 0.15f) out += "slow_shaky"
 
+        // 어두운 주인공을 살리려고 밝기를 올려 둔 상태. 그때 창밖이나 전등이 하얀 것은 고른 결과다
+        val liftedDark = s != null && i.ev >= 0.45f && (s.edgeMean - s.centerMean > 0.15f || s.mean < 0.4f)
         if (s != null) {
+            // 밝은 곳과 어두운 곳이 같이 있으면 하나를 살릴 때 하나를 잃는다. 이미 한쪽을 골랐으면 반대로 가라고 하지 않는다.
+            // (역광이라 밝기를 올렸더니 창밖이 하얗다고 낮추라 하고, 낮추면 다시 올리라 하던 것)
+            val savedBright = i.ev <= -0.45f
             // 하늘이 하얗게 날아감 (위 1/3)
-            if (s.topClip > 0.06f && s.topMean > 0.8f && i.ev > -0.5f) out += "sky_clipped"
+            if (s.topClip > 0.06f && s.topMean > 0.8f && i.ev > -0.5f && !liftedDark) out += "sky_clipped"
             // 전체에서 날아간 곳이 많음
-            if (s.clipHigh > 0.08f && i.ev > -0.5f) out += "highlights_clipped"
+            if (s.clipHigh > 0.08f && i.ev > -0.5f && !liftedDark) out += "highlights_clipped"
             // 역광: 가장자리는 밝고 가운데는 어두움
-            if (s.edgeMean - s.centerMean > 0.28f && s.centerMean < 0.38f && i.ev < (if (i.scene == Scene.PEOPLE || i.scene == Scene.TRAVEL || i.scene == Scene.FULLBODY) 0.85f else 0.5f)) out += "backlit"
+            if (!savedBright && s.edgeMean - s.centerMean > 0.28f && s.centerMean < 0.38f && i.ev < (if (i.scene == Scene.PEOPLE || i.scene == Scene.TRAVEL || i.scene == Scene.FULLBODY) 0.85f else 0.5f)) out += "backlit"
             // 전체가 너무 어두운데 ISO 는 아직 낮음 (밝기만 올리면 되는 경우)
-            if (s.mean < 0.2f && (iso == null || iso < 800) && i.ev < 0.5f) out += "too_dark"
+            if (s.mean < 0.2f && (iso == null || iso < 800) && i.ev < 0.5f && !(savedBright && s.clipHigh > 0.02f)) out += "too_dark"
         }
 
         // 어두움: 야간 모드가 아니면 야간 모드를 권한다
         val veryDark = (iso != null && iso >= 3200) || (s != null && s.mean < 0.12f)
         if (i.mode != "night" && veryDark) out += "very_dark"
         if (i.mode != "night" && s != null && s.mean < 0.25f) out += "dark_hint"
-        // 밝고 어두운 차이가 큼: HDR 권하기 (이미 HDR 이면 안 함)
-        if (i.mode != "hdr" && s != null && s.clipHigh > 0.04f && s.clipLow > 0.08f) out += "high_contrast"
+        // 밝고 어두운 차이가 큼: HDR 권하기. 다른 모드를 골라 쓰고 있으면 바꾸라고 하지 않는다 (야간과 HDR 을 번갈아 권하던 것)
+        if (i.mode == "photo" && s != null && s.clipHigh > 0.04f && s.clipLow > 0.08f) out += "high_contrast"
 
         val e = m.elevDeg
         val upright = !flatShot && e > -60f
@@ -106,7 +111,7 @@ object Signals {
         // 사람을 초광각으로 가까이
         if (i.scene == Scene.PEOPLE && i.zoom < 0.95f) out += "people_ultrawide"
         // 사람인데 1배: 배경 흐림 팁
-        if (i.scene == Scene.PEOPLE && i.mode != "portrait" && i.zoom in 0.95f..1.5f) out += "people_bokeh"
+        if (i.scene == Scene.PEOPLE && i.mode == "photo" && i.zoom in 0.95f..1.5f) out += "people_bokeh"
 
         if (i.crowd) out += "crowd"
 
@@ -123,7 +128,7 @@ object Signals {
             if (i.zoom in 0.95f..1.5f && upright) out += "obj_one_x"
             if (m.fromFlatDeg in 6f..25f) out += "obj_almost_top"
             if (m.fromFlatDeg < 6f) out += "obj_top_ok"
-            if (s != null && s.clipHigh in 0.015f..0.08f && i.ev > -0.15f) out += "obj_glare"
+            if (s != null && s.clipHigh in 0.015f..0.08f && i.ev > -0.15f && !liftedDark) out += "obj_glare"
         }
 
         // 장면별 '알아 두면 좋은 것' (늘 켜져 있고 우선순위가 낮다)

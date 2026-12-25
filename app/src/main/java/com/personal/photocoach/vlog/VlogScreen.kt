@@ -10,6 +10,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraState
 import androidx.camera.core.DynamicRange
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -87,11 +88,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
@@ -111,6 +114,7 @@ import com.personal.photocoach.ui.press
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -170,11 +174,28 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     }
     var zoom by remember { mutableFloatStateOf(1f) }
     var zooms by remember { mutableStateOf(1f..1f) }
+    // 카메라를 못 쓰는 까닭과, 지금 열려 있는지 (아직 모르면 null)
+    var trouble by remember { mutableStateOf<Trouble?>(null) }
+    var live by remember { mutableStateOf<Boolean?>(null) }
     DisposableEffect(owner) {
+        var states: LiveData<CameraState>? = null
+        val state = Observer<CameraState> { s ->
+            live = s.type == CameraState.Type.OPEN
+            val error = s.error
+            if (error != null) Trouble.of(error.code)?.let { trouble = it } else if (live == true) trouble = null
+        }
         val watch = Observer<androidx.camera.core.ZoomState?> { z ->
             if (z != null) {
                 zoom = z.zoomRatio
                 zooms = z.minZoomRatio..z.maxZoomRatio
+                // 배율을 알려 줄 때면 카메라가 묶인 뒤라 상태도 볼 수 있다
+                camera.cameraInfo?.cameraState?.let {
+                    if (it !== states) {
+                        states?.removeObserver(state)
+                        states = it
+                        it.observe(owner, state)
+                    }
+                }
                 // 배율을 바꿀 때마다 불리므로 한 번 알아냈으면 다시 묻지 않는다
                 if (!canSharp) canSharp = camera.cameraInfo?.let { Recorder.getVideoCapabilities(it).isQualitySupported(Quality.UHD, DynamicRange.SDR) } == true
             }
@@ -184,13 +205,28 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         onDispose {
             recording?.stop()
             camera.zoomState.removeObserver(watch)
+            states?.removeObserver(state)
             camera.unbind()
             fx.release()
         }
     }
 
+    fun retry() {
+        trouble = null
+        runCatching {
+            camera.unbind()
+            camera.bindToLifecycle(owner)
+        }
+    }
+
     fun start() {
         if (recording != null || exporting != null) return
+        // 닫힌 카메라로 찍기 시작하면 다시 열리는 순간 끊겨서 컷을 잃는다
+        if (trouble != null) return retry()
+        if (live == false) {
+            message = words["not_ready"]
+            return
+        }
         val now = LocalTime.now()
         val today = LocalDate.now()
         val file = store.newFile(today, now)
@@ -212,6 +248,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                 when (e) {
                     is VideoRecordEvent.Status -> filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
                     is VideoRecordEvent.Finalize -> {
+                        val gaveUp = recording == null
                         recording = null
                         filled = 0f
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
@@ -219,7 +256,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             fx.good(feedback)
                         } else {
                             part.delete()
-                            message = words[if (e.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "full" else "cut"]
+                            // 놓아준 컷은 까닭을 이미 알렸다
+                            if (!gaveUp) message = words[if (e.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "full" else "cut"]
                         }
                         version++
                     }
@@ -230,6 +268,19 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             part.delete()
             message = words["not_ready"]
         }
+    }
+
+    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 넉넉히 기다렸다가 놓아준다
+    LaunchedEffect(recording, trouble) {
+        val r = recording ?: return@LaunchedEffect
+        val known = trouble != null
+        if (!known) delay(CLIP_MS + 6000)
+        recording = null
+        filled = 0f
+        r.stop()
+        // 까닭을 알면 그 글이 떠 있다가, 풀린 뒤에 다시 찍으라는 말이 나온다
+        message = words[if (known) "cut" else "stuck"]
+        if (!known) retry()
     }
 
     var micAsked by remember { mutableStateOf(false) }
@@ -318,7 +369,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         VGap(8.dp)
         Column(Modifier.padding(horizontal = 20.dp)) {
             Txt(
-                message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
+                trouble?.text ?: message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
                 Type.Label,
             )
             VGap(4.dp)
@@ -356,7 +407,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                     }
                     else -> {
                         Txt(if (clips.isEmpty()) words["empty"].orEmpty() else clips.size.toString() + "컷, 이어 붙이면 " + clips.size * 2 + "초", Type.Meta, Modifier.weight(1f))
-                        LinkButton("영상 설정", color = Ink.Primary) { if (recording == null) options = true }
+                        if (trouble != null) LinkButton("다시 시도", color = Ink.Primary) { retry() }
+                        else LinkButton("영상 설정", color = Ink.Primary) { if (recording == null) options = true }
                     }
                 }
             }
