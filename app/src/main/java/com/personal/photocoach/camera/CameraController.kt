@@ -242,7 +242,11 @@ class CameraController(private val context: Context) {
         val viewChanged = previewView !== this.previewView
         if (life?.screen !== owner.lifecycle) {
             life?.end()
-            life = CameraLife(owner.lifecycle) { _capturing.value }
+            onScreen = false
+            life = CameraLife(owner.lifecycle, { _capturing.value }) {
+                onScreen = it
+                countClosed()
+            }
         }
         this.previewView = previewView
         val changed = cfg != config || viewChanged
@@ -340,10 +344,7 @@ class CameraController(private val context: Context) {
         _info.value = CaptureInfo(null, null, null)
         _trouble.value = null
         // 다시 시도한 뒤에는 처음부터 다시 기다린다
-        if (!opened) {
-            main.removeCallbacks(closedCheck)
-            main.postDelayed(closedCheck, CLOSED_MS)
-        }
+        countClosed()
 
         for (plan in plans) {
             val formats = safe { ImageCapture.getImageCaptureCapabilities(prov.getCameraInfo(plan.selector)).supportedOutputFormats }
@@ -662,17 +663,21 @@ class CameraController(private val context: Context) {
     private var opened = true
 
     /** 까닭을 알리지 않고 닫힌 채로 있을 때도 있다. 그대로 두면 화면만 멈춰 있고 다시 켤 버튼이 없다 */
-    private val closedCheck: Runnable = object : Runnable {
-        override fun run() {
-            if (released || opened) return
-            if (_trouble.value == null && life?.screen?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) == true) _trouble.value = Trouble.BROKEN
-            main.postDelayed(this, CLOSED_MS)
-        }
+    private val closedCheck = Runnable {
+        if (!released && !opened && _trouble.value == null) _trouble.value = Trouble.BROKEN
+    }
+    private var onScreen = false
+
+    /** 화면이 앞에 있는 동안만 처음부터 센다. 나가 있던 시간까지 세면 돌아오자마자 멀쩡한 카메라를 멈췄다고 한다 */
+    private fun countClosed() {
+        main.removeCallbacks(closedCheck)
+        if (onScreen && !opened) main.postDelayed(closedCheck, CLOSED_MS)
     }
 
     private fun watchOpen(now: Boolean) {
-        if (now) main.removeCallbacks(closedCheck) else if (opened) main.postDelayed(closedCheck, CLOSED_MS)
+        if (now == opened) return
         opened = now
+        countClosed()
     }
 
     private fun received() {
