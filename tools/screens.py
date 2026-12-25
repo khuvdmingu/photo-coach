@@ -430,6 +430,24 @@ def polish():
         shot(file + "_middle")
     style("열린 화면")
 
+    log("== 프로 값 되돌리기 ==")
+    tap("사진 찍기", exact=True, wait=15)
+    tap("화면 단계", wait=3)
+    if tap("프로", exact=True, wait=6) and slide("ISO", 0.3):
+        seen("ISO ", "정한 ISO")
+        shot("pro_before")
+        tap("색감 고르기", wait=4)
+        tap("추천", wait=2)
+        if tap("이 사진처럼 찍기", wait=4) and (tap("Photo taken", wait=4) or tap("Media", wait=4)) and tap("느낌 맞추기", wait=5):
+            shot("pro_followed")
+            tap("되돌리기", exact=True, wait=8)
+            seen("ISO ", "되돌린 ISO")
+            shot("pro_restored")
+        tap("사진", exact=True, wait=4)
+    # 심화에서 간단, 다시 중간
+    tap("화면 단계", wait=3)
+    tap("화면 단계", wait=3)
+
     log("== 색온도 느낌 ==")
     warm = "색온도 느낌 따뜻하게"
     tap("색감 고르기", wait=4)

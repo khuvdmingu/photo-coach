@@ -854,6 +854,7 @@ fun CameraScreen(
         val oldZoom = controller.zoom.value
         val oldEv = controller.exposureIndex.value
         val oldFlash = flash
+        val oldPro = controller.proSettings()
         val next = when {
             exact -> CaptureMode.PRO
             r.mode != null -> CaptureMode.of(r.mode)
@@ -879,11 +880,15 @@ fun CameraScreen(
                 }
             }
             notice = Notice(if (exact) "사진과 같은 숫자로 맞췄어요" else "사진 느낌에 맞췄어요", "되돌리기") {
-                if (exact) controller.clearManual()
                 if (mode != oldMode) setMode(oldMode)
                 controller.setZoom(oldZoom)
                 controller.setExposureIndex(oldEv)
                 flash = oldFlash
+                // 프로에서 직접 정한 값은 모드를 떠날 때 지워진다. 프로로 다시 묶인 뒤에 넣는다
+                if (oldMode == CaptureMode.PRO) scope.launch {
+                    withTimeoutOrNull(5000) { controller.bound.first { it.ready && it.mode == CaptureMode.PRO } }
+                    if (mode == CaptureMode.PRO) controller.restorePro(oldPro)
+                }
             }
         }
     }
