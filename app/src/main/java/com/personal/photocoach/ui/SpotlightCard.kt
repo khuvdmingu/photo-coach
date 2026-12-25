@@ -24,6 +24,7 @@ import com.personal.photocoach.camera.SpotShader
 import com.personal.photocoach.camera.SubjectModel
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.Spot
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
 import com.personal.photocoach.coach.SubjectDecoder
@@ -63,6 +64,8 @@ fun ColumnScope.SpotlightCard(
     words: Map<String, String>,
     kinds: Set<Int>,
     saving: Boolean,
+    mood: SpotMood,
+    onMood: (SpotMood) -> Unit,
     onOther: () -> Unit,
     onClose: () -> Unit,
     onSave: (Glow, Float) -> Unit,
@@ -108,16 +111,20 @@ fun ColumnScope.SpotlightCard(
                 clip = true
                 val g = glow
                 renderEffect = if (after && g != null && size.width > 0f && size.height > 0f) {
-                    SpotShader.effect(g, power, size.width, size.height).asComposeRenderEffect()
+                    SpotShader.effect(g, power, mood, size.width, size.height).asComposeRenderEffect()
                 } else null
             })
         }
         VGap(12.dp)
-        Txt(words.getValue(if (all.isEmpty()) "none" else "found"), Type.Soft)
+        Txt(words.getValue(if (all.isEmpty()) "none" else "found_" + mood.key), Type.Soft)
         VGap(12.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("원본", !after) { after = false }
-            Chip("바꾼 뒤", after) { after = true }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (m in SpotMood.entries) Chip(words.getValue(m.key), mood == m) {
+                onMood(m)
+                after = true
+            }
+            Spacer(Modifier.weight(1f))
+            Chip("원본 보기", !after) { after = !after }
         }
         VGap(12.dp)
         Txt("세기 " + (power * 100).roundToInt() + "%", Type.Label)

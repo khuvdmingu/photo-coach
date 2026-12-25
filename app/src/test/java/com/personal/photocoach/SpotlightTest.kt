@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.coach.Area
 import com.personal.photocoach.coach.Spot
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
 import com.personal.photocoach.ui.Series
@@ -58,9 +59,18 @@ class SpotlightTest {
     }
 
     @Test
+    fun moodIsRememberedByName() {
+        for (m in SpotMood.entries) assertEquals(m, SpotMood.of(m.key))
+        // 처음이거나 모르는 이름이면 전부터 있던 것
+        assertEquals(SpotMood.STAGE, SpotMood.of(null))
+        assertEquals(SpotMood.STAGE, SpotMood.of("없는 이름"))
+    }
+
+    @Test
     fun wordsAndPracticeAreComplete() {
         val words = asset("tips.json").getJSONObject("spotlight")
-        for (k in listOf("reading", "broken", "found", "none", "crowd", "saved", "failed")) assertTrue(k, words.getString(k).isNotBlank())
+        for (k in listOf("reading", "broken", "none", "crowd", "saved", "failed")) assertTrue(k, words.getString(k).isNotBlank())
+        for (m in SpotMood.entries) for (k in listOf(m.key, "found_" + m.key)) assertTrue(k, words.getString(k).isNotBlank())
         val terms = asset("terms.json").getJSONArray("terms")
         val byId = (0 until terms.length()).map { terms.getJSONObject(it) }.associateBy { it.getString("id") }
         val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")

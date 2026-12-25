@@ -3,6 +3,19 @@ package com.personal.photocoach.coach
 /** 밝힐 둥근 자리. 사진 폭과 높이를 1로 본 좌표 */
 data class Glow(val x: Float, val y: Float, val rx: Float, val ry: Float)
 
+/** 주인공 살리기의 분위기. [key] 는 설정과 tips.json 에 쓰는 이름 */
+enum class SpotMood(val key: String) {
+    /** 무대 조명 아래: 둘레를 차갑고 어둡게 */
+    STAGE("stage"),
+
+    /** 햇빛 아래 영화 한 장면: 색을 덜고 대비를 올린 뒤 둘레를 색은 그대로 어둡게만 */
+    FILM("film");
+
+    companion object {
+        fun of(key: String?): SpotMood = entries.firstOrNull { it.key == key } ?: STAGE
+    }
+}
+
 /**
  * 주인공 살리기: 눈이 갈 자리를 정한다. 색과 밝기는 camera/SpotShader.kt.
  * 윤곽을 따는 모델이 아니라 네모로 찾은 자리를 둥글게 쓰므로 바로 옆 사람도 조금 밝아질 수 있다.

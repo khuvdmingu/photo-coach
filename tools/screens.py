@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """가상 폰에서 앱을 눌러 보며 화면을 찍는다. GitHub Actions(screens.yml)에서만 돌린다.
 
-  python3 tools/screens.py app.apk shots [sturdy | polish]
+  python3 tools/screens.py app.apk shots [sturdy | polish | spot]
 
 sturdy 를 붙이면 화면 훑기 대신 막히고 끊기는 때(권한 거절, 다른 앱이 카메라를 가져감, 찍자마자 홈, 저장 공간 없음)만 본다.
 polish 를 붙이면 바뀐 밝기 표시, 남는 색온도 느낌, 내 필터 되돌리기만 본다.
+spot 을 붙이면 주인공 살리기의 두 분위기만 본다.
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
@@ -145,7 +146,10 @@ def look_back(name):
         if name == "look_back" and tap("주인공 살리기", exact=True, wait=6):
             until("새 사진으로 저장", seconds=60)
             shot("spotlight")
-            tap("원본", exact=True)
+            if tap("영화처럼", exact=True, wait=2):
+                shot("spotlight_film")
+                seen("색을 조금 덜고", "영화처럼 설명")
+            tap("원본 보기", exact=True)
             shot("spotlight_before")
             tap("새 사진으로 저장", exact=True, wait=3)
             until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
@@ -538,6 +542,28 @@ def polish():
         tap("완료", exact=True, wait=2)
 
 
+def spot():
+    """12-26 더한 것: 주인공 살리기의 공연처럼과 영화처럼, 껐다 켜도 남는 고른 분위기"""
+    log("== 주인공 살리기 ==")
+    look_back("look_back")
+    adb("shell", "am", "force-stop", APP)
+    launch()
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12) and tap("주인공 살리기", exact=True, wait=6):
+        until("새 사진으로 저장", seconds=60)
+        seen("주인공 쪽은 밝게", "껐다 켠 뒤에도 영화처럼")
+        shot("spot_again")
+        slide("주인공 살리기 세기", 1.0)
+        shot("spot_full")
+        tap("공연처럼", exact=True, wait=2)
+        seen("어둡고 차갑게", "공연처럼 설명")
+        shot("spot_stage")
+        hold("left")
+        shot("spot_land")
+        hold("up")
+        tap("닫기", exact=True)
+
+
 def cube():
     """빨강과 파랑을 맞바꾸는 색 표를 가져와 화면 색이 바뀌는지 본다"""
     n = 5
@@ -701,6 +727,9 @@ def main():
         return
     if "polish" in sys.argv[3:]:
         polish()
+        return
+    if "spot" in sys.argv[3:]:
+        spot()
         return
     # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")

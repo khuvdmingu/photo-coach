@@ -98,6 +98,7 @@ import com.personal.photocoach.color.ColorLabPanel
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.Glow
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.guideZoom
 import com.personal.photocoach.coach.roomToZoom
@@ -323,6 +324,7 @@ fun CameraScreen(
     /** 주인공 살리기로 연 사진 */
     var spot by remember { mutableStateOf<Uri?>(null) }
     var spotSaving by remember { mutableStateOf(false) }
+    var spotMood by remember { mutableStateOf(prefs.spotMood) }
     /** 자리를 바꿔 더 찍는 중이면 지금까지 모은 사진 (첫 장은 돌아보던 사진) */
     var series by remember { mutableStateOf<List<Uri>?>(null) }
     var compared by remember { mutableStateOf<List<Uri>?>(null) }
@@ -817,8 +819,9 @@ fun CameraScreen(
     fun saveSpot(uri: Uri, glow: Glow, power: Float) {
         if (spotSaving) return
         spotSaving = true
+        val mood = spotMood
         scope.launch {
-            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.spotlight(context, uri, glow, power) }.getOrNull() }
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.spotlight(context, uri, glow, power, mood) }.getOrNull() }
             spotSaving = false
             if (saved == null) {
                 notifyUser(content.spotlight.getValue("failed"))
@@ -1361,7 +1364,8 @@ fun CameraScreen(
             Sheet(visible = spot != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
                 val focused = shownSpot
                 if (focused != null) SpotlightCard(
-                    focused, content.spotlight, content.subjects.keys, spotSaving,
+                    focused, content.spotlight, content.subjects.keys, spotSaving, spotMood,
+                    onMood = { spotMood = it; prefs.spotMood = it },
                     onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                     onClose = { spot = null },
                     onSave = { g, p -> saveSpot(focused, g, p) },

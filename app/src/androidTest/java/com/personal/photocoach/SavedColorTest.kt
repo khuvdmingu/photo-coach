@@ -13,6 +13,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
+import android.graphics.RenderEffect
 import android.graphics.Rect
 import android.graphics.Shader
 import android.media.ExifInterface
@@ -28,8 +29,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PostProcess
+import com.personal.photocoach.camera.SpotShader
 import com.personal.photocoach.camera.statsFromBitmap
 import com.personal.photocoach.coach.Glow
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.vlog.LookCube
 import org.junit.Assert.assertEquals
@@ -104,14 +107,17 @@ class SavedColorTest {
         inst.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private fun onScreen(photo: Bitmap, p: LookParams): Bitmap {
+    private fun onScreen(photo: Bitmap, p: LookParams): Bitmap =
+        onScreen(photo) { if (p.isIdentity) null else LookShader.previewEffect(p, W.toFloat(), H.toFloat(), 0f) }
+
+    private fun onScreen(photo: Bitmap, effect: () -> RenderEffect?): Bitmap {
         val drawn = CountDownLatch(1)
         val a = activity
         inst.runOnMainSync {
             val v = ImageView(a).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
                 setImageBitmap(photo)
-                if (!p.isIdentity) setRenderEffect(LookShader.previewEffect(p, W.toFloat(), H.toFloat(), 0f))
+                effect()?.let(::setRenderEffect)
             }
             a.setContentView(FrameLayout(a).apply { addView(v, FrameLayout.LayoutParams(W, H)) })
             fun later(n: Int) { v.postOnAnimation { if (n == 0) drawn.countDown() else { v.invalidate(); later(n - 1) } } }
@@ -231,6 +237,39 @@ class SavedColorTest {
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
+    /** 주인공 살리기의 두 분위기: 화면과 저장이 같고, 영화처럼은 둘레의 색을 덜고 어둡게 하되 차갑게 하지 않는다 */
+    @Test fun spotMoodsMatchAndDiffer() {
+        val g = Glow(0.5f, 0.38f, 0.25f, 0.28f)
+        // 12 x 16 칸의 네 귀퉁이와 밝힌 자리의 평균 색
+        fun edge(b: Bitmap) = cells(b).let { c -> FloatArray(3) { i -> listOf(0, 11, 180, 191).map { k -> c[k][i] }.average().toFloat() } }
+        fun mid(b: Bitmap) = cells(b).let { c -> FloatArray(3) { i -> listOf(65, 66, 77, 78).map { k -> c[k][i] }.average().toFloat() } }
+        for ((name, photo) in photos) {
+            val got = SpotMood.entries.associateWith { mood ->
+                val seen = onScreen(photo) { SpotShader.effect(g, 0.6f, mood, W.toFloat(), H.toFloat()) }
+                val src = insert(scaled(photo, W * 2, H * 2), "qc_spot")
+                val saved = PostProcess.spotlight(app, src, g, 0.6f, mood)
+                assertNotNull("$name $mood", saved)
+                val b = scaled(open(saved!!), W, H)
+                val (mean, max) = gap(seen, b)
+                log("주인공 살리기 $name ${mood.key}: 평균 %.1f 최대 %.1f".format(mean, max))
+                assertTrue("$name $mood 평균 $mean 최대 $max", mean < 3f && max < 12f)
+                assertTrue("원본은 남는다", exists(src))
+                drop(src, saved)
+                b
+            }
+            sheet("spot_$name", listOf("원본" to photo, "공연처럼" to got.getValue(SpotMood.STAGE), "영화처럼" to got.getValue(SpotMood.FILM)), 3, 360)
+            val film = got.getValue(SpotMood.FILM)
+            val (e0, e1) = edge(photo) to edge(film)
+            val (m0, m1) = mid(photo) to mid(film)
+            log("  둘레 %s → %s, 안쪽 %s → %s".format(e0.toList(), e1.toList(), m0.toList(), m1.toList()))
+            // 아주 어두운 밤 사진은 바랜 검정 때문에 귀퉁이가 조금 뜬다
+            if (name != "night") assertTrue("$name 둘레가 어두워짐", e1.sum() < e0.sum())
+            assertTrue("$name 안쪽이 둘레보다 더 살아남", m1.sum() / m0.sum() > e1.sum() / e0.sum())
+            val stage = edge(got.getValue(SpotMood.STAGE))
+            assertTrue("$name 공연처럼보다 덜 차갑다", e1[2] / e1[0] < stage[2] / stage[0])
+        }
+    }
+
     /** 가로로 들고 찍으면 화면 방향으로 돌려 입힌 뒤 되돌린다. 새어 든 빛처럼 자리가 있는 질감이 화면과 같은 쪽에 와야 한다 */
     @Test fun landscapeKeepsTextureSide() {
         val upright = photos[2].second
@@ -337,7 +376,7 @@ class SavedColorTest {
         val t0 = System.currentTimeMillis()
         val colored = PostProcess.apply(app, src, LookParams(look, 1f, 0f), null, false, look.id, "qc_big", 0, stamp = true)
         val t1 = System.currentTimeMillis()
-        val spot = PostProcess.spotlight(app, src, Glow(0.5f, 0.4f, 0.2f, 0.3f), 1f)
+        val spot = PostProcess.spotlight(app, src, Glow(0.5f, 0.4f, 0.2f, 0.3f), 1f, SpotMood.FILM)
         val card = PostProcess.card(app, src, listOf("구도" to "3분할", "색감" to look.title))
         val size = colored?.let { u ->
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }

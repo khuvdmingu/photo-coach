@@ -13,6 +13,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.toArgb
 import com.personal.photocoach.coach.Glow
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.ui.Ink
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -100,10 +101,10 @@ object PostProcess {
     }
 
     /** 주인공 살리기. 원본은 그대로 두고 새 사진으로 저장한다 */
-    fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float): Uri? {
+    fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float, mood: SpotMood): Uri? {
         val opened = open(context, uri) ?: return null
         val bmp = opened.bmp
-        val out = SpotShader.render(bmp, glow, power)
+        val out = SpotShader.render(bmp, glow, power, mood)
         bmp.recycle()
         return save(context, out, opened.tags, nameOf(context, uri) + "_focus", "focus")
     }
