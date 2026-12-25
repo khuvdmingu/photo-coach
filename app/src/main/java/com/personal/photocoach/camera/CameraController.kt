@@ -128,6 +128,9 @@ enum class Trouble(val text: String) {
     }
 }
 
+/** 카메라가 까닭 없이 이만큼 닫혀 있으면 멈춘 것으로 본다. 여는 데는 보통 1초가 안 걸린다 */
+const val CLOSED_MS = 6000L
+
 /** 묶을 때 정하는 것. 바뀌면 다시 묶는다 */
 data class BindConfig(val mode: CaptureMode, val ratio: Ratio, val ultraHdr: Boolean, val raw: Boolean)
 
@@ -336,6 +339,11 @@ class CameraController(private val context: Context) {
         setSampling(false)
         _info.value = CaptureInfo(null, null, null)
         _trouble.value = null
+        // 다시 시도한 뒤에는 처음부터 다시 기다린다
+        if (!opened) {
+            main.removeCallbacks(closedCheck)
+            main.postDelayed(closedCheck, CLOSED_MS)
+        }
 
         for (plan in plans) {
             val formats = safe { ImageCapture.getImageCaptureCapabilities(prov.getCameraInfo(plan.selector)).supportedOutputFormats }
@@ -415,6 +423,7 @@ class CameraController(private val context: Context) {
                         val error = s.error
                         if (error != null) Trouble.of(error.code)?.let { _trouble.value = it }
                         else if (s.type == CameraState.Type.OPEN) _trouble.value = null
+                        watchOpen(s.type == CameraState.Type.OPEN)
                     }
                 }
                 safe {
@@ -649,6 +658,23 @@ class CameraController(private val context: Context) {
         put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
     }
 
+    /** 카메라가 열려 있나. 묶기 전에는 기다릴 것이 없으니 true */
+    private var opened = true
+
+    /** 까닭을 알리지 않고 닫힌 채로 있을 때도 있다. 그대로 두면 화면만 멈춰 있고 다시 켤 버튼이 없다 */
+    private val closedCheck: Runnable = object : Runnable {
+        override fun run() {
+            if (released || opened) return
+            if (_trouble.value == null && life?.screen?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) == true) _trouble.value = Trouble.BROKEN
+            main.postDelayed(this, CLOSED_MS)
+        }
+    }
+
+    private fun watchOpen(now: Boolean) {
+        if (now) main.removeCallbacks(closedCheck) else if (opened) main.postDelayed(closedCheck, CLOSED_MS)
+        opened = now
+    }
+
     private fun received() {
         main.removeCallbacks(giveUp)
         _capturing.value = false
@@ -760,6 +786,7 @@ class CameraController(private val context: Context) {
         released = true
         previewView = null
         main.removeCallbacks(giveUp)
+        main.removeCallbacks(closedCheck)
         // 다른 화면(설정, 용어 모음)으로 가면 카메라를 끈다
         safe { provider?.unbindAll() }
         life?.end()
