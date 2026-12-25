@@ -137,7 +137,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
         private fun Context.readAsset(path: String): String =
             assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-        private fun parseTips(json: JSONObject): List<Tip> {
+        internal fun parseTips(json: JSONObject): List<Tip> {
             val arr = json.getJSONArray("tips")
             return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
