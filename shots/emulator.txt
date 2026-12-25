@@ -1,40 +1,40 @@
-INFO         | removeView: view=0x5599e4cd31e0
-ERROR        | bad color buffer handle 1579
+INFO         | createView
+INFO         | removeView: view=0x559a313893f0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599e4cd31e0
+INFO         | removeView: view=0x559a31389d90
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599ce0dd810
+INFO         | removeView: view=0x559a28e7d600
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599ce0dd810
+INFO         | removeView: view=0x559a28a92bb0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599c20b9d90
+INFO         | removeView: view=0x559a0a48d130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599df5b4000
+INFO         | removeView: view=0x559a0a48d130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599df5b4000
+INFO         | removeView: view=0x559a28a92420
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599df5b4000
+INFO         | removeView: view=0x559a28a92420
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599cbeffef0
+INFO         | removeView: view=0x559a28a92420
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599cbeffef0
+INFO         | removeView: view=0x559a137d0630
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599cbefef20
+INFO         | removeView: view=0x559a204d3e40
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599c291e160
+INFO         | removeView: view=0x559a204d3e40
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5599cbefe2c0
+INFO         | removeView: view=0x559a09c148f0
 INFO         | Initialized camera with name: environment
 INFO         | createView

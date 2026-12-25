@@ -37,9 +37,13 @@ call_like_recents: 늘어난 사진 1장
 찍음: unblocked_photo
 찍자마자 글자 크기: 늘어난 사진 1장
 찍음: font_change
+안 나옴: 카메라가 멈췄어요, 다시 시도
+5초 나갔다 옴, 헛알림: None
+안 나옴: 카메라가 멈췄어요, 다시 시도
+14초 나갔다 옴, 헛알림: None
 누름: 2초 영상
 누름: 2초 찍기
-영상 막히기 전: 1컷, 12초
+영상 막히기 전: 1컷, 11초
 카메라 set-uid-state com.personal.photocoach idle: 
 누름: 2초 찍기
 찍음: vlog_blocked
@@ -49,130 +53,10 @@ call_like_recents: 늘어난 사진 1장
 누름: 다시 시도
 찍음: vlog_retry
 누름: 2초 찍기
-영상 풀린 뒤: 움직이지 않아요, 15초
-    12-25 07:17:37.236 D/VideoCapture( 4859): Found selectedQualities [ConstantQuality{value=5, highSpeedValue=2003, name=HD, typicalSizes=[1280x720]}] by QualitySelector{preferredQualities=[ConstantQuality{value=6, highSpee
-    12-25 07:17:37.236 D/VideoCapture( 4859): Set custom ordered resolutions = [1280x720]
-    12-25 07:17:37.236 D/VideoCapture( 4859): onSuggestedStreamSpecUpdated: primaryStreamSpec = StreamSpec{resolution=1280x720, originalConfiguredResolution=1280x720, dynamicRange=DynamicRange@1344065{encoding=SDR, bitDepth=
-    12-25 07:17:37.237 D/VideoCapture( 4859): VideoCapture#onStateAttached: cameraID = 10
-    12-25 07:17:37.237 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Use case androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169 ACTIVE
-    12-25 07:17:37.237 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Use case androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12f102247175052 ACTIVE
-    12-25 07:17:37.238 D/VideoCapture( 4859): camera timebase = UPTIME, processing timebase = UPTIME
-    12-25 07:17:37.242 D/Recorder( 4859): Surface is requested in state: CONFIGURING, Current surface: 0
-    12-25 07:17:37.243 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Use case androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12f102247175052 ACTIVE
-    12-25 07:17:37.243 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Use cases [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8f
-    12-25 07:17:37.243 D/UseCaseAttachState( 4859): All use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12f102247175052] f
-    12-25 07:17:37.243 D/UseCaseAttachState( 4859): Active and attached use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12
-    12-25 07:17:37.244 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Resetting Capture Session
-    12-25 07:17:37.244 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Skipping Capture Session state check due to current camera state: INITIALIZED and previous session status: false
-    12-25 07:17:37.244 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Releasing session in state INITIALIZED
-    12-25 07:17:37.244 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Attempting to force open the camera.
-    12-25 07:17:37.244 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Opening camera.
-    12-25 07:17:37.244 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Transitioning camera internal state: INITIALIZED --> OPENING
-    12-25 07:17:37.244 D/CameraStateMachine( 4859): New public camera state CameraState{type=OPENING, error=null} from OPENING and null
-    12-25 07:17:37.244 D/CameraStateMachine( 4859): Publishing new public camera state CameraState{type=OPENING, error=null}
-    12-25 07:17:37.244 D/UseCaseAttachState( 4859): All use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12f102247175052] f
-    12-25 07:17:37.245 D/Recorder( 4859): Using supported quality of ConstantQuality{value=5, highSpeedValue=2003, name=HD, typicalSizes=[1280x720]} for surface size 1280x720
-    12-25 07:17:37.246 D/Recorder( 4859): mResolvedEncoderProfiles = VideoValidatedEncoderProfilesProxy{defaultDurationSeconds=60, recommendedFileFormat=2, audioProfiles=[AudioProfileProxy{codec=1, mediaType=audio/3gpp, bitr
-    12-25 07:17:37.246 D/Recorder( 4859): Try to safely release video encoder: null
-    12-25 07:17:37.246 D/VideoEncoderSession( 4859): closeInternal in RELEASED state, No-op
-    12-25 07:17:37.246 D/Recorder( 4859): Video source has transitioned to state: ACTIVE_NON_STREAMING
-    12-25 07:17:37.246 D/VideoEncoderSession( 4859): Create VideoEncoderSession: VideoEncoderSession@227700274 for androidx.camera.core.SurfaceRequest@d465fd0
-    12-25 07:17:37.248 D/MediaCodecList( 4859): codecHandlesFormat: no format, so no extra checks
-    12-25 07:17:37.259 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Use case androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169 ACTIVE
-    12-25 07:17:37.260 D/UseCaseAttachState( 4859): Active and attached use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12
-    12-25 07:17:37.260 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Use case androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12f102247175052 ACTIVE
-    12-25 07:17:37.261 D/UseCaseAttachState( 4859): Active and attached use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12
-    12-25 07:17:37.265 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} CameraDevice.onOpened()
-    12-25 07:17:37.265 D/Camera2CameraImpl( 4859): {Camera@fed9393[id=10]} Transitioning camera internal state: OPENING --> OPENED
-    12-25 07:17:37.267 D/CameraStateMachine( 4859): New public camera state CameraState{type=OPEN, error=null} from OPEN and null
-    12-25 07:17:37.267 D/CameraStateMachine( 4859): Publishing new public camera state CameraState{type=OPEN, error=null}
-    12-25 07:17:37.267 D/UseCaseAttachState( 4859): All use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12f102247175052] f
-    12-25 07:17:37.267 D/UseCaseAttachState( 4859): Active and attached use case: [androidx.camera.core.Preview-53fb15d9-7524-4325-af23-7e87e3969acc193990169, androidx.camera.video.VideoCapture-f57e8bd5-74fb-4cd1-a753-b8fa12
-    12-25 07:17:37.269 D/VideoEncoder( 4859): mInputTimebase = UPTIME
-    12-25 07:17:37.269 D/VideoEncoder( 4859): mMediaFormat = {color-format=2130708361, i-frame-interval=1, mime=video/avc, width=1280, bitrate=1200000, frame-rate=30, height=720}
-    12-25 07:17:37.269 D/VideoEncoder( 4859): mCaptureToEncodeFrameRateRatio = 1/1
-    12-25 07:17:37.269 D/VideoEncoder( 4859): mMediaCodec.reset()
-    12-25 07:17:37.277 D/VideoEncoder( 4859): mMediaCodec.setCallback()
-    12-25 07:17:37.277 I/MediaCodec( 4859): MediaCodec will operate in async mode
-    12-25 07:17:37.277 D/VideoEncoder( 4859): mMediaCodec.configure()
-    12-25 07:17:37.277 D/MediaCodec( 4859): shapeMediaFormat: deltas(6): AMessage(what = 0x00000000) = {
-    12-25 07:17:37.277 D/MediaCodec( 4859):     int32_t bitrate = 2073600
-    12-25 07:17:37.277 D/MediaCodec( 4859):     int32_t android._encoding-quality-level = 0
-    12-25 07:17:37.277 D/MediaCodec( 4859):     int32_t video-qp-max = 43
-    12-25 07:17:37.277 D/MediaCodec( 4859):     int32_t video-qp-i-max = 43
-    12-25 07:17:37.277 D/MediaCodec( 4859):     int32_t video-qp-p-max = 46
-    12-25 07:17:37.277 D/MediaCodec( 4859):     int32_t video-qp-b-max = 49
-    12-25 07:17:37.277 D/MediaCodec( 4859):   }
-    12-25 07:17:37.280 D/VideoEncoder( 4859): Transitioning encoder internal state: null --> CONFIGURED
-    12-25 07:17:37.280 D/VideoEncoderSession( 4859): provide surface: Surface(name=null mNativeObject=132991465112608)/@0xc1511eb
-    12-25 07:17:37.282 D/Recorder( 4859): VideoEncoder is created. androidx.camera.video.internal.encoder.EncoderImpl@ad16706
-    12-25 07:17:37.282 D/Recorder( 4859): Transitioning streamId: 0 --> 202707435
-    12-25 07:17:37.282 D/Recorder( 4859): Transitioning Recorder internal state: CONFIGURING --> IDLING
-    12-25 07:17:37.335 D/VideoCapture( 4859): Stream info update: old: StreamInfo{id=0, streamState=INACTIVE, inProgressTransformationInfo=null} new: StreamInfo{id=202707435, streamState=INACTIVE, inProgressTransformationInf
-    12-25 07:17:37.524 D/VideoCapture( 4859): cameraCaptureResult timestampNs = 948280183482, current system uptimeMs = 948310, current system realtimeMs = 948310
+영상 풀린 뒤: 2컷, 10초
 찍음: vlog_unblocked
 누름: 2초 찍기
-영상 한 번 더: 카메라가 멈췄어요, 15초
-    12-25 07:17:50.779 D/MediaCodec( 4859):     int32_t video-qp-i-max = 43
-    12-25 07:17:50.779 D/MediaCodec( 4859):     int32_t video-qp-p-max = 46
-    12-25 07:17:50.779 D/MediaCodec( 4859):     int32_t video-qp-b-max = 49
-    12-25 07:17:50.779 D/MediaCodec( 4859):   }
-    12-25 07:17:50.781 D/VideoCapture( 4859): cameraCaptureResult timestampNs = 961542672446, current system uptimeMs = 961567, current system realtimeMs = 961567
-    12-25 07:17:50.826 D/VideoEncoderSession( 4859): Surface can be closed: 241402187
-    12-25 07:17:50.826 D/VideoEncoderSession( 4859): closeInternal in PENDING_RELEASE state
-    12-25 07:17:50.826 D/Recorder( 4859): VideoEncoder can be released: androidx.camera.video.internal.encoder.EncoderImpl@cc51728
-    12-25 07:17:50.826 D/Recorder( 4859): Transitioning streamId: 241402187 --> 0
-    12-25 07:17:50.826 D/Recorder( 4859): Releasing audio encoder.
-    12-25 07:17:50.826 D/Recorder( 4859): Releasing audio source: 0x5348bbe
-    12-25 07:17:50.826 D/Recorder( 4859): Transitioning audio state: IDLING --> INITIALIZING
-    12-25 07:17:50.826 D/Recorder( 4859): Releasing video encoder.
-    12-25 07:17:50.826 D/Recorder( 4859): Releasing video encoder: androidx.camera.video.internal.encoder.EncoderImpl@cc51728
-    12-25 07:17:50.826 D/VideoEncoderSession( 4859): VideoEncoder is releasing: androidx.camera.video.internal.encoder.EncoderImpl@cc51728
-    12-25 07:17:50.826 D/AudioEncoder( 4859): releaseInternal
-    12-25 07:17:50.826 D/AudioEncoder( 4859): mMediaCodec.release()
-    12-25 07:17:50.840 D/Recorder( 4859): Transitioning Recorder internal state: IDLING --> CONFIGURING
-    12-25 07:17:50.840 D/Recorder( 4859): Using supported quality of ConstantQuality{value=5, highSpeedValue=2003, name=HD, typicalSizes=[1280x720]} for surface size 1280x720
-    12-25 07:17:50.841 D/Recorder( 4859): mResolvedEncoderProfiles = VideoValidatedEncoderProfilesProxy{defaultDurationSeconds=60, recommendedFileFormat=2, audioProfiles=[AudioProfileProxy{codec=1, mediaType=audio/3gpp, bitr
-    12-25 07:17:50.841 D/Recorder( 4859): Try to safely release video encoder: null
-    12-25 07:17:50.841 D/VideoEncoderSession( 4859): closeInternal in RELEASED state, No-op
-    12-25 07:17:50.842 D/VideoCapture( 4859): Stream info update: old: StreamInfo{id=241402187, streamState=INACTIVE, inProgressTransformationInfo=null} new: StreamInfo{id=0, streamState=INACTIVE, inProgressTransformationInf
-    12-25 07:17:50.842 D/AudioSource( 4859): Transitioning internal state: CONFIGURED --> RELEASED
-    12-25 07:17:50.842 D/Recorder( 4859): Released audio source successfully: 0x5348bbe
-    12-25 07:17:50.842 D/VideoEncoder( 4859): releaseInternal
-    12-25 07:17:50.842 D/VideoEncoder( 4859): mMediaCodec.release()
-    12-25 07:17:50.852 D/VideoEncoder( 4859): Transitioning encoder internal state: CONFIGURED --> RELEASED
-    12-25 07:17:50.853 D/VideoEncoderSession( 4859): Create VideoEncoderSession: VideoEncoderSession@47092463 for androidx.camera.core.SurfaceRequest@d64aad1
-    12-25 07:17:50.853 D/MediaCodecList( 4859): codecHandlesFormat: no format, so no extra checks
-    12-25 07:17:50.858 D/MediaCodec( 4859): MediaCodec::reclaim(0x78f5dd1107a0) c2.android.avc.encoder
-    12-25 07:17:50.874 D/AudioEncoder( 4859): Transitioning encoder internal state: CONFIGURED --> RELEASED
-    12-25 07:17:50.877 D/MediaCodec( 4859): MediaCodec looper is gone, skip reclaim
-    12-25 07:17:50.937 D/VideoEncoder( 4859): mInputTimebase = UPTIME
-    12-25 07:17:50.937 D/VideoEncoder( 4859): mMediaFormat = {color-format=2130708361, i-frame-interval=1, mime=video/avc, width=1280, bitrate=1200000, frame-rate=30, height=720}
-    12-25 07:17:50.937 D/VideoEncoder( 4859): mCaptureToEncodeFrameRateRatio = 1/1
-    12-25 07:17:50.937 D/VideoEncoder( 4859): mMediaCodec.reset()
-    12-25 07:17:50.940 D/CCodecBufferChannel(  500): [c2.android.avc.decoder#173] MediaCodec discarded an unknown buffer
-    12-25 07:17:50.940 D/CCodecBufferChannel(  500): [c2.android.avc.decoder#173] MediaCodec discarded an unknown buffer
-    12-25 07:17:50.940 D/CCodecBufferChannel(  500): [c2.android.avc.decoder#173] MediaCodec discarded an unknown buffer
-    12-25 07:17:50.940 D/CCodecBufferChannel(  500): [c2.android.avc.decoder#173] MediaCodec discarded an unknown buffer
-    12-25 07:17:50.951 D/VideoEncoder( 4859): mMediaCodec.setCallback()
-    12-25 07:17:50.952 I/MediaCodec( 4859): MediaCodec will operate in async mode
-    12-25 07:17:50.952 D/VideoEncoder( 4859): mMediaCodec.configure()
-    12-25 07:17:50.952 D/MediaCodec( 4859): shapeMediaFormat: deltas(6): AMessage(what = 0x00000000) = {
-    12-25 07:17:50.952 D/MediaCodec( 4859):     int32_t bitrate = 2073600
-    12-25 07:17:50.952 D/MediaCodec( 4859):     int32_t android._encoding-quality-level = 0
-    12-25 07:17:50.952 D/MediaCodec( 4859):     int32_t video-qp-max = 43
-    12-25 07:17:50.952 D/MediaCodec( 4859):     int32_t video-qp-i-max = 43
-    12-25 07:17:50.952 D/MediaCodec( 4859):     int32_t video-qp-p-max = 46
-    12-25 07:17:50.952 D/MediaCodec( 4859):     int32_t video-qp-b-max = 49
-    12-25 07:17:50.952 D/MediaCodec( 4859):   }
-    12-25 07:17:50.955 D/VideoEncoder( 4859): Transitioning encoder internal state: null --> CONFIGURED
-    12-25 07:17:50.956 W/Recorder( 4859): Ignore the SurfaceRequest androidx.camera.core.SurfaceRequest@d64aad1 isServiced: false VideoEncoderSession: VideoEncoderSession@47092463 for androidx.camera.core.SurfaceRequest@d64a
-    12-25 07:17:50.956 D/VideoEncoderSession( 4859): provide surface: Surface(name=null mNativeObject=132991465112608)/@0x49b6f0b
-    12-25 07:17:50.956 D/Recorder( 4859): VideoEncoder is created. androidx.camera.video.internal.encoder.EncoderImpl@f85d1e8
-    12-25 07:17:50.956 D/Recorder( 4859): Transitioning streamId: 0 --> 77295371
-    12-25 07:17:50.956 D/Recorder( 4859): Transitioning Recorder internal state: CONFIGURING --> IDLING
-    12-25 07:17:50.956 D/VideoCapture( 4859): Stream info update: old: StreamInfo{id=0, streamState=INACTIVE, inProgressTransformationInfo=null} new: StreamInfo{id=77295371, streamState=INACTIVE, inProgressTransformationInfo
-    12-25 07:17:50.985 D/VideoCapture( 4859): cameraCaptureResult timestampNs = 961754837916, current system uptimeMs = 961771, current system realtimeMs = 961771
+영상 한 번 더: 3컷, 12초
 찍음: vlog_third
 누름: 2초 찍기
 찍음: vlog_home
@@ -180,16 +64,16 @@ call_like_recents: 늘어난 사진 1장
 누름: 색감 고르기
 누름: 안개 낀 산
 누름: 닫기
-남은 자리 4654 MB
-채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
+남은 자리 4754 MB
+채운 뒤: /dev/block/dm-46   6082144 5933792      6140 100% /data/user/0
 누름: 사진 찍기
 찍음: full_6mb
 자리 6MB: 늘어난 사진 1장
-남은 자리 4653 MB
-채운 뒤: /dev/block/dm-46   6082144 5938916      1016 100% /data/user/0
+남은 자리 4753 MB
+채운 뒤: /dev/block/dm-46   6082144 5938932      1000 100% /data/user/0
 누름: 사진 찍기
 찍음: full_1mb
-자리 1MB: 늘어난 사진 1장
+자리 1MB: 늘어난 사진 0장
 누름: 사진 찍기
 찍음: full_after
 ---- 꺼진 기록 ----
