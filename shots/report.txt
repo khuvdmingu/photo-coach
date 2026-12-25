@@ -1,0 +1,72 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+찍음: no_permission
+누름: 카메라 허용하기
+찍음: permission_ask
+누름: Don’t allow
+찍음: permission_denied
+찍음: permission_later
+home_1: 늘어난 사진 1장
+찍음: home_1
+home_2: 늘어난 사진 1장
+찍음: home_2
+home_3: 늘어난 사진 1장
+찍음: home_3
+sleep: 늘어난 사진 1장
+찍음: sleep
+call_like_recents: 늘어난 사진 1장
+찍음: call_like_recents
+카메라 set-uid-state com.personal.photocoach idle: 
+막힘 안내: 다시 시도
+찍음: blocked
+누름: 사진 찍기
+찍음: blocked_shutter
+막힌 채 찍음: 늘어난 사진 0장
+카메라 reset-uid-state com.personal.photocoach: 
+찍음: unblocked
+누름: 다시 시도
+찍음: unblocked_retry
+누름: 사진 찍기
+풀린 뒤 찍음: 늘어난 사진 1장
+찍음: unblocked_photo
+찍자마자 글자 크기: 늘어난 사진 1장
+찍음: font_change
+누름: 2초 영상
+카메라 set-uid-state com.personal.photocoach idle: 
+누름: 2초 찍기
+찍음: vlog_blocked
+영상 막힘 안내: 움직이지 않아요
+찍음: vlog_blocked_after
+카메라 reset-uid-state com.personal.photocoach: 
+누름: 2초 찍기
+안 나옴: 1컷
+찍음: vlog_unblocked
+누름: 2초 찍기
+찍음: vlog_home
+누름: 사진으로
+누름: 색감 고르기
+누름: 안개 낀 산
+누름: 닫기
+남은 자리 4656 MB
+채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
+누름: 사진 찍기
+찍음: full_6mb
+자리 6MB: 늘어난 사진 1장
+채운 뒤: /dev/block/dm-46   6082144 5923156     16776 100% /data/user/0
+누름: 사진 찍기
+찍음: full_1mb
+자리 1MB: 늘어난 사진 1장
+누름: 사진 찍기
+찍음: full_after
+---- 꺼진 기록 ----
+없음
+---- 앱 오류 줄 ----
+12-25 03:07:36.945  4729  4827 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 03:07:47.189   555  1899 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-25 03:08:12.980  4888  5036 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
