@@ -1,0 +1,39 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+== 주인공 살리기 ==
+누름: 사진 찍기
+누름: 돌아보기
+찍음: look_back
+누름: 주인공 살리기
+찍음: spotlight
+누름: 영화처럼
+찍음: spotlight_film
+안 보임: 영화처럼 설명
+누름: 원본 보기
+찍음: spotlight_before
+누름: 새 사진으로 저장
+찍음: spotlight_saved
+누름: 사진 찍기
+누름: 돌아보기
+누름: 주인공 살리기
+안 보임: 껐다 켠 뒤에도 영화처럼
+찍음: spot_again
+막대: 주인공 살리기 세기 1.00
+찍음: spot_full
+누름: 공연처럼
+안 보임: 공연처럼 설명
+찍음: spot_stage
+찍음: spot_land
+누름: 닫기
+---- 꺼진 기록 ----
+없음
+---- 앱 오류 줄 ----
+12-25 16:07:53.727  3950  4047 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 16:09:53.864   561  1257 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-25 16:10:03.120  4363  4393 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.

@@ -1,0 +1,8 @@
+
+com.personal.photocoach.SavedColorTest:........
+
+Time: 392.885
+
+OK (8 tests)
+
+

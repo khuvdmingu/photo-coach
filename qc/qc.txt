@@ -1,0 +1,249 @@
+2억 화소: 색 입힌 크기 4080x3060, 5269ms, 주인공 살리기 true, 결과 카드 true
+가로 y1839 90 도: 평균 0.5 최대 1.2
+가로 y1839 270 도: 평균 0.5 최대 1.2
+가로 y1851 90 도: 평균 1.1 최대 1.7
+가로 y1851 270 도: 평균 1.1 최대 1.6
+P3 사진: 평균 0.6 최대 1.8
+Ultra HDR 사진: 평균 0.3 최대 1.0
+주인공 살리기 skin stage: 평균 0.6 최대 1.5
+주인공 살리기 skin film: 평균 0.7 최대 1.6
+  둘레 [152.65924, 135.12486, 128.06451] → [126.17764, 114.790695, 106.5643], 안쪽 [177.11972, 138.06549, 124.55514] → [205.29124, 168.30597, 148.68875]
+주인공 살리기 backlight stage: 평균 0.7 최대 1.4
+주인공 살리기 backlight film: 평균 0.8 최대 1.3
+  둘레 [97.16014, 108.56569, 129.55327] → [82.72514, 89.637085, 99.04896], 안쪽 [88.78333, 69.62229, 64.3159] → [112.1884, 89.65139, 76.33729]
+주인공 살리기 sunset stage: 평균 0.8 최대 1.1
+주인공 살리기 sunset film: 평균 0.8 최대 1.2
+  둘레 [59.808544, 93.86208, 129.56381] → [56.46021, 77.032776, 98.17861], 안쪽 [209.80798, 125.56819, 85.64819] → [227.98007, 157.60243, 105.43403]
+주인공 살리기 night stage: 평균 0.6 최대 1.5
+주인공 살리기 night film: 평균 0.6 최대 1.2
+  둘레 [14.75, 14.583334, 22.683334] → [8.478403, 9.180695, 11.028402], 안쪽 [39.583332, 38.5625, 53.416668] → [41.55493, 40.650764, 51.94757]
+== skin. 색감 없이 화면과 원본의 차이 평균 0.0, 최대 0.0
+skin      y1550        평균 0.3 최대 0.7
+skin      y1839        평균 0.5 최대 1.1
+skin      y1851        평균 1.0 최대 1.8
+skin      y1880        평균 0.4 최대 1.0
+skin      y1900        평균 0.6 최대 1.4
+skin      y1907        평균 0.3 최대 0.6
+skin      y1930        평균 0.3 최대 0.7
+skin      y1936        평균 0.5 최대 0.9
+skin      y1972        평균 0.3 최대 0.7
+skin      y1978        평균 0.5 최대 0.8
+skin      y1988        평균 0.4 최대 0.7
+skin      y1990        평균 0.6 최대 1.1
+skin      y1998        평균 0.5 최대 1.1
+skin      y2005        평균 0.5 최대 0.8
+skin      y2011        평균 0.4 최대 0.7
+skin      y2026        평균 0.6 최대 1.0
+skin      y2026m       평균 0.4 최대 0.9
+skin      s_superia    평균 0.5 최대 1.1
+skin      s_pro400h    평균 0.4 최대 1.1
+skin      s_eterna     평균 0.5 최대 1.0
+skin      s_cchrome    평균 0.5 최대 1.0
+skin      s_acros      평균 0.3 최대 0.7
+skin      s_cneg       평균 0.6 최대 1.0
+skin      s_m3         평균 0.3 최대 0.7
+skin      s_m9         평균 0.5 최대 0.9
+skin      s_monochrom  평균 0.3 최대 0.6
+skin      s_lauthentic 평균 0.5 최대 1.0
+skin      s_lvivid     평균 0.5 최대 0.9
+skin      s_gr         평균 0.5 최대 1.0
+skin      s_iphone     평균 0.6 최대 1.4
+skin      f_wes        평균 0.5 최대 1.0
+skin      f_wkw        평균 0.4 최대 0.8
+skin      f_iwai       평균 0.6 최대 1.2
+skin      f_matrix     평균 0.4 최대 0.9
+skin      f_amelie     평균 0.4 최대 0.7
+skin      f_schindler  평균 0.4 최대 1.1
+skin      f_br2049     평균 0.5 최대 0.9
+skin      f_fincher    평균 0.5 최대 0.8
+skin      f_lalaland   평균 0.5 최대 0.9
+skin      f_madmax     평균 0.4 최대 0.9
+skin      f_godard     평균 0.4 최대 0.8
+skin      f_technicolor 평균 0.5 최대 0.9
+skin      f_kubrick    평균 0.5 최대 0.9
+skin      f_bong       평균 0.6 최대 1.1
+skin      f_parkcw     평균 0.4 최대 0.8
+== backlight. 색감 없이 화면과 원본의 차이 평균 0.0, 최대 0.0
+backlight y1550        평균 0.4 최대 0.9
+backlight y1839        평균 0.4 최대 1.1
+backlight y1851        평균 0.8 최대 1.5
+backlight y1880        평균 0.4 최대 0.9
+backlight y1900        평균 0.7 최대 1.4
+backlight y1907        평균 0.3 최대 0.6
+backlight y1930        평균 0.4 최대 0.7
+backlight y1936        평균 0.5 최대 1.0
+backlight y1972        평균 0.4 최대 1.0
+backlight y1978        평균 0.5 최대 1.0
+backlight y1988        평균 0.4 최대 0.9
+backlight y1990        평균 0.5 최대 1.1
+backlight y1998        평균 0.5 최대 1.1
+backlight y2005        평균 0.5 최대 1.1
+backlight y2011        평균 0.4 최대 0.9
+backlight y2026        평균 0.6 최대 1.1
+backlight y2026m       평균 0.5 최대 1.1
+backlight s_superia    평균 0.5 최대 1.2
+backlight s_pro400h    평균 0.5 최대 1.1
+backlight s_eterna     평균 0.4 최대 1.0
+backlight s_cchrome    평균 0.6 최대 1.2
+backlight s_acros      평균 0.4 최대 0.7
+backlight s_cneg       평균 0.5 최대 0.9
+backlight s_m3         평균 0.4 최대 0.7
+backlight s_m9         평균 0.5 최대 0.9
+backlight s_monochrom  평균 0.4 최대 0.5
+backlight s_lauthentic 평균 0.5 최대 1.0
+backlight s_lvivid     평균 0.5 최대 1.1
+backlight s_gr         평균 0.5 최대 1.0
+backlight s_iphone     평균 0.5 최대 1.0
+backlight f_wes        평균 0.5 최대 1.2
+backlight f_wkw        평균 0.5 최대 1.0
+backlight f_iwai       평균 0.4 최대 1.0
+backlight f_matrix     평균 0.4 최대 0.8
+backlight f_amelie     평균 0.5 최대 0.8
+backlight f_schindler  평균 0.5 최대 1.3
+backlight f_br2049     평균 0.4 최대 0.8
+backlight f_fincher    평균 0.5 최대 1.0
+backlight f_lalaland   평균 0.5 최대 1.0
+backlight f_madmax     평균 0.5 최대 0.9
+backlight f_godard     평균 0.4 최대 0.8
+backlight f_technicolor 평균 0.5 최대 1.0
+backlight f_kubrick    평균 0.5 최대 1.0
+backlight f_bong       평균 0.5 최대 1.1
+backlight f_parkcw     평균 0.5 최대 0.8
+== sunset. 색감 없이 화면과 원본의 차이 평균 0.0, 최대 0.0
+sunset    y1550        평균 0.3 최대 1.0
+sunset    y1839        평균 0.5 최대 1.2
+sunset    y1851        평균 1.1 최대 1.7
+sunset    y1880        평균 0.4 최대 1.1
+sunset    y1900        평균 0.7 최대 1.3
+sunset    y1907        평균 0.3 최대 0.7
+sunset    y1930        평균 0.4 최대 0.7
+sunset    y1936        평균 0.6 최대 1.2
+sunset    y1972        평균 0.3 최대 0.6
+sunset    y1978        평균 0.4 최대 1.0
+sunset    y1988        평균 0.4 최대 1.1
+sunset    y1990        평균 0.6 최대 1.2
+sunset    y1998        평균 0.4 최대 1.1
+sunset    y2005        평균 0.6 최대 0.8
+sunset    y2011        평균 0.4 최대 1.0
+sunset    y2026        평균 0.6 최대 1.1
+sunset    y2026m       평균 0.5 최대 0.8
+sunset    s_superia    평균 0.5 최대 0.8
+sunset    s_pro400h    평균 0.5 최대 1.2
+sunset    s_eterna     평균 0.4 최대 0.7
+sunset    s_cchrome    평균 0.5 최대 1.2
+sunset    s_acros      평균 0.5 최대 0.7
+sunset    s_cneg       평균 0.6 최대 1.0
+sunset    s_m3         평균 0.5 최대 0.8
+sunset    s_m9         평균 0.5 최대 1.1
+sunset    s_monochrom  평균 0.4 최대 0.6
+sunset    s_lauthentic 평균 0.5 최대 1.1
+sunset    s_lvivid     평균 0.5 최대 1.0
+sunset    s_gr         평균 0.5 최대 1.3
+sunset    s_iphone     평균 0.5 최대 1.0
+sunset    f_wes        평균 0.5 최대 1.3
+sunset    f_wkw        평균 0.5 최대 0.9
+sunset    f_iwai       평균 0.4 최대 0.8
+sunset    f_matrix     평균 0.5 최대 1.0
+sunset    f_amelie     평균 0.5 최대 1.0
+sunset    f_schindler  평균 0.5 최대 1.7
+sunset    f_br2049     평균 0.4 최대 0.8
+sunset    f_fincher    평균 0.5 최대 0.9
+sunset    f_lalaland   평균 0.5 최대 0.9
+sunset    f_madmax     평균 0.6 최대 1.3
+sunset    f_godard     평균 0.5 최대 0.8
+sunset    f_technicolor 평균 0.5 최대 1.2
+sunset    f_kubrick    평균 0.6 최대 1.1
+sunset    f_bong       평균 0.5 최대 0.9
+sunset    f_parkcw     평균 0.5 최대 1.0
+== night. 색감 없이 화면과 원본의 차이 평균 0.0, 최대 0.0
+night     y1550        평균 0.4 최대 0.8
+night     y1839        평균 0.4 최대 1.0
+night     y1851        평균 0.6 최대 1.3
+night     y1880        평균 0.4 최대 0.8
+night     y1900        평균 0.6 최대 1.3
+night     y1907        평균 0.3 최대 0.5
+night     y1930        평균 0.2 최대 0.8
+night     y1936        평균 0.6 최대 1.1
+night     y1972        평균 0.3 최대 0.7
+night     y1978        평균 0.5 최대 0.9
+night     y1988        평균 0.5 최대 1.2
+night     y1990        평균 0.7 최대 1.3
+night     y1998        평균 0.6 최대 1.4
+night     y2005        평균 0.5 최대 1.1
+night     y2011        평균 0.4 최대 1.1
+night     y2026        평균 0.6 최대 1.1
+night     y2026m       평균 0.5 최대 1.1
+night     s_superia    평균 0.6 최대 1.4
+night     s_pro400h    평균 0.4 최대 0.8
+night     s_eterna     평균 0.5 최대 1.3
+night     s_cchrome    평균 0.5 최대 0.9
+night     s_acros      평균 0.2 최대 0.6
+night     s_cneg       평균 0.5 최대 1.1
+night     s_m3         평균 0.2 최대 0.6
+night     s_m9         평균 0.6 최대 1.2
+night     s_monochrom  평균 0.3 최대 0.6
+night     s_lauthentic 평균 0.5 최대 1.0
+night     s_lvivid     평균 0.7 최대 1.7
+night     s_gr         평균 0.5 최대 0.9
+night     s_iphone     평균 0.7 최대 1.5
+night     f_wes        평균 0.5 최대 1.2
+night     f_wkw        평균 0.6 최대 1.2
+night     f_iwai       평균 0.4 최대 0.9
+night     f_matrix     평균 0.5 최대 1.0
+night     f_amelie     평균 0.5 최대 1.3
+night     f_schindler  평균 0.2 최대 0.8
+night     f_br2049     평균 0.5 최대 0.9
+night     f_fincher    평균 0.4 최대 1.1
+night     f_lalaland   평균 0.6 최대 1.6
+night     f_madmax     평균 0.5 최대 1.1
+night     f_godard     평균 0.2 최대 1.0
+night     f_technicolor 평균 0.6 최대 1.5
+night     f_kubrick    평균 0.6 최대 1.7
+night     f_bong       평균 0.6 최대 1.4
+night     f_parkcw     평균 0.4 최대 1.1
+화면과 저장이 모두 같음
+영상 색 표 y1550        평균 0.5 최대 1.3
+영상 색 표 y1839        평균 0.5 최대 1.2
+영상 색 표 y1851        평균 0.5 최대 1.8
+영상 색 표 y1880        평균 0.5 최대 1.0
+영상 색 표 y1900        평균 0.5 최대 1.1
+영상 색 표 y1907        평균 0.5 최대 1.4
+영상 색 표 y1930        평균 0.3 최대 1.0
+영상 색 표 y1936        평균 0.7 최대 2.9
+영상 색 표 y1972        평균 0.5 최대 1.4
+영상 색 표 y1978        평균 0.5 최대 1.0
+영상 색 표 y1988        평균 0.6 최대 2.0
+영상 색 표 y1990        평균 0.7 최대 3.2
+영상 색 표 y1998        평균 0.5 최대 1.2
+영상 색 표 y2005        평균 0.8 최대 2.5
+영상 색 표 y2011        평균 0.5 최대 1.2
+영상 색 표 y2026        평균 0.6 최대 1.3
+영상 색 표 y2026m       평균 0.5 최대 2.1
+영상 색 표 s_superia    평균 0.4 최대 1.3
+영상 색 표 s_pro400h    평균 0.5 최대 1.3
+영상 색 표 s_eterna     평균 0.5 최대 1.3
+영상 색 표 s_cchrome    평균 0.6 최대 1.5
+영상 색 표 s_acros      평균 0.4 최대 1.6
+영상 색 표 s_cneg       평균 0.6 최대 1.8
+영상 색 표 s_m3         평균 0.3 최대 1.5
+영상 색 표 s_m9         평균 0.7 최대 1.9
+영상 색 표 s_monochrom  평균 0.3 최대 1.2
+영상 색 표 s_lauthentic 평균 0.8 최대 2.5
+영상 색 표 s_lvivid     평균 0.7 최대 2.1
+영상 색 표 s_gr         평균 0.7 최대 2.6
+영상 색 표 s_iphone     평균 0.5 최대 1.9
+영상 색 표 f_wes        평균 0.6 최대 1.2
+영상 색 표 f_wkw        평균 0.7 최대 2.5
+영상 색 표 f_iwai       평균 0.5 최대 1.1
+영상 색 표 f_matrix     평균 0.5 최대 2.0
+영상 색 표 f_amelie     평균 0.7 최대 2.1
+영상 색 표 f_schindler  평균 0.5 최대 1.3
+영상 색 표 f_br2049     평균 0.6 최대 1.3
+영상 색 표 f_fincher    평균 0.6 최대 1.3
+영상 색 표 f_lalaland   평균 0.6 최대 2.6
+영상 색 표 f_madmax     평균 0.7 최대 3.0
+영상 색 표 f_godard     평균 0.2 최대 1.3
+영상 색 표 f_technicolor 평균 0.8 최대 2.7
+영상 색 표 f_kubrick    평균 0.6 최대 2.3
+영상 색 표 f_bong       평균 0.5 최대 1.5
+영상 색 표 f_parkcw     평균 0.8 최대 2.5
