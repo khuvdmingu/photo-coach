@@ -41,11 +41,14 @@ call_like_recents: 늘어난 사진 1장
 카메라 set-uid-state com.personal.photocoach idle: 
 누름: 2초 찍기
 찍음: vlog_blocked
-영상 막힘 안내: 움직이지 않아요
+영상 막힘 안내: 막고 있어요
 찍음: vlog_blocked_after
 카메라 reset-uid-state com.personal.photocoach: 
+누름: 다시 시도
+찍음: vlog_retry
 누름: 2초 찍기
 안 나옴: 1컷
+영상 풀린 뒤: None
 찍음: vlog_unblocked
 누름: 2초 찍기
 찍음: vlog_home
@@ -53,20 +56,23 @@ call_like_recents: 늘어난 사진 1장
 누름: 색감 고르기
 누름: 안개 낀 산
 누름: 닫기
-남은 자리 4656 MB
+남은 자리 4614 MB
 채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
 누름: 사진 찍기
 찍음: full_6mb
 자리 6MB: 늘어난 사진 1장
-채운 뒤: /dev/block/dm-46   6082144 5923156     16776 100% /data/user/0
+남은 자리 4630 MB
+채운 뒤: /dev/block/dm-46   6082144 5938916      1016 100% /data/user/0
 누름: 사진 찍기
 찍음: full_1mb
-자리 1MB: 늘어난 사진 1장
+자리 1MB: 늘어난 사진 0장
 누름: 사진 찍기
 찍음: full_after
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-25 03:07:36.945  4729  4827 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-25 03:07:47.189   555  1899 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-25 03:08:12.980  4888  5036 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 03:30:52.363  4782  4880 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-25 03:31:02.825   557  1900 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-25 03:31:24.485   426   426 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#253 parentId=252} producedId=1 frameNumber=4 -> producedId=1 frameNumber=2
+12-25 03:31:24.521   426   426 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#253 parentId=252} producedId=1 frameNumber=4 -> producedId=1 frameNumber=3
+12-25 03:31:30.122  4947  5091 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
