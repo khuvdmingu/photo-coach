@@ -1,40 +1,40 @@
+WARNING      | getEnvironmentConfig: No environment config is provided
+INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
+INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
+INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 37471 ms
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 37106 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 INFO         | Initialized camera with name: environment
 INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
 INFO         | createView
-INFO         | removeView: view=0x560b4f0d09a0
-ERROR        | bad color buffer handle 1570
+INFO         | removeView: view=0x55854f437760
+ERROR        | bad color buffer handle 1575
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b6c7dd080
+INFO         | removeView: view=0x55854beb1a20
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b34c62790
+INFO         | removeView: view=0x55855d7fc580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b34c63550
+INFO         | removeView: view=0x55855e841970
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b6663eb00
+INFO         | removeView: view=0x55855537ef20
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b6663e370
+INFO         | removeView: view=0x5585403e9290
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b34c631e0
+INFO         | removeView: view=0x5585403e9290
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b5eeb5760
+INFO         | removeView: view=0x5585403e9290
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x560b66894f20
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x560b66894f20
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x560b44fb5600
+INFO         | removeView: view=0x55855d091d90
 INFO         | Initialized camera with name: environment
 INFO         | createView
