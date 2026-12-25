@@ -242,8 +242,8 @@ def clip(name, n):
     log("%s: %s, %.0f초" % (name, got, time.time() - t))
     if got != "%d컷" % n:
         rows = adb("logcat", "-d", "-v", "time").splitlines()
-        keep = [r for r in rows if any(k in r for k in ("Recorder", "VideoCapture", "VideoEncoder", "AudioEncoder", "AudioSource", "Camera2CameraImpl", "CameraStateMachine", "SurfaceProcessor", "MediaCodec"))]
-        log("\n".join("    " + r[:220] for r in keep[-60:]))
+        keep = [r for r in rows if any(k in r for k in ("New public camera state", "Recorder internal state", "W/Recorder", "E/Recorder", "Finalize", "E/VideoEncoder"))]
+        log("\n".join("    " + r[:220] for r in keep[:60]))
 
 
 def camera_uid(state):
