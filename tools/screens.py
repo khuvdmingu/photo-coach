@@ -301,6 +301,13 @@ def sturdy():
         time.sleep(4)
         shot("font_change")
 
+    # 한참 나갔다 돌아왔을 때 멀쩡한 카메라를 멈췄다고 하지 않는지
+    for away in (5, 14):
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(away)
+        adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
+        log("%d초 나갔다 옴, 헛알림: %s" % (away, until("카메라가 멈췄어요", "다시 시도", seconds=9)))
+
     # 2초 영상에서 막힘. 먼저 막히지 않은 채로 한 컷을 찍어 견준다
     if tap("2초 영상", wait=6):
         clip("영상 막히기 전", 1)
