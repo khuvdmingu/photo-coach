@@ -238,7 +238,7 @@ def clip(name, n):
     adb("logcat", "-c")
     t = time.time()
     tap("2초 찍기", exact=True, wait=0)
-    got = until("%d컷" % n, "움직이지 않아요", "끊겨서", "준비하고", seconds=40)
+    got = until("%d컷" % n, "움직이지 않아요", "끊겨서", "준비하고", "카메라가 멈췄어요", seconds=40)
     log("%s: %s, %.0f초" % (name, got, time.time() - t))
     if got != "%d컷" % n:
         rows = adb("logcat", "-d", "-v", "time").splitlines()
@@ -308,10 +308,10 @@ def sturdy():
         time.sleep(3)
         tap("2초 찍기", exact=True, wait=2)
         shot("vlog_blocked")
-        log("영상 막힘 안내: " + str(until("막고 있어요", "움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
+        log("영상 막힘 안내: " + str(until("막고 있어요", "카메라가 멈췄어요", "움직이지 않아요", "끊겨서", "준비하고", seconds=25)))
         shot("vlog_blocked_after")
         camera_uid("reset-uid-state " + APP)
-        time.sleep(8)
+        until("다시 시도", seconds=12)
         if find("다시 시도", exact=True):
             tap("다시 시도", exact=True, wait=8)
         shot("vlog_retry")

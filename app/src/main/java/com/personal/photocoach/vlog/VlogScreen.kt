@@ -88,9 +88,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.personal.photocoach.camera.CLOSED_MS
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
@@ -178,6 +181,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     var zoom by remember { mutableFloatStateOf(1f) }
     var zooms by remember { mutableStateOf(1f..1f) }
     // 카메라를 못 쓰는 까닭과, 지금 열려 있는지 (아직 모르면 null)
+    // 카메라가 아무 말 없이 닫힌 채로 있을 때도 있다. 그때도 까닭을 알리고 다시 켤 수 있게 한다
     var trouble by remember { mutableStateOf<Trouble?>(null) }
     var live by remember { mutableStateOf<Boolean?>(null) }
     DisposableEffect(owner) {
@@ -185,7 +189,11 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         val state = Observer<CameraState> { s ->
             live = s.type == CameraState.Type.OPEN
             val error = s.error
-            if (error != null) Trouble.of(error.code)?.let { trouble = it } else if (live == true) trouble = null
+            if (error != null) Trouble.of(error.code)?.let { trouble = it }
+            else if (live == true) {
+                trouble = null
+                if (message == words["not_ready"]) message = null
+            }
         }
         val watch = Observer<androidx.camera.core.ZoomState?> { z ->
             if (z != null) {
@@ -211,6 +219,14 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             states?.removeObserver(state)
             camera.unbind()
             fx.release()
+        }
+    }
+
+    LaunchedEffect(live, trouble) {
+        if (live != false || trouble != null) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(CLOSED_MS)
+            trouble = Trouble.BROKEN
         }
     }
 
