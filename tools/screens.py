@@ -399,6 +399,28 @@ def style(name):
         time.sleep(4)
 
 
+def level(name):
+    """화면 단계를 그것이 될 때까지 넘긴다"""
+    for _ in range(4):
+        if find("화면 단계 " + name):
+            return
+        tap("화면 단계", wait=3)
+    log("못 바꿈: 화면 단계 " + name)
+
+
+def sample_photo():
+    """ISO 100, 1/200초, 밝기 +1 이 적힌 사진을 갤러리에 넣는다"""
+    from PIL import Image
+    from PIL.TiffImagePlugin import IFDRational
+    e = Image.Exif()
+    e[0x0110] = "Sample"
+    e[0x8769] = {0x829A: IFDRational(1, 200), 0x8827: 100, 0x9204: IFDRational(1, 1)}
+    Image.new("RGB", (1200, 1600), (120, 150, 180)).save("/tmp/sample.jpg", exif=e)
+    adb("push", "/tmp/sample.jpg", "/sdcard/Pictures/sample.jpg")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    time.sleep(3)
+
+
 def polish():
     """12-25 더한 것: 바뀐 밝기 표시, 껐다 켜도 남고 영상에도 입히는 색온도 느낌, 내 필터 되돌리기"""
     chip = "누르면 0으로 돌아가요"
@@ -431,22 +453,24 @@ def polish():
     style("열린 화면")
 
     log("== 프로 값 되돌리기 ==")
-    tap("사진 찍기", exact=True, wait=15)
-    tap("화면 단계", wait=3)
-    if tap("프로", exact=True, wait=6) and slide("ISO", 0.3):
-        seen("ISO ", "정한 ISO")
+    # 가상 폰은 ISO 를 직접 못 바꿔서 색온도로 본다. 가상 폰 사진에는 옮길 값이 없어 밝기 +1 이 적힌 사진을 넣는다
+    sample_photo()
+    level("심화")
+    if tap("프로", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
+        seen("색온도 ", "정한 색온도")
         shot("pro_before")
         tap("색감 고르기", wait=4)
         tap("추천", wait=2)
-        if tap("이 사진처럼 찍기", wait=4) and (tap("Photo taken", wait=4) or tap("Media", wait=4)) and tap("느낌 맞추기", wait=5):
-            shot("pro_followed")
-            tap("되돌리기", exact=True, wait=8)
-            seen("ISO ", "되돌린 ISO")
-            shot("pro_restored")
-        tap("사진", exact=True, wait=4)
-    # 심화에서 간단, 다시 중간
-    tap("화면 단계", wait=3)
-    tap("화면 단계", wait=3)
+        if tap("이 사진처럼 찍기", wait=4) and tap("Photo taken", wait=4):
+            shot("pro_recipe")
+            if tap("느낌 맞추기", wait=6):
+                shot("pro_followed")
+                tap("되돌리기", exact=True, wait=8)
+                seen("색온도 ", "되돌린 색온도")
+                shot("pro_restored")
+            else:
+                back()
+    level("중간")
 
     log("== 색온도 느낌 ==")
     warm = "색온도 느낌 따뜻하게"
