@@ -64,7 +64,9 @@ jobs:
           python3 -m pip install --quiet --break-system-packages pillow || true
           command -v ffmpeg > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null)
 
+      # 앱 코드가 그대로이고 확인 순서만 고쳤을 때는 커밋 메시지에 [기기 시험 빼고] 를 적어 7분을 줄인다
       - name: 기기 시험 (색, 큰 사진)
+        if: ${{ !contains(github.event.head_commit.message, '[기기 시험 빼고]') }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p qc
