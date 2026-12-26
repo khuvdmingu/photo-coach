@@ -75,8 +75,11 @@ fun ZoomRuler(
     stops: List<Float>,
     rot: Float,
     modifier: Modifier = Modifier,
+    /** 끌다가 큰 눈금을 지날 때 */
+    onStep: () -> Unit = {},
     onZoom: (Float) -> Unit,
 ) {
+    val step by rememberUpdatedState(onStep)
     val zoomNow by rememberUpdatedState(zoom)
     val rangeNow by rememberUpdatedState(range)
     val stopsNow by rememberUpdatedState(stops)
@@ -106,7 +109,9 @@ fun ZoomRuler(
                 detectHorizontalDragGestures(onDragStart = { drag[0] = zoomNow }) { change, dx ->
                     change.consume()
                     val r = rangeNow
-                    drag[0] = (drag[0] * exp(-dx / unit)).coerceIn(r.start, r.endInclusive)
+                    val before = drag[0]
+                    drag[0] = (before * exp(-dx / unit)).coerceIn(r.start, r.endInclusive)
+                    if (crossedStop(before, drag[0], stopsNow)) step()
                     set(drag[0])
                 }
             },

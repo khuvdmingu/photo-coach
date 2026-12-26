@@ -20,6 +20,7 @@ import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
+import com.personal.photocoach.ui.Arrive
 import com.personal.photocoach.ui.CameraScreen
 import com.personal.photocoach.ui.DeviceCheckScreen
 import com.personal.photocoach.ui.GlossaryScreen
@@ -88,32 +89,36 @@ class MainActivity : ComponentActivity() {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
                         BackHandler(onBack = back)
                         var habitLog by remember { mutableStateOf(prefs.habits) }
-                        GlossaryScreen(
-                            content = content,
-                            learned = learned,
-                            habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
-                            onForget = { prefs.habits = ""; habitLog = "" },
-                            onLearn = learn,
-                            onBack = back,
-                        )
+                        Arrive {
+                            GlossaryScreen(
+                                content = content,
+                                learned = learned,
+                                habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
+                                onForget = { prefs.habits = ""; habitLog = "" },
+                                onLearn = learn,
+                                onBack = back,
+                            )
+                        }
                     }
                     Route.SETTINGS -> {
                         BackHandler { route = Route.CAMERA }
-                        SettingsScreen(
-                            prefs = prefs,
-                            onBack = { route = Route.CAMERA },
-                            onDeviceCheck = { route = Route.DEVICE },
-                            onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
-                            onReplayOnboarding = {
-                                prefs.onboarded = false
-                                replaying = true
-                                route = Route.ONBOARDING
-                            },
-                        )
+                        Arrive {
+                            SettingsScreen(
+                                prefs = prefs,
+                                onBack = { route = Route.CAMERA },
+                                onDeviceCheck = { route = Route.DEVICE },
+                                onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
+                                onReplayOnboarding = {
+                                    prefs.onboarded = false
+                                    replaying = true
+                                    route = Route.ONBOARDING
+                                },
+                            )
+                        }
                     }
                     Route.DEVICE -> {
                         BackHandler { route = Route.SETTINGS }
-                        DeviceCheckScreen(onBack = { route = Route.SETTINGS })
+                        Arrive { DeviceCheckScreen(onBack = { route = Route.SETTINGS }) }
                     }
                 }
             }

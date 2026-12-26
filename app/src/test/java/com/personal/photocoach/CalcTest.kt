@@ -13,6 +13,8 @@ import com.personal.photocoach.data.Looks
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.phoneName
 import com.personal.photocoach.device.zoomLabel
+import com.personal.photocoach.ui.crossedStop
+import com.personal.photocoach.ui.pullCloses
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -129,6 +131,26 @@ class CalcTest {
         assertEquals(Trouble.BROKEN, Trouble.of(CameraState.ERROR_STREAM_CONFIG))
         assertNull(Trouble.of(CameraState.ERROR_OTHER_RECOVERABLE_ERROR))
         for (t in Trouble.entries) assertTrue(t.text.endsWith("요.") && "·" !in t.text)
+    }
+
+    /** 배율을 끌 때 칩 배율을 지나거나 닿을 때만 톡 알린다. 머물거나 사이에서 움직일 때는 조용하다 */
+    @Test fun zoomTicksOnlyAtStops() {
+        val stops = listOf(0.6f, 1f, 2f, 3f, 5f)
+        assertTrue(crossedStop(0.95f, 1f, stops))
+        assertTrue(crossedStop(1.9f, 2.1f, stops))
+        assertTrue(crossedStop(2.1f, 1.9f, stops))
+        assertFalse(crossedStop(1f, 1.2f, stops))
+        assertFalse(crossedStop(1.2f, 1.8f, stops))
+        assertFalse(crossedStop(2f, 2f, stops))
+    }
+
+    /** 시트는 넉넉히 끌어내렸거나 아래로 튕겼을 때만 닫힌다. 많이 내렸어도 위로 튕기면 되돌아간다 */
+    @Test fun sheetClosesOnlyWhenPulledDown() {
+        assertFalse(pullCloses(100f, 1000, 0f, 700f))
+        assertTrue(pullCloses(300f, 1000, 0f, 700f))
+        assertTrue(pullCloses(40f, 1000, 900f, 700f))
+        assertFalse(pullCloses(600f, 1000, -900f, 700f))
+        assertFalse(pullCloses(300f, 0, 0f, 700f))
     }
 
     @Test fun lensAndZoomNames() {

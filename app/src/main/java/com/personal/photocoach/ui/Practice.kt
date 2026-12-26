@@ -1,5 +1,8 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -108,6 +112,10 @@ private val shelf = listOf(
 /** 권하는 쪽 사진에 어디를 보면 되는지 그린다. 밝은 곳에서도 보이게 어두운 테두리를 깐다 */
 @Composable
 private fun Marks(marks: List<Mark>, modifier: Modifier) {
+    // 손으로 긋듯 처음부터 끝까지 그려 나간다
+    val draw = remember(marks) { Animatable(0f) }
+    LaunchedEffect(marks) { draw.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
+    val measure = remember { PathMeasure() }
     Canvas(modifier) {
         val thin = 1.dp.toPx()
         val dash = PathEffect.dashPathEffect(floatArrayOf(8 * thin, 6 * thin))
@@ -119,8 +127,12 @@ private fun Marks(marks: List<Mark>, modifier: Modifier) {
                 path.moveTo(p(0).x, p(0).y)
                 for (i in 2 until m.at.size step 2) path.lineTo(p(i).x, p(i).y)
             }
-            drawPath(path, Ink.GuideShadow, style = Stroke(5 * thin, cap = StrokeCap.Round))
-            drawPath(path, Ink.Good, style = Stroke(2.5f * thin, cap = StrokeCap.Round, pathEffect = dash))
+            val part = if (draw.value >= 1f) path else Path().also {
+                measure.setPath(path, false)
+                measure.getSegment(0f, measure.length * draw.value, it, true)
+            }
+            drawPath(part, Ink.GuideShadow, style = Stroke(5 * thin, cap = StrokeCap.Round))
+            drawPath(part, Ink.Good, style = Stroke(2.5f * thin, cap = StrokeCap.Round, pathEffect = dash))
         }
     }
 }

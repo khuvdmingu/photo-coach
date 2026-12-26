@@ -24,7 +24,9 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.camera.view.video.AudioConfig
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,7 +53,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -605,8 +607,11 @@ private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onClick: 
             drawArc(if (enabled) Ink.Text else Ink.Line, 0f, 360f, false, at, box, style = Stroke(w))
             if (on) drawArc(Ink.Danger, -90f, 360f * f, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
         }
+        // 동그라미가 네모로 오므라든다
+        val side by animateDpAsState(if (on) 28.dp else 56.dp, spring(dampingRatio = 0.7f, stiffness = 420f), label = "record side")
+        val corner by animateDpAsState(if (on) 8.dp else 28.dp, label = "record corner")
         Box(
-            Modifier.size(if (on) 28.dp else 56.dp).clip(if (on) SquircleShape(8.dp, Radii.SMOOTHING) else CircleShape)
+            Modifier.size(side).clip(RoundedCornerShape(corner))
                 .background(if (enabled) Ink.Danger else Ink.Muted),
         )
     }

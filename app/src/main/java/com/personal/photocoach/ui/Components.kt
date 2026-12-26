@@ -3,6 +3,7 @@ package com.personal.photocoach.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,26 +39,42 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
 @Composable
@@ -194,8 +212,42 @@ fun Hairline(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(Ink.Line))
 }
 
+/** 시트를 아래로 끌어 닫기. 안의 글이 맨 위까지 올라간 뒤에도 더 끌면 시트가 따라 내려온다 */
+private class SheetPull(private val scope: CoroutineScope, private val flick: Float, private val dismiss: () -> Unit) : NestedScrollConnection {
+    var y by mutableFloatStateOf(0f)
+    var height = 0
+    private var settling: Job? = null
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // 내려온 시트를 다시 밀어 올리는 동안에는 글보다 시트가 먼저 움직인다
+        if (y <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+        settling?.cancel()
+        val used = maxOf(available.y, -y)
+        y += used
+        return Offset(0f, used)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+        settling?.cancel()
+        y += available.y
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (y <= 0f) return Velocity.Zero
+        if (pullCloses(y, height, available.y, flick)) dismiss()
+        else settling = scope.launch { animate(y, 0f, animationSpec = spring(dampingRatio = 0.85f, stiffness = 500f)) { v, _ -> y = v } }
+        return available
+    }
+}
+
+/** 끌어내린 시트를 놓았을 때 닫을지: 4분의 1 넘게 내렸거나 아래로 빠르게 튕겼을 때. 위로 튕기면 닫지 않는다 */
+fun pullCloses(y: Float, height: Int, speed: Float, flick: Float): Boolean =
+    if (speed < -flick) false else speed > flick || height > 0 && y > height * 0.25f
+
 /**
- * 아래에서 올라오는 유리 시트. 바깥을 누르거나 뒤로 가기를 하면 [onDismiss].
+ * 아래에서 올라오는 유리 시트. 바깥을 누르거나, 아래로 끌어내리거나, 뒤로 가기를 하면 [onDismiss].
  * 화면 맨 위 Box 안에서 부른다. [haze] 가 있으면 뒤(카메라 화면)를 흐리게 비춘다.
  * [side] 가 1 이면 오른쪽, -1 이면 왼쪽에서 나오는 옆 시트 (폰을 가로로 들었을 때). 옆 시트는 안이 넘치면 굴린다.
  */
@@ -209,11 +261,16 @@ fun BoxScope.Sheet(
 ) {
     val dismiss by rememberUpdatedState(onDismiss)
     BackHandler(enabled = visible) { dismiss() }
+    val scope = rememberCoroutineScope()
+    val flick = with(LocalDensity.current) { 700.dp.toPx() }
+    val pull = remember { SheetPull(scope, flick) { dismiss() } }
+    LaunchedEffect(visible) { if (visible) pull.y = 0f }
     AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut()) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.35f))
+                // 끌어내린 만큼 뒤 화면이 밝아진다
+                .drawBehind { drawRect(Color.Black, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
                 .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
         )
     }
@@ -231,9 +288,13 @@ fun BoxScope.Sheet(
     ) {
         val shape = remember(side) { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
         if (side == 0) {
+            DisposableEffect(Unit) { onDispose { pull.y = 0f } }
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .offset { IntOffset(0, pull.y.roundToInt()) }
+                    .onSizeChanged { pull.height = it.height }
+                    .nestedScroll(pull)
                     .statusBarsPadding()
                     .glass(haze, shape, solid = haze == null)
                     // 시트 안 빈 곳을 눌러도 닫히지 않게 누름을 삼킨다
@@ -242,9 +303,14 @@ fun BoxScope.Sheet(
                     // 글을 쓰는 시트(2초 영상 제목)가 자판에 가리지 않게
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
-                content = content,
-            )
+                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            ) {
+                // 끌어내릴 수 있다는 표시
+                Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(36.dp, 4.dp).clip(CircleShape).background(Ink.TextFaint.copy(alpha = 0.5f)))
+                }
+                content()
+            }
         } else {
             Column(
                 Modifier
@@ -283,6 +349,19 @@ fun KeepAwake(on: Boolean) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
+}
+
+/** 새 화면이 열릴 때 살짝 올라오며 나타난다. 앞 화면과 겹치지 않아 카메라를 두 번 켜지 않는다 */
+@Composable
+fun Arrive(content: @Composable () -> Unit) {
+    val come = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { come.animateTo(1f, spring(dampingRatio = 1f, stiffness = 380f)) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = come.value
+            translationY = 24.dp.toPx() * (1f - come.value)
+        },
+    ) { content() }
 }
 
 /** 조금 흐리게 (못 쓰는 단추, 아직 안 본 용어) */

@@ -1,0 +1,209 @@
+package com.personal.photocoach.ui
+
+import android.content.ContentUris
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.LookShader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * 카메라 화면의 움직임 (12-27). 무엇이 일어났는지 알리는 움직임만 둔다.
+ * 폰 설정에서 애니메이션을 끄면 Compose 가 모두 바로 끝낸다.
+ */
+
+/** 찍는 순간 화면이 짧게 어두워졌다 돌아온다. 무음이나 피드백 없음이어도 찍힌 것을 알 수 있다. [shots] 가 늘 때마다 한 번 */
+@Composable
+fun ShutterBlink(shots: Int) {
+    val first = remember { shots }
+    val dark = remember { Animatable(0f) }
+    LaunchedEffect(shots) {
+        if (shots == first) return@LaunchedEffect
+        dark.snapTo(0.9f)
+        dark.animateTo(0f, tween(240, easing = LinearOutSlowInEasing))
+    }
+    Canvas(Modifier.fillMaxSize()) { if (dark.value > 0f) drawRect(Ink.Bg, alpha = dark.value) }
+}
+
+/** 마지막에 찍은 사진. [uri] 가 없으면 아직 저장하는 중이다. [no] 는 몇 번째로 찍은 것인지 */
+class LastShot(val no: Int, val uri: Uri?, val image: ImageBitmap, val info: ShotInfo? = null)
+
+/** 아래 줄의 작은 사진. 새 사진이 들어오면([bump]) 한 번 튄다 */
+@Composable
+fun LastPhoto(shot: LastShot, bump: Int, rot: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val first = remember { bump }
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(bump) {
+        if (bump == first) return@LaunchedEffect
+        pop.snapTo(1.16f)
+        pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
+    }
+    val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
+    Box(
+        modifier.semantics { contentDescription = if (shot.uri == null) "찍은 사진을 저장하고 있어요" else "마지막에 찍은 사진 열기" }
+            .press(onClick).size(48.dp).padding(2.dp)
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+                rotationZ = rot
+            }
+            .clip(shape).border(1.5.dp, Ink.Text, shape),
+    ) { Image(shot.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+}
+
+/** 찍은 사진이 미리보기([from])에서 아래 작은 사진([to])으로 날아간다. 그림은 정사각형이고, 폰을 든 방향([rot])으로 바로 세운다 */
+@Composable
+fun PhotoFlight(image: ImageBitmap, from: Rect, to: Rect, rot: Float, onLand: () -> Unit) {
+    val land by rememberUpdatedState(onLand)
+    val go = remember(image) { Animatable(0f) }
+    LaunchedEffect(image) {
+        go.animateTo(1f, tween(440, easing = FastOutSlowInEasing))
+        land()
+    }
+    val hole = remember { Path() }
+    Canvas(Modifier.fillMaxSize()) {
+        val t = go.value
+        val side = lerp(min(from.width, from.height), to.width - 4.dp.toPx(), t)
+        // 옆으로는 조금 늦게 움직여서 곧은 줄이 아니라 살짝 휘어 내려간다
+        val c = Offset(lerp(from.center.x, to.center.x, t * t), lerp(from.center.y, to.center.y, t))
+        val at = Rect(c.x - side / 2f, c.y - side / 2f, c.x + side / 2f, c.y + side / 2f)
+        hole.reset()
+        hole.addRoundRect(RoundRect(at, CornerRadius(lerp(Radii.Card.toPx(), 12.dp.toPx(), t))))
+        rotate(rot, c) {
+            clipPath(hole) {
+                val cut = min(image.width, image.height)
+                drawImage(
+                    image,
+                    srcOffset = IntOffset((image.width - cut) / 2, (image.height - cut) / 2),
+                    srcSize = IntSize(cut, cut),
+                    dstOffset = IntOffset(at.left.roundToInt(), at.top.roundToInt()),
+                    dstSize = IntSize(side.roundToInt(), side.roundToInt()),
+                )
+            }
+        }
+    }
+}
+
+/** 방금 찍은 화면을 작은 정사각형으로 뜬다. 색감도 같이 입힌다. [quarter] 만큼 거꾸로 돌려 바로 세워 둔다 */
+internal suspend fun shotFrame(view: PreviewView, params: LookParams, quarter: Int): ImageBitmap? {
+    if (view.width <= 0 || view.height <= 0) return null
+    val w = 320
+    val frame = runCatching { view.smallFrame(w, (w * view.height.toFloat() / view.width).toInt().coerceAtLeast(1)) ?: view.bitmap }.getOrNull() ?: return null
+    return withContext(Dispatchers.Default) {
+        runCatching {
+            val square = squareOf(frame, 320, -quarter * 90f)
+            (if (params.isIdentity) square else LookShader.render(square, params)).asImageBitmap()
+        }.getOrNull()
+    }
+}
+
+/** 가운데를 정사각형으로 잘라 한 변 [px] 로 줄이고 [deg] 만큼 돌린다 */
+internal fun squareOf(src: android.graphics.Bitmap, px: Int, deg: Float): android.graphics.Bitmap {
+    val side = minOf(src.width, src.height)
+    val m = android.graphics.Matrix()
+    m.postScale(px.toFloat() / side, px.toFloat() / side)
+    if (deg != 0f) m.postRotate(deg)
+    return android.graphics.Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side, m, true)
+}
+
+/** 사진 한 장을 작게 연다. 지웠거나 못 열면 null */
+suspend fun smallPhoto(context: Context, uri: Uri): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching { context.contentResolver.loadThumbnail(uri, android.util.Size(240, 240), null).asImageBitmap() }.getOrNull()
+}
+
+/** 이 앱이 마지막으로 저장한 사진. 앱이 만든 사진은 권한 없이 볼 수 있다. 색을 입힌 사진은 원본보다 나중에 저장된다 */
+suspend fun newestPhoto(context: Context): Uri? = withContext(Dispatchers.IO) {
+    runCatching {
+        val all = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        context.contentResolver.query(
+            all, arrayOf(MediaStore.MediaColumns._ID),
+            MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.MIME_TYPE + " = ?",
+            arrayOf(Environment.DIRECTORY_PICTURES + "/PhotoCoach%", "image/jpeg"),
+            MediaStore.MediaColumns._ID + " DESC",
+        )?.use { if (it.moveToFirst()) ContentUris.withAppendedId(all, it.getLong(0)) else null }
+    }.getOrNull()
+}
+
+/** 한 자리에 번갈아 나오는 카드 하나. [key] 가 같으면 같은 카드로 보고 내용만 바꾼다 */
+class Face(val key: String, val content: @Composable () -> Unit)
+
+/**
+ * 안내 카드 자리. 카드가 바뀌면 앞 카드는 옅어지고 새 카드가 아래에서 살짝 올라온다.
+ * 사라지는 카드가 새 내용으로 바뀌어 보이지 않게 마지막 모습을 들고 있는다.
+ */
+@Composable
+fun FaceSlot(face: Face?, modifier: Modifier = Modifier) {
+    val now by rememberUpdatedState(face)
+    val old = remember { HashMap<String, Face>() }
+    SideEffect {
+        if (old.size > 8) old.clear()
+        if (face != null) old[face.key] = face
+    }
+    AnimatedContent(
+        targetState = face?.key.orEmpty(),
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(tween(200, delayMillis = 60)) + slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 5 })
+                .togetherWith(fadeOut(tween(110)))
+                .using(SizeTransform(clip = false))
+        },
+        contentAlignment = Alignment.BottomCenter,
+        label = "face",
+    ) { key ->
+        val f = now
+        (if (f != null && f.key == key) f else old[key])?.content?.invoke()
+    }
+}
+
+/** 배율이 [from] 에서 [to] 로 가며 칩 배율(1배, 2배 …)을 지나거나 닿았나. 끌 때 손끝에 톡 알리려고 */
+fun crossedStop(from: Float, to: Float, stops: List<Float>): Boolean = stops.any { (from < it) != (to < it) }
