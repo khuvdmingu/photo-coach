@@ -1106,7 +1106,9 @@ fun CameraScreen(
     }
 
     // 안내 카드 (세로면 아래, 가로면 사람 눈 기준 아래 = 폰의 옆).
-    // 사라지는 카드도 잠깐 보이니, 바뀌는 값은 여기서 잡아 두고 쓴다 (FaceSlot)
+    // 사라지는 카드도 잠깐 보이니, 바뀌는 값은 여기서 잡아 두고 쓴다 (FaceSlot).
+    // 내용에 따라 Face 의 키가 달라지는 곳은 같은 값으로 key 를 두른다. 두르지 않으면 Compose 가 그리는 함수를
+    // 하나로 돌려써서, 사라지는 카드에도 새 글이 들어가 같은 글이 두 겹으로 보인다
     val tipArea: @Composable (Modifier) -> Unit = { mod ->
         Column(mod) {
             val w = pick.warning
@@ -1124,16 +1126,20 @@ fun CameraScreen(
                 busy -> if (slow) Face("busy") { StatusBar("사진을 저장하고 있어요", null) } else null
                 left > 0 -> Face("count") { StatusBar("${left}초 뒤에 찍어요", null, "취소") { cancelTimer() } }
                 hearing != VoiceState.Idle -> Face("voice") { VoiceCard(hearing, null) { voice.cancel() } }
-                message != null -> Face("notice " + message.text) {
-                    StatusBar(message.text, null, message.label) {
-                        notice = null
-                        message.action?.invoke()
+                message != null -> key(message.text) {
+                    Face("notice " + message.text) {
+                        StatusBar(message.text, null, message.label) {
+                            notice = null
+                            message.action?.invoke()
+                        }
                     }
                 }
-                taken != null -> Face("series " + taken.size) {
-                    StatusBar(Series.say(content.series, taken.size), null, "그만두기") {
-                        series = null
-                        notifyUser(content.series.getValue("stopped"))
+                taken != null -> key(taken.size) {
+                    Face("series " + taken.size) {
+                        StatusBar(Series.say(content.series, taken.size), null, "그만두기") {
+                            series = null
+                            notifyUser(content.series.getValue("stopped"))
+                        }
                     }
                 }
                 framing.active -> Face("guide") {
@@ -1142,19 +1148,25 @@ fun CameraScreen(
                         controller.setZoom(suggested)
                     }
                 }
-                learning != null -> Face("try " + learning.id) { MissionCard(learning) { onMission(null) } }
-                coachOn && w != null -> Face("tip " + w.id) {
-                    TipCard(
-                        tip = available(w), term = content.term(w.term),
-                        isNewTerm = w.term != null && w.term !in learned, haze = null, compact = landscape,
-                        onAction = ::onTipAction, onTerm = { openTerm = it }, onSnooze = { coach.snooze(w.id) },
-                    )
+                learning != null -> key(learning.id) {
+                    Face("try " + learning.id) { MissionCard(learning) { onMission(null) } }
+                }
+                coachOn && w != null -> key(w.id) {
+                    Face("tip " + w.id) {
+                        TipCard(
+                            tip = available(w), term = content.term(w.term),
+                            isNewTerm = w.term != null && w.term !in learned, haze = null, compact = landscape,
+                            onAction = ::onTipAction, onTerm = { openTerm = it }, onSnooze = { coach.snooze(w.id) },
+                        )
+                    }
                 }
                 coachOn && good -> {
                     val idle = pick.idle
-                    Face("good " + idle?.id) {
-                        GoodBadge(idle = idle?.let { available(it) }, haze = null,
-                            compact = landscape, onTerm = ::openTermById, onAction = ::onTipAction)
+                    key(idle?.id) {
+                        Face("good " + idle?.id) {
+                            GoodBadge(idle = idle?.let { available(it) }, haze = null,
+                                compact = landscape, onTerm = ::openTermById, onAction = ::onTipAction)
+                        }
                     }
                 }
                 else -> null
