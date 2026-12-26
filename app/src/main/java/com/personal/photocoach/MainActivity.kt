@@ -1,6 +1,7 @@
 package com.personal.photocoach
 
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Content
@@ -33,6 +35,10 @@ import com.personal.photocoach.vlog.VlogScreen
 private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
 
 class MainActivity : ComponentActivity() {
+    /** 볼륨 버튼과 리모컨으로 찍기 */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        ShutterKeys.handle(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount) || super.dispatchKeyEvent(event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Ink.Bg.toArgb()),
@@ -84,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     )
                     Route.VLOG -> {
                         val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, prefs.lookWarmth, grade = Grade.parse(prefs.grade)) }
-                        VlogScreen(content.vlog, prefs.feedback, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
+                        VlogScreen(content.vlog, prefs.feedback, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
                     }
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }

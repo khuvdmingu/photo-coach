@@ -98,6 +98,7 @@ import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PhotoMetaReader
 import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.color.ColorLabPanel
@@ -812,6 +813,14 @@ fun CameraScreen(
             countdown = 0
             takeNow()
         }
+    }
+
+    // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
+    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || zoomed != null
+    val pressed by rememberUpdatedState { shoot() }
+    DisposableEffect(covered) {
+        if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
+        onDispose { ShutterKeys.onPress = null }
     }
 
     fun runVoice(candidates: List<String>) {

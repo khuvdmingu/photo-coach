@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,6 +107,7 @@ import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.device.S25Ultra
@@ -150,7 +152,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -349,6 +351,14 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         } else {
             start()
         }
+    }
+
+    // 볼륨 버튼과 리모컨으로도 찍는다
+    val pressed by rememberUpdatedState { onShutter() }
+    val covered = options || exporting != null
+    DisposableEffect(covered) {
+        if (!covered && volumeKeys) ShutterKeys.onPress = { pressed() }
+        onDispose { ShutterKeys.onPress = null }
     }
 
     fun export() {

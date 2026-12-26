@@ -729,6 +729,18 @@ def motion():
         shot("looks_pull_small")
         back()
         time.sleep(1)
+    # 볼륨 버튼: 카메라에서는 찍고, 시트가 떠 있으면 찍지 않는다
+    n = photos()
+    adb("shell", "input", "keyevent", "24")
+    time.sleep(8)
+    log("볼륨 버튼으로 찍기: %d장에서 %d장" % (n, photos()))
+    if tap("색감 고르기", wait=4):
+        n = photos()
+        adb("shell", "input", "keyevent", "25")
+        time.sleep(6)
+        log("시트가 떠 있을 때 볼륨 버튼: %d장에서 %d장" % (n, photos()))
+        back()
+        time.sleep(1)
     # 고르기 띠
     food = at("음식")
     film("choice", food, start=1.0, take=24)
