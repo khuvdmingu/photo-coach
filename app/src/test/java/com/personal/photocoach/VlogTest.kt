@@ -1,5 +1,6 @@
 package com.personal.photocoach
 
+import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.vlog.LookCube
 import com.personal.photocoach.vlog.VlogStore
 import org.json.JSONObject
@@ -43,6 +44,15 @@ class VlogTest {
         assertEquals(0xFF00FF00.toInt(), c[0][n - 1][0])
         assertEquals(0xFF0000FF.toInt(), c[0][0][n - 1])
         assertEquals(0xFF000000.toInt(), c[0][0][0])
+    }
+
+    /** 사진 화면에서 고른 색온도 느낌은 영상에도 남고, 색 표에 못 담는 질감만 빠진다 */
+    @Test fun videoKeepsWarmth() {
+        val warm = LookCube.colorOnly(LookParams(null, 1f, 0.35f))
+        assertEquals(0.35f, warm.warmth, 0f)
+        assertEquals(0f, warm.texture, 0f)
+        assertTrue(!warm.isIdentity)
+        assertTrue(LookCube.colorOnly(LookParams(null, 1f, 0f)).isIdentity)
     }
 
     @Test fun shotOrderAndWords() {

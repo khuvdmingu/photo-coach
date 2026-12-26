@@ -1,5 +1,6 @@
 package com.personal.photocoach
 
+import android.Manifest
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
+import android.graphics.RenderEffect
 import android.graphics.Rect
 import android.graphics.Shader
 import android.media.ExifInterface
@@ -23,14 +25,30 @@ import android.provider.MediaStore
 import android.view.PixelCopy
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.camera.core.CameraSelector
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.personal.photocoach.camera.BindConfig
+import com.personal.photocoach.camera.CLOSED_MS
+import com.personal.photocoach.camera.CameraController
+import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.camera.HdrLight
+import com.personal.photocoach.camera.HdrMath
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PostProcess
+import com.personal.photocoach.camera.SpotShader
 import com.personal.photocoach.camera.statsFromBitmap
+import com.personal.photocoach.coach.Area
 import com.personal.photocoach.coach.Glow
+import com.personal.photocoach.coach.SpotMood
+import com.personal.photocoach.coach.Spotlight
+import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.data.Content
+import com.personal.photocoach.data.Ratio
+import com.personal.photocoach.ui.subjectsIn
 import com.personal.photocoach.vlog.LookCube
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -104,14 +122,17 @@ class SavedColorTest {
         inst.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private fun onScreen(photo: Bitmap, p: LookParams): Bitmap {
+    private fun onScreen(photo: Bitmap, p: LookParams): Bitmap =
+        onScreen(photo) { if (p.isIdentity) null else LookShader.previewEffect(p, W.toFloat(), H.toFloat(), 0f) }
+
+    private fun onScreen(photo: Bitmap, effect: () -> RenderEffect?): Bitmap {
         val drawn = CountDownLatch(1)
         val a = activity
         inst.runOnMainSync {
             val v = ImageView(a).apply {
                 scaleType = ImageView.ScaleType.FIT_XY
                 setImageBitmap(photo)
-                if (!p.isIdentity) setRenderEffect(LookShader.previewEffect(p, W.toFloat(), H.toFloat(), 0f))
+                effect()?.let(::setRenderEffect)
             }
             a.setContentView(FrameLayout(a).apply { addView(v, FrameLayout.LayoutParams(W, H)) })
             fun later(n: Int) { v.postOnAnimation { if (n == 0) drawn.countDown() else { v.invalidate(); later(n - 1) } } }
@@ -187,8 +208,7 @@ class SavedColorTest {
         return d.average().toFloat() to d.max()
     }
 
-    private fun sheet(name: String, tiles: List<Pair<String, Bitmap>>, across: Int, w: Int) {
-        val h = w * H / W
+    private fun sheet(name: String, tiles: List<Pair<String, Bitmap>>, across: Int, w: Int, h: Int = w * H / W) {
         val rows = (tiles.size + across - 1) / across
         val s = Bitmap.createBitmap(across * (w + 6), rows * (h + 24), Bitmap.Config.ARGB_8888)
         val c = Canvas(s)
@@ -228,6 +248,102 @@ class SavedColorTest {
             sheet("looks_$name", tiles, 10, 150)
         }
         log(if (bad.isEmpty()) "화면과 저장이 모두 같음" else "다른 것 ${bad.size}:\n" + bad.joinToString("\n"))
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** 주인공 살리기의 두 분위기: 화면과 저장이 같고, 영화처럼은 둘레의 색을 덜고 어둡게 하되 차갑게 하지 않는다 */
+    @Test fun spotMoodsMatchAndDiffer() {
+        val g = Glow(0.5f, 0.38f, 0.25f, 0.28f)
+        // 12 x 16 칸의 네 귀퉁이와 밝힌 자리의 평균 색
+        fun edge(b: Bitmap) = cells(b).let { c -> FloatArray(3) { i -> listOf(0, 11, 180, 191).map { k -> c[k][i] }.average().toFloat() } }
+        fun mid(b: Bitmap) = cells(b).let { c -> FloatArray(3) { i -> listOf(65, 66, 77, 78).map { k -> c[k][i] }.average().toFloat() } }
+        for ((name, photo) in photos) {
+            val got = SpotMood.entries.associateWith { mood ->
+                val seen = onScreen(photo) { SpotShader.effect(g, 0.6f, mood, W.toFloat(), H.toFloat()) }
+                val src = insert(scaled(photo, W * 2, H * 2), "qc_spot")
+                val saved = PostProcess.spotlight(app, src, g, 0.6f, mood)
+                assertNotNull("$name $mood", saved)
+                val b = scaled(open(saved!!), W, H)
+                val (mean, max) = gap(seen, b)
+                log("주인공 살리기 $name ${mood.key}: 평균 %.1f 최대 %.1f".format(mean, max))
+                assertTrue("$name $mood 평균 $mean 최대 $max", mean < 3f && max < 12f)
+                assertTrue("원본은 남는다", exists(src))
+                drop(src, saved)
+                b
+            }
+            sheet("spot_$name", listOf("원본" to photo, "공연처럼" to got.getValue(SpotMood.STAGE), "영화처럼" to got.getValue(SpotMood.FILM)), 3, 360)
+            val film = got.getValue(SpotMood.FILM)
+            val (e0, e1) = edge(photo) to edge(film)
+            val (m0, m1) = mid(photo) to mid(film)
+            log("  둘레 %s → %s, 안쪽 %s → %s".format(e0.toList(), e1.toList(), m0.toList(), m1.toList()))
+            // 아주 어두운 밤 사진은 바랜 검정 때문에 귀퉁이가 조금 뜬다
+            if (name != "night") assertTrue("$name 둘레가 어두워짐", e1.sum() < e0.sum())
+            assertTrue("$name 안쪽이 둘레보다 더 살아남", m1.sum() / m0.sum() > e1.sum() / e0.sum())
+            val stage = edge(got.getValue(SpotMood.STAGE))
+            assertTrue("$name 공연처럼보다 덜 차갑다", e1[2] / e1[0] < stage[2] / stage[0])
+        }
+    }
+
+    /**
+     * 사람과 음식이 있는 사진 여덟 장(만든 그림, tools/make_people.py)으로 본다.
+     * 주인공을 찾아 얼굴이 밝힌 자리 안에 드는지, 일행이면 모두 드는지, 얼굴이 밝아지되 하얗게 날아가지 않는지.
+     */
+    @Test fun peopleAreFoundAndSkinSurvives() {
+        // 얼굴 상자. 사진 폭과 높이를 1로 본 값이고, 음식은 그릇
+        fun a(l: Float, t: Float, r: Float, b: Float) = Area(l, t, r, b)
+        val faces = linkedMapOf(
+            "sun" to listOf(a(0.53f, 0.13f, 0.70f, 0.29f)),
+            "back" to listOf(a(0.30f, 0.20f, 0.455f, 0.35f)),
+            "indoor" to listOf(a(0.626f, 0.215f, 0.75f, 0.49f)),
+            "group" to listOf(a(0.20f, 0.27f, 0.31f, 0.46f), a(0.44f, 0.375f, 0.55f, 0.55f), a(0.69f, 0.47f, 0.80f, 0.64f)),
+            "passerby" to listOf(a(0.56f, 0.15f, 0.70f, 0.375f)),
+            "rain" to listOf(a(0.50f, 0.356f, 0.55f, 0.40f)),
+            "far" to listOf(a(0.17f, 0.617f, 0.19f, 0.645f)),
+            "food" to listOf(a(0.40f, 0.35f, 0.88f, 0.75f)),
+            // 풍경 속의 아주 작은 사람, 키가 다른 모자, 손에 든 빵, 옆을 지나가는 모르는 사람
+            "tiny" to listOf(a(0.24f, 0.56f, 0.27f, 0.68f)),
+            "mother" to listOf(a(0.40f, 0.05f, 0.53f, 0.21f), a(0.58f, 0.44f, 0.67f, 0.57f)),
+            "hold" to listOf(a(0.30f, 0.32f, 0.80f, 0.52f)),
+            "stranger" to listOf(a(0.43f, 0.17f, 0.53f, 0.27f)),
+        )
+        /** 얼굴 상자의 평균 밝기와, 어느 색이든 끝까지 찬 점의 비율(%) */
+        fun look(b: Bitmap, f: Area): Pair<Float, Float> {
+            val x = (f.left * b.width).toInt()
+            val y = (f.top * b.height).toInt()
+            val w = (f.width * b.width).toInt()
+            val h = (f.height * b.height).toInt()
+            val px = IntArray(w * h)
+            b.getPixels(px, 0, w, x, y, w, h)
+            val light = px.sumOf { 0.299 * Color.red(it) + 0.587 * Color.green(it) + 0.114 * Color.blue(it) } / px.size
+            return light.toFloat() to 100f * px.count { maxOf(Color.red(it), Color.green(it), Color.blue(it)) >= 252 } / px.size
+        }
+        val bad = mutableListOf<String>()
+        for ((name, boxes) in faces) {
+            val photo = inst.context.assets.open("people/$name.webp").use { BitmapFactory.decodeStream(it)!! }
+            val began = System.nanoTime()
+            val all = subjectsIn(app, photo, content.subjects.keys)
+            log("== 사람 사진 $name (${(System.nanoTime() - began) / 1_000_000}ms): " + all.joinToString { "%s %.2f (%.2f %.2f %.2f %.2f)".format(content.subjects[it.kind], it.score, it.box.left, it.box.top, it.box.right, it.box.bottom) })
+            val g = Spotlight.auto(all)
+            if (g == null) {
+                bad += "$name 주인공을 못 찾음"
+                continue
+            }
+            log("  밝힌 자리 %.2f %.2f, %.2f x %.2f, 다른 사람 %s".format(g.x, g.y, g.rx, g.ry, Spotlight.crowd(all)))
+            if (Spotlight.crowd(all) != (name == "stranger")) bad += "$name 다른 사람 안내가 틀림"
+            val tiles = mutableListOf("원본" to photo)
+            for (mood in SpotMood.entries) for (power in listOf(0.6f, 1f)) {
+                val b = SpotShader.render(photo, g, power, mood)
+                tiles += "${mood.key} ${(power * 100).toInt()}" to b
+                for ((i, f) in boxes.withIndex()) {
+                    val (l0, c0) = look(photo, f)
+                    val (l1, c1) = look(b, f)
+                    val line = "%s %d %s %.0f%%: 밝기 %.0f → %.0f, 끝까지 찬 점 %.1f → %.1f%%".format(name, i + 1, mood.key, power * 100, l0, l1, c0, c1)
+                    log("  $line")
+                    if (l1 <= l0 || c1 > c0 + 6f) bad += line
+                }
+            }
+            sheet("people_$name", tiles, 5, 300, 300 * photo.height / photo.width)
+        }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
@@ -281,6 +397,124 @@ class SavedColorTest {
         drop(b, pb)
         assertTrue("P3", m1 < 3f && x1 < 12f)
         assertTrue("HDR", m2 < 3f && x2 < 12f)
+    }
+
+    /** 밝은 곳일수록 더 빛나는 시험용 Ultra HDR 사진. 색마다 다른 지도로 만들어 흑백에 색이 남는지도 본다 */
+    private fun hdrFile(photo: Bitmap, w: Int, h: Int, orientation: Int, f: File) {
+        val base = scaled(photo, w, h).copy(Bitmap.Config.ARGB_8888, true)
+        val map = scaled(photo, w / 4, h / 4).copy(Bitmap.Config.ARGB_8888, true)
+        val row = IntArray(map.width)
+        for (y in 0 until map.height) {
+            map.getPixels(row, 0, map.width, 0, y, map.width, 1)
+            for (x in row.indices) {
+                val p = row[x]
+                val l = (Color.red(p) * 0.3f + Color.green(p) * 0.59f + Color.blue(p) * 0.11f) / 255f
+                val v = (((l - 0.6f) / 0.35f).coerceIn(0f, 1f) * 255f).toInt()
+                row[x] = Color.rgb(v, v * 9 / 10, v * 7 / 10)
+            }
+            map.setPixels(row, 0, map.width, 0, y, map.width, 1)
+        }
+        base.gainmap = Gainmap(map).apply {
+            setRatioMax(4f, 4f, 4f)
+            displayRatioForFullHdr = 4f
+        }
+        val deg = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 270f
+            else -> 0f
+        }
+        val lying = if (deg == 0f) base else turned(base, deg)
+        f.outputStream().use { lying.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        ExifInterface(f.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+            saveAttributes()
+        }
+    }
+
+    /** 12 x 16 칸마다 몇 배 더 빛나는지 (로그) */
+    private fun boost(b: Bitmap): FloatArray {
+        val g = b.gainmap ?: return FloatArray(0)
+        val c = cells(g.gainmapContents.copy(Bitmap.Config.ARGB_8888, false))
+        return FloatArray(c.size) { i ->
+            (0..2).map { ch -> HdrMath.boostOf(c[i][ch].toInt().coerceIn(0, 255), g.ratioMin[ch], g.ratioMax[ch], g.gamma[ch]) }.average().toFloat()
+        }
+    }
+
+    private fun together(a: FloatArray, b: FloatArray): Float {
+        val ma = a.average()
+        val mb = b.average()
+        val ab = a.indices.sumOf { (a[it] - ma) * (b[it] - mb) }
+        return (ab / kotlin.math.sqrt(a.sumOf { (it - ma) * (it - ma) } * b.sumOf { (it - mb) * (it - mb) })).toFloat()
+    }
+
+    /** 색감, 날짜, 영화 비율, 주인공 살리기를 거쳐도 Ultra HDR 의 밝기 지도가 제자리에 남나 */
+    @Test fun hdrSurvivesEditing() {
+        val f = File(app.cacheDir, "hdr.jpg")
+        val bad = mutableListOf<String>()
+        val mono = content.looks.first { it.mono != null && it.plate == 0f && it.leak == 0f }
+        val looks = listOf(content.look("s_iphone")!!, mono, content.looks.maxBy { it.roll })
+        for ((name, photo) in photos.take(3)) {
+            for (o in listOf(ExifInterface.ORIENTATION_NORMAL, ExifInterface.ORIENTATION_ROTATE_90)) {
+                hdrFile(photo, W * 2, H * 2, o, f)
+                val src = insertFile(f, "qc_hdr_$name")
+                val want = open(src).let { if (o == ExifInterface.ORIENTATION_NORMAL) it else turned(it, 90f) }
+                val b0 = boost(want)
+                assertTrue("시험 사진이 Ultra HDR 이 아님", b0.isNotEmpty())
+                val done = looks.map { it.id to PostProcess.apply(app, src, LookParams(it, 1f, 0f), null, true, it.id, "qc_$name", if (o == 1) 0 else 90) } +
+                    ("date" to PostProcess.apply(app, src, LookParams(null, 0f, 0f), null, true, "", "qc_$name", 0, stamp = true)) +
+                    ("focus" to PostProcess.spotlight(app, src, Glow(0.5f, 0.6f, 0.2f, 0.25f), 1f, SpotMood.STAGE))
+                for ((what, uri) in done) {
+                    val got = open(uri!!)
+                    val b1 = boost(got)
+                    val same = if (b1.isEmpty()) 0f else together(b0, b1)
+                    val gray = got.gainmap?.gainmapContents?.copy(Bitmap.Config.ARGB_8888, false)?.let { m ->
+                        cells(m).maxOf { c -> maxOf(c[0], c[1], c[2]) - minOf(c[0], c[1], c[2]) }
+                    } ?: 0f
+                    val line = "HDR 남기기 $name 방향 $o $what: 가장 밝은 칸 %.2f 배 -> %.2f 배, 자리 맞음 %.2f, 지도의 색 %.1f".format(
+                        kotlin.math.exp(b0.max()), if (b1.isEmpty()) 0f else kotlin.math.exp(b1.max()), same, gray)
+                    log(line)
+                    // 주인공 살리기는 둘레를 일부러 줄이므로 자리가 덜 맞아도 된다
+                    if (b1.isEmpty() || same < (if (what == "focus") 0.3f else 0.85f) || gray > 4f || b1.max() > b0.max() + 0.05f) bad += line
+                    app.contentResolver.openInputStream(uri)!!.use { i ->
+                        if (o == 1 && name == "backlight") File(out, "hdr_${name}_$what.jpg").outputStream().use { i.copyTo(it) }
+                    }
+                    drop(uri)
+                }
+                if (o == 1 && name == "backlight") f.copyTo(File(out, "hdr_${name}_src.jpg"), true)
+                drop(src)
+            }
+        }
+        // 가로 사진을 영화 비율로 자를 때
+        hdrFile(scaled(photos[0].second, W, H), H, W, ExifInterface.ORIENTATION_NORMAL, f)
+        val wide = insertFile(f, "qc_hdr_wide")
+        val cut = PostProcess.apply(app, wide, LookParams(looks[0], 1f, 0f), 2.39f, true, "cut", "qc_wide", 90)!!
+        val c = open(cut)
+        val shape = c.gainmap?.gainmapContents?.let { it.width.toFloat() / it.height } ?: 0f
+        log("HDR 남기기 영화 비율: 사진 ${c.width}x${c.height}, 지도 비율 %.2f".format(shape))
+        if (abs(shape - c.width.toFloat() / c.height) > 0.05f) bad += "영화 비율 $shape"
+        drop(wide, cut)
+
+        // 1200만 화소에서 더 걸리는 시간과 커지는 파일
+        hdrFile(photos[0].second, 3024, 4032, ExifInterface.ORIENTATION_NORMAL, f)
+        val big = insertFile(f, "qc_hdr_big")
+        val b = open(big)
+        val t0 = System.nanoTime()
+        val light = HdrLight.of(b)!!
+        val t1 = System.nanoTime()
+        light.onto(b)
+        val t2 = System.nanoTime()
+        val p = LookParams(looks[0], 1f, 0f)
+        val t3 = System.nanoTime()
+        val saved = PostProcess.apply(app, big, p, null, true, "big", "qc_hdr_big", 0)!!
+        val t4 = System.nanoTime()
+        fun size(u: Uri) = app.contentResolver.openFileDescriptor(u, "r")!!.use { it.statSize / 1024 }
+        val with = size(saved)
+        val plain = open(saved).let { x ->
+            x.gainmap = null
+            File(app.cacheDir, "plain.jpg").apply { outputStream().use { x.compress(Bitmap.CompressFormat.JPEG, 95, it) } }.length() / 1024
+        }
+        log("HDR 남기기 1200만 화소: 집기 ${(t1 - t0) / 1_000_000}ms, 얹기 ${(t2 - t1) / 1_000_000}ms, 저장까지 모두 ${(t4 - t3) / 1_000_000}ms, 파일 ${with}KB (지도 없으면 ${plain}KB)")
+        drop(big, saved)
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     /** 영상에 입히는 색 표가 같은 색감의 사진과 같은 색을 내나 */
@@ -337,7 +571,7 @@ class SavedColorTest {
         val t0 = System.currentTimeMillis()
         val colored = PostProcess.apply(app, src, LookParams(look, 1f, 0f), null, false, look.id, "qc_big", 0, stamp = true)
         val t1 = System.currentTimeMillis()
-        val spot = PostProcess.spotlight(app, src, Glow(0.5f, 0.4f, 0.2f, 0.3f), 1f)
+        val spot = PostProcess.spotlight(app, src, Glow(0.5f, 0.4f, 0.2f, 0.3f), 1f, SpotMood.FILM)
         val card = PostProcess.card(app, src, listOf("구도" to "3분할", "색감" to look.title))
         val size = colored?.let { u ->
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -376,6 +610,55 @@ class SavedColorTest {
             val s = statsFromBitmap(turned(b, (360 - deg).toFloat()), deg)
             assertEquals("$deg", up.topMean, s.topMean, 0.06f)
             assertEquals("$deg", up.mean, s.mean, 0.03f)
+        }
+    }
+
+    /**
+     * 모드를 바꾸는 동안 화면이 바쁘면 CameraX 가 '열림'을 빠뜨린다. 그림이 들어오는데 카메라가 멈췄다고 하지 않아야 한다.
+     * 셔터도 이 안내가 떠 있으면 찍지 않는다.
+     */
+    @Test fun busyScreenIsNotABrokenCamera() {
+        inst.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.CAMERA)
+        val act = inst.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        lateinit var cam: CameraController
+        lateinit var view: PreviewView
+        val photo = BindConfig(CaptureMode.PHOTO, Ratio.R3_4, ultraHdr = false, raw = false)
+        inst.runOnMainSync {
+            view = PreviewView(act).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
+            act.setContentView(view)
+            cam = CameraController(act)
+            cam.bind(act, view, photo)
+        }
+        fun state(): Pair<String, Boolean> {
+            var s = "" to false
+            inst.runOnMainSync {
+                val info = ProcessCameraProvider.getInstance(app).get().getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA)
+                s = "${info.cameraState.value?.type}" to view.streaming()
+            }
+            return s
+        }
+        fun waitStream() {
+            val end = System.currentTimeMillis() + 60_000
+            while (System.currentTimeMillis() < end) {
+                if (cam.bound.value.ready && state().second) return
+                Thread.sleep(300)
+            }
+        }
+        waitStream()
+        assertTrue("처음에 그림이 안 들어옴: ${state()}", state().second)
+        for ((i, mode) in listOf(CaptureMode.PRO, CaptureMode.PHOTO, CaptureMode.PRO, CaptureMode.PHOTO).withIndex()) {
+            inst.runOnMainSync {
+                cam.bind(act, view, photo.copy(mode = mode))
+                Thread.sleep(2500)
+            }
+            Thread.sleep(CLOSED_MS + 2500)
+            val (type, stream) = state()
+            log("화면이 바쁠 때 모드 바꾸기 ${i + 1}: CameraX 상태 $type, 그림 $stream, 안내 ${cam.trouble.value}")
+            if (stream) assertNull("그림이 들어오는데 안내가 뜸", cam.trouble.value)
+        }
+        inst.runOnMainSync {
+            cam.release()
+            act.finish()
         }
     }
 

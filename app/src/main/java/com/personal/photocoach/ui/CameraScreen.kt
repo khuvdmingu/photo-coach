@@ -87,6 +87,7 @@ import com.personal.photocoach.camera.Comparison
 import com.personal.photocoach.camera.BindConfig
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.camera.ExposureRange
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PhotoMetaReader
@@ -97,6 +98,7 @@ import com.personal.photocoach.color.ColorLabPanel
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.Glow
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.guideZoom
 import com.personal.photocoach.coach.roomToZoom
@@ -307,7 +309,11 @@ fun CameraScreen(
     var look by remember { mutableStateOf(content.look(prefs.lookId)) }
     var amount by remember { mutableFloatStateOf(prefs.lookAmount) }
     var texture by remember { mutableFloatStateOf(prefs.lookTexture) }
-    var warmth by remember { mutableFloatStateOf(0f) }
+    var warmth by remember { mutableFloatStateOf(prefs.lookWarmth) }
+    fun warm(w: Float) {
+        warmth = w.coerceIn(-1f, 1f)
+        prefs.lookWarmth = warmth
+    }
 
     var pick by remember { mutableStateOf(Coach.Pick(null, null)) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
@@ -318,6 +324,7 @@ fun CameraScreen(
     /** 주인공 살리기로 연 사진 */
     var spot by remember { mutableStateOf<Uri?>(null) }
     var spotSaving by remember { mutableStateOf(false) }
+    var spotMood by remember { mutableStateOf(prefs.spotMood) }
     /** 자리를 바꿔 더 찍는 중이면 지금까지 모은 사진 (첫 장은 돌아보던 사진) */
     var series by remember { mutableStateOf<List<Uri>?>(null) }
     var compared by remember { mutableStateOf<List<Uri>?>(null) }
@@ -591,6 +598,15 @@ fun CameraScreen(
         notifyUser("추천대로 바꿨어요")
     }
 
+    /** 밝기를 바꾸고 바뀐 값과 되돌리기를 알린다 */
+    fun changeEv(range: ExposureRange, after: Int) {
+        val before = controller.exposureIndex.value
+        controller.setExposureIndex(after)
+        notice = Notice("밝기 " + signed(range.evOf(before)) + " → " + signed(range.evOf(after)), "되돌리기") {
+            if (controller.exposureIndex.value == after) controller.setExposureIndex(before)
+        }
+    }
+
     // 조정 전 값을 기억해서 결과를 비교하고 한 번에 되돌릴 수 있게 한다.
     fun onTipAction(a: TipAction) {
         when (a) {
@@ -600,12 +616,7 @@ fun CameraScreen(
                     notifyUser("지금은 밝기를 자동으로 조절할 수 없어요")
                     return
                 }
-                val before = controller.exposureIndex.value
-                val after = range.indexFor(a.ev)
-                controller.setExposureIndex(after)
-                notice = Notice("밝기 " + signed(range.evOf(before)) + " → " + signed(range.evOf(after)), "되돌리기") {
-                    if (controller.exposureIndex.value == after) controller.setExposureIndex(before)
-                }
+                changeEv(range, range.indexFor(a.ev))
             }
             is TipAction.Zoom -> {
                 val before = controller.zoom.value
@@ -735,11 +746,11 @@ fun CameraScreen(
                 is VoiceCmd.SetLook -> pickLook(c.look)
                 VoiceCmd.ClearLook -> {
                     pickLook(null)
-                    warmth = 0f
+                    warm(0f)
                 }
                 is VoiceCmd.Mode -> setMode(c.mode)
                 is VoiceCmd.Zoom -> controller.setZoom(c.ratio)
-                is VoiceCmd.Warm -> warmth = (warmth + 0.35f * c.dir).coerceIn(-1f, 1f)
+                is VoiceCmd.Warm -> warm(warmth + 0.35f * c.dir)
                 is VoiceCmd.Bright -> controller.setExposureEv((controller.exposure.value?.evOf(controller.exposureIndex.value) ?: 0f) + 0.7f * c.dir)
                 is VoiceCmd.Timer -> setTimer(c.seconds)
                 is VoiceCmd.SetFlash -> flash = c.flash
@@ -808,8 +819,9 @@ fun CameraScreen(
     fun saveSpot(uri: Uri, glow: Glow, power: Float) {
         if (spotSaving) return
         spotSaving = true
+        val mood = spotMood
         scope.launch {
-            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.spotlight(context, uri, glow, power) }.getOrNull() }
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.spotlight(context, uri, glow, power, mood) }.getOrNull() }
             spotSaving = false
             if (saved == null) {
                 notifyUser(content.spotlight.getValue("failed"))
@@ -845,6 +857,7 @@ fun CameraScreen(
         val oldZoom = controller.zoom.value
         val oldEv = controller.exposureIndex.value
         val oldFlash = flash
+        val oldPro = controller.proSettings()
         val next = when {
             exact -> CaptureMode.PRO
             r.mode != null -> CaptureMode.of(r.mode)
@@ -870,11 +883,15 @@ fun CameraScreen(
                 }
             }
             notice = Notice(if (exact) "사진과 같은 숫자로 맞췄어요" else "사진 느낌에 맞췄어요", "되돌리기") {
-                if (exact) controller.clearManual()
                 if (mode != oldMode) setMode(oldMode)
                 controller.setZoom(oldZoom)
                 controller.setExposureIndex(oldEv)
                 flash = oldFlash
+                // 프로에서 직접 정한 값은 모드를 떠날 때 지워진다. 프로로 다시 묶인 뒤에 넣는다
+                if (oldMode == CaptureMode.PRO) scope.launch {
+                    withTimeoutOrNull(5000) { controller.bound.first { it.ready && it.mode == CaptureMode.PRO } }
+                    if (mode == CaptureMode.PRO) controller.restorePro(oldPro)
+                }
             }
         }
     }
@@ -939,6 +956,13 @@ fun CameraScreen(
             onTerm = ::openTermById,
         )
         if (showHistogram && !simple) stats?.let { Histogram(it) { openTermById("histogram") } }
+    }
+    // 간단과 중간 화면에는 숫자 줄이 없다. 안내나 말로 밝기를 바꾼 채 잊지 않게, 0 이 아닐 때만 보인다.
+    // 미리보기를 밀어내지 않게 늘 카메라 화면 위에 띄운다
+    val evChip: @Composable () -> Unit = {
+        if (!advanced && evIndex != 0 && !manualOn && mode != CaptureMode.PRO) exposure?.let { range ->
+            EvChip(ev) { changeEv(range, 0) }
+        }
     }
 
     // 안내 카드 (세로면 아래, 가로면 사람 눈 기준 아래 = 폰의 옆)
@@ -1139,6 +1163,7 @@ fun CameraScreen(
                 if (!landscape) {
                     if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
+                    evChip()
                 }
             }
 
@@ -1175,10 +1200,12 @@ fun CameraScreen(
                         (if (ar == null) Modifier.fillMaxSize() else Modifier.aspectRatio(ar))
                             .clip(shape),
                     )
+                    if (!film && !clear && !landscape) Box(Modifier.align(Alignment.TopStart).padding(top = 4.dp)) { evChip() }
                     if (film && !clear) {
                         if (!landscape) Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 4.dp)) {
                             if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                             readouts()
+                            evChip()
                         }
                         print?.let { p ->
                             // 새 사진이면 카드를 새로 만든다 (앞 사진 그림이 비치거나 앞 카드의 시간이 새 카드를 닫지 않게)
@@ -1213,6 +1240,7 @@ fun CameraScreen(
                     Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
                         if (!simple) SceneChips(scene, labelStyle, onScene = ::setScene)
                         readouts()
+                        evChip()
                     }
                     // 사람 눈 기준 아래: 안내 카드와 프로 패널
                     Column(
@@ -1274,7 +1302,7 @@ fun CameraScreen(
                         amount = a
                         prefs.lookAmount = a
                     },
-                    onWarmth = { w -> warmth = w },
+                    onWarmth = ::warm,
                     texture = texture,
                     onTexture = { t ->
                         texture = t
@@ -1336,7 +1364,8 @@ fun CameraScreen(
             Sheet(visible = spot != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
                 val focused = shownSpot
                 if (focused != null) SpotlightCard(
-                    focused, content.spotlight, content.subjects.keys, spotSaving,
+                    focused, content.spotlight, content.subjects.keys, spotSaving, spotMood,
+                    onMood = { spotMood = it; prefs.spotMood = it },
                     onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                     onClose = { spot = null },
                     onSave = { g, p -> saveSpot(focused, g, p) },
@@ -1433,12 +1462,13 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
     val now = look?.takeIf { active }
     val name = now?.title?.substringAfter(" ") ?: "색감"
     val showText = labels == LabelStyle.BOTH || labels == LabelStyle.FEW && now != null
-    val described = modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else "색감 고르기" }.press(onClick)
+    val described = modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else if (active) "색감 고르기. 지금 색을 바꿔 두었어요" else "색감 고르기" }.press(onClick)
     val picture: @Composable () -> Unit = {
         if (now != null) {
             Stamp(now, Modifier.size(width = 48.dp, height = 40.dp), scene = !film)
         } else {
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = Ink.Text, size = 22.dp) }
+            // 색감 없이 색온도나 만든 색만 입혀져 있을 때도 알아보게
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = if (active) Ink.Primary else Ink.Text, size = 22.dp) }
         }
     }
     if (upright && showText) {

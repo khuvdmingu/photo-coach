@@ -24,6 +24,7 @@ import com.personal.photocoach.camera.SpotShader
 import com.personal.photocoach.camera.SubjectModel
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.Spot
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
 import com.personal.photocoach.coach.SubjectDecoder
@@ -44,16 +45,29 @@ private fun study(context: Context, uri: Uri, kinds: Set<Int>): Studied {
             d.setTargetSize((info.size.width * k).roundToInt().coerceAtLeast(1), (info.size.height * k).roundToInt().coerceAtLeast(1))
         }
     }.getOrNull() ?: return Studied(null, emptyList())
-    val all = runCatching {
-        val k = 320f / maxOf(photo.width, photo.height)
-        val w = (photo.width * k).roundToInt().coerceIn(1, 320)
-        val h = (photo.height * k).roundToInt().coerceIn(1, 320)
-        val small = Bitmap.createScaledBitmap(photo, w, h, true)
+    return Studied(photo.asImageBitmap(), runCatching { subjectsIn(context, photo, kinds) }.getOrDefault(emptyList()))
+}
+
+/** 사진 한 장에서 찾은 것들. 아무것도 없으면 아홉 칸으로 나눠 풍경 속의 작은 사람을 한 번 더 찾는다 */
+internal fun subjectsIn(context: Context, photo: Bitmap, kinds: Set<Int>): List<Subject> = SubjectModel(context, kinds).use { model ->
+    fun look(b: Bitmap): List<Subject> {
+        val k = 320f / maxOf(b.width, b.height)
+        val w = (b.width * k).roundToInt().coerceIn(1, 320)
+        val h = (b.height * k).roundToInt().coerceIn(1, 320)
         val px = IntArray(w * h)
-        small.getPixels(px, 0, w, 0, 0, w, h)
-        SubjectModel(context, kinds).use { it.find(Upright(px, w, h)) }
-    }.getOrDefault(emptyList())
-    return Studied(photo.asImageBitmap(), all)
+        Bitmap.createScaledBitmap(b, w, h, true).getPixels(px, 0, w, 0, 0, w, h)
+        return model.find(Upright(px, w, h))
+    }
+    look(photo).ifEmpty {
+        if (minOf(photo.width, photo.height) < 32) return@ifEmpty emptyList()
+        SubjectDecoder.join(SubjectDecoder.parts.map { p ->
+            val x = (p.left * photo.width).toInt()
+            val y = (p.top * photo.height).toInt()
+            val w = (p.width * photo.width).toInt().coerceAtMost(photo.width - x)
+            val h = (p.height * photo.height).toInt().coerceAtMost(photo.height - y)
+            p to look(Bitmap.createBitmap(photo, x, y, w, h))
+        })
+    }
 }
 
 /** 찍은 뒤 눈길이 주인공에게 가게 밝기와 색을 바꾼다. 원본은 건드리지 않고 새 사진으로 저장한다 */
@@ -63,6 +77,8 @@ fun ColumnScope.SpotlightCard(
     words: Map<String, String>,
     kinds: Set<Int>,
     saving: Boolean,
+    mood: SpotMood,
+    onMood: (SpotMood) -> Unit,
     onOther: () -> Unit,
     onClose: () -> Unit,
     onSave: (Glow, Float) -> Unit,
@@ -75,7 +91,7 @@ fun ColumnScope.SpotlightCard(
     LaunchedEffect(uri) {
         val s = withContext(Dispatchers.IO) { study(context, uri, kinds) }
         studied = s
-        glow = SubjectDecoder.pick(s.all, null)?.let(Spotlight::of) ?: Spotlight.at(emptyList(), Spot(0.5f, 0.42f))
+        glow = Spotlight.auto(s.all) ?: Spotlight.at(emptyList(), Spot(0.5f, 0.42f))
     }
     val image = studied?.image
     val all = studied?.all.orEmpty()
@@ -108,16 +124,20 @@ fun ColumnScope.SpotlightCard(
                 clip = true
                 val g = glow
                 renderEffect = if (after && g != null && size.width > 0f && size.height > 0f) {
-                    SpotShader.effect(g, power, size.width, size.height).asComposeRenderEffect()
+                    SpotShader.effect(g, power, mood, size.width, size.height).asComposeRenderEffect()
                 } else null
             })
         }
         VGap(12.dp)
-        Txt(words.getValue(if (all.isEmpty()) "none" else "found"), Type.Soft)
+        Txt(words.getValue(if (all.isEmpty()) "none" else "found_" + mood.key), Type.Soft)
         VGap(12.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("원본", !after) { after = false }
-            Chip("바꾼 뒤", after) { after = true }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (m in SpotMood.entries) Chip(words.getValue(m.key), mood == m) {
+                onMood(m)
+                after = true
+            }
+            Spacer(Modifier.weight(1f))
+            Chip("원본 보기", !after) { after = !after }
         }
         VGap(12.dp)
         Txt("세기 " + (power * 100).roundToInt() + "%", Type.Label)

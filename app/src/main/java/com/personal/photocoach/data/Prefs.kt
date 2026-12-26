@@ -1,6 +1,7 @@
 package com.personal.photocoach.data
 
 import android.content.Context
+import com.personal.photocoach.coach.SpotMood
 
 /** 작은 설정과 기록. 기기 밖으로 나가지 않는다 (백업 꺼 둠) */
 class Prefs(context: Context) {
@@ -164,4 +165,14 @@ class Prefs(context: Context) {
     var lookAmount: Float
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()
+
+    /** 색온도 느낌 -1(차갑게)..1(따뜻하게) */
+    var lookWarmth: Float
+        get() = sp.getFloat("look_warmth", 0f)
+        set(v) = sp.edit().putFloat("look_warmth", v).apply()
+
+    /** 주인공 살리기에서 마지막으로 고른 분위기 */
+    var spotMood: SpotMood
+        get() = SpotMood.of(sp.getString("spot_mood", null))
+        set(v) = sp.edit().putString("spot_mood", v.key).apply()
 }
