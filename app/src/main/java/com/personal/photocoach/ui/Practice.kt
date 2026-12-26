@@ -3,6 +3,9 @@ package com.personal.photocoach.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import android.content.res.Resources
+import android.graphics.ImageDecoder
+import android.util.LruCache
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -30,9 +33,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -43,6 +49,8 @@ import com.personal.photocoach.R
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val tile = SquircleShape(16.dp, Radii.SMOOTHING)
 
@@ -177,24 +185,54 @@ fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: (
 /** [com.personal.photocoach.data.Prefs.practiced] 에서 카메라로 찍어 본 연습 앞에 붙는 말 */
 const val SHOT = "shot:"
 
-/** 연습에서 권하는 쪽 사진 한 장 */
+/** 한 번 연 작은 사진. 목록을 오갈 때 다시 열지 않는다 */
+private val samples = LruCache<String, ImageBitmap>(24)
+
+/**
+ * 연습에서 권하는 쪽 사진 한 장을 작게.
+ * 원래 크기로 열면 한 장에 3MB 라 목록을 밀 때 버벅인다. 쓸 만큼만 줄여서 뒤에서 연다.
+ */
 @Composable
 fun PracticeSample(id: String, modifier: Modifier) {
-    val painter = when (id) {
-        QUIZ -> painterResource(R.drawable.quiz_seaside)
-        "backlight" -> painterResource(R.drawable.window_light)
-        "horizon" -> painterResource(R.drawable.horizon_lesson)
-        "wb" -> painterResource(R.drawable.wb_cake)
-        else -> half(id, true)
+    val res = LocalContext.current.resources
+    val side = with(LocalDensity.current) { 116.dp.roundToPx() }
+    var image by remember(id) { mutableStateOf(samples.get(id)) }
+    LaunchedEffect(id, side) {
+        if (image == null) image = withContext(Dispatchers.IO) { runCatching { sampleOf(res, id, side) }.getOrNull() }?.also { samples.put(id, it) }
     }
-    Image(painter, null, modifier.clip(tile), contentScale = ContentScale.Crop,
-        alignment = when (id) {
-            "horizon" -> Alignment.CenterEnd
-            "low_angle", "joints", "headroom" -> Alignment.TopCenter
-            // 사람이 아래쪽에 있는 사진
-            "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
-            else -> Alignment.Center
-        })
+    val shown by animateFloatAsState(if (image != null) 1f else 0f, tween(160), label = "sample")
+    Box(modifier.clip(tile).background(Ink.Secondary)) {
+        image?.let {
+            Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = shown,
+                alignment = when (id) {
+                    "horizon" -> Alignment.CenterEnd
+                    "low_angle", "joints", "headroom" -> Alignment.TopCenter
+                    // 사람이 아래쪽에 있는 사진
+                    "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
+                    else -> Alignment.Center
+                })
+        }
+    }
+}
+
+/** 짧은 변이 [side] 만큼 되게 줄인 사진. 두 장이 붙은 것은 권하는 오른쪽만 */
+private fun sampleOf(res: Resources, id: String, side: Int): ImageBitmap {
+    val alone = when (id) {
+        QUIZ -> R.drawable.quiz_seaside
+        "backlight" -> R.drawable.window_light
+        "horizon" -> R.drawable.horizon_lesson
+        "wb" -> R.drawable.wb_cake
+        else -> null
+    }
+    val source = ImageDecoder.createSource(res, alone ?: pairs.getValue(id).image)
+    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        val part = if (alone == null) info.size.width / 2 else info.size.width
+        val scale = (side.toFloat() / minOf(part, info.size.height)).coerceAtMost(1f)
+        val w = (info.size.width * scale).roundToInt()
+        val h = (info.size.height * scale).roundToInt()
+        decoder.setTargetSize(w, h)
+        if (alone == null) decoder.crop = android.graphics.Rect(w / 2, 0, w, h)
+    }.asImageBitmap()
 }
 
 /** 카메라에 떠 있는 해 보기 카드. 권하는 사진과 몸을 어떻게 움직일지 한 줄 */
