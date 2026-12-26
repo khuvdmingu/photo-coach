@@ -1,0 +1,57 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+찍기 전 마지막 사진: None
+녹화: shot
+찍음: last_photo
+누름: 마지막에 찍은 사진 열기
+찍음: last_photo_card
+보임: 돌아보기 = 돌아보기
+보임: 조금 끌었을 때 시트 = 닫기
+녹화: sheet_pull
+많이 끌었을 때 시트: 닫힘
+찍음: sheet_closed
+누름: 색감 고르기
+찍음: looks_scrolled
+목록이 내려가 있을 때 끌기: 시트 남음
+찍음: looks_pull_small
+녹화: choice
+녹화: mode
+누름: 사진
+녹화: tip
+녹화: zoom
+누름: 타이머 꺼짐
+녹화: timer
+찍음: timer_done
+누름: 타이머
+누름: 타이머
+녹화: shot_land
+찍음: land_last
+보임: 다시 켰을 때 마지막 사진 = 마지막에 찍은 사진 열기
+찍음: relaunch
+누름: 마지막에 찍은 사진 열기
+찍음: relaunch_open
+사진을 지운 뒤 (3장에서 0장): 작은 사진 없음
+찍음: deleted
+누름: 설정
+못 찾음: 필름 카메라
+누름: 필름 카메라
+녹화: print
+찍음: film_after
+누름: 설정
+못 찾음: 열린 화면
+누름: 열린 화면
+누름: 용어 모음
+못 찾음: 한 장에서 구도 찾기
+---- 꺼진 기록 ----
+없음
+---- 앱 오류 줄 ----
+12-26 21:56:58.417   573   599 E TransitionController: Set visible without transition ActivityRecord{bc524c4 u0 com.personal.photocoach/.MainActivity t8} playing=false caller=com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6291 
+12-26 21:57:22.251  3915  4146 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 22:01:08.453   573  1696 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-26 22:01:17.124  5814  5847 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
