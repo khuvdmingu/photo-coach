@@ -3,6 +3,9 @@ package com.personal.photocoach
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.data.Looks
 import com.personal.photocoach.data.Scene
+import com.personal.photocoach.data.Term
+import com.personal.photocoach.data.TryKind
+import com.personal.photocoach.data.findTerms
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -50,6 +53,30 @@ class AssetsTest {
         val picks = root.getJSONObject("picks")
         assertEquals(Scene.entries.map { it.id }.toSet(), picks.keyNames())
         for (k in picks.keyNames()) assertEquals(k, emptySet<String>(), picks.getJSONArray(k).texts().toSet() - lookIds.toSet())
+    }
+
+    /** 용어마다 갈래가 있고, 갈래마다 용어가 있다 */
+    @Test fun everyTermHasAKind() {
+        val root = json("terms.json")
+        val used = root.getJSONArray("terms").objects().map { it.getString("kind") }.toSet()
+        assertEquals(root.getJSONObject("kinds").keyNames(), used)
+    }
+
+    /** 이름이 맞는 것이 앞에 오고, 덜 친 글자와 띄어쓰기가 있어도 찾는다 */
+    @Test fun findsTermsByNameOrMeaning() {
+        val all = json("terms.json").getJSONArray("terms").objects().map { o ->
+            Term(o.getString("id"), o.getString("name"), o.optString("en"), o.optString("plain"), o.getString("oneLine"), "", "",
+                o.optString("when"), TryKind.NONE, emptyList(), "", emptyList())
+        }
+        fun ids(q: String) = findTerms(all, q).map { it.id }
+        assertEquals("aperture", ids("조리ㄱ").first())
+        assertEquals("iso", ids("iso").first())
+        assertEquals("dof", ids("배경흐림").first())
+        assertEquals("thirds", ids(" 3 분할").first())
+        assertTrue(ids("구도").size >= 6)
+        assertEquals(all.size, ids("  ").size)
+        assertEquals(emptyList<String>(), ids("ㅋㅋ"))
+        assertEquals(emptyList<String>(), ids("없는말입니다"))
     }
 
     /** 화면 글 규칙: 가운뎃점 없이, '단추' 대신 '버튼', 앞뒤 빈칸 없이 */

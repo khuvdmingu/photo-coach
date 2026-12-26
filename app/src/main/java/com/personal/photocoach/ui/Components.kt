@@ -38,6 +38,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,14 +59,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -187,6 +194,39 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
     ) {
         Txt(label, Type.Label.copy(fontSize = 14.sp), color = if (selected) Ink.OnPrimary else Ink.Text, maxLines = 1)
     }
+}
+
+/** 한 줄 글 칸. [icon] 이 있으면 찾기 칸처럼 지우기 버튼도 나온다 */
+@Composable
+fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val focus = LocalFocusManager.current
+    BasicTextField(
+        value, onChange,
+        modifier.fillMaxWidth().semantics { contentDescription = name },
+        textStyle = Type.Body,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = if (icon == null) ImeAction.Done else ImeAction.Search),
+        keyboardActions = KeyboardActions { focus.clearFocus() },
+        cursorBrush = SolidColor(Ink.Primary),
+        decorationBox = { inner ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    Icon(icon, tint = Ink.TextSoft, size = 20.dp)
+                    HGap(8.dp)
+                }
+                Box(Modifier.weight(1f).padding(end = 12.dp)) {
+                    if (value.isEmpty()) Txt(hint, Type.Body, color = Ink.TextFaint, maxLines = 1)
+                    inner()
+                }
+                if (icon != null && value.isNotEmpty()) Box(
+                    Modifier.semantics { contentDescription = "지우기" }.press { onChange("") }.size(40.dp), contentAlignment = Alignment.Center,
+                ) { Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp) }
+            }
+        },
+    )
 }
 
 /** 용어 옆 (i). 누르면 그 용어 카드가 열린다 */

@@ -57,8 +57,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -79,7 +77,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -91,7 +88,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -116,6 +112,7 @@ import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Sheet
 import com.personal.photocoach.ui.SquircleShape
+import com.personal.photocoach.ui.TextBox
 import com.personal.photocoach.ui.Tone
 import com.personal.photocoach.ui.Txt
 import com.personal.photocoach.ui.Type
@@ -556,20 +553,7 @@ private fun Options(
     VGap(8.dp)
     Txt("제목", Type.Label)
     VGap(8.dp)
-    BasicTextField(
-        title, { onTitle(it.take(VlogExport.TITLE_MAX)) },
-        Modifier.fillMaxWidth().semantics { contentDescription = "영상 제목" },
-        textStyle = Type.Body,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        cursorBrush = SolidColor(Ink.Primary),
-        decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                if (title.isEmpty()) Txt(words["title_hint"].orEmpty(), Type.Body, color = Ink.TextFaint)
-                inner()
-            }
-        },
-    )
+    TextBox(title, { onTitle(it.take(VlogExport.TITLE_MAX)) }, "영상 제목", words["title_hint"].orEmpty())
     VGap(8.dp)
     Txt(words["title_note"].orEmpty(), Type.Meta)
     Pick("찍은 시각", stamp, "넣기", "빼기", onStamp)
