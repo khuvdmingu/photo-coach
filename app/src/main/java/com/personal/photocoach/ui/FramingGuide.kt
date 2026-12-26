@@ -478,7 +478,9 @@ fun rememberPhoto(uri: Uri, side: Int): State<ImageBitmap?> {
     }
 }
 
-data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
+data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson,
+    /** 해 보기로 찍은 사진이면 그 용어 */
+    val tried: Term? = null)
 
 @Composable
 fun ColumnScope.ShotCard(
@@ -493,6 +495,7 @@ fun ColumnScope.ShotCard(
     onSpotlight: () -> Unit,
     onSeries: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
+    onAgain: (Term) -> Unit,
     /** 가로로 들면 시트가 낮아서 사진을 줄여야 글과 버튼이 보인다 */
     low: Boolean = false,
     gallery: () -> Unit,
@@ -517,6 +520,19 @@ fun ColumnScope.ShotCard(
     Row(Modifier.offset(x = (-12).dp)) {
         LinkButton("크게 보기", onClick = onZoom)
         if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
+    }
+    shot.tried?.let { t ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PracticeSample(t.id, Modifier.size(96.dp))
+            HGap(16.dp)
+            Column(Modifier.weight(1f)) {
+                Txt(words.getValue("tried"), Type.Label)
+                VGap(4.dp)
+                Txt(t.go, Type.Soft)
+            }
+        }
+        Row(Modifier.offset(x = (-12).dp)) { LinkButton("한 번 더 해 보기", color = Ink.Primary) { onAgain(t) } }
+        VGap(8.dp)
     }
     val l = shot.lesson
     if (l.good) {

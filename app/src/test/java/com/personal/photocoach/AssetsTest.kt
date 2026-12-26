@@ -71,6 +71,21 @@ class AssetsTest {
         }
     }
 
+    /** 사진으로 연습하는 용어에는 카메라에서 해 볼 한 줄이 있고, 안내 카드 석 줄에 들어간다 */
+    @Test fun everyPracticeCanBeTried() {
+        val scenes = Scene.entries.map { it.id }.toSet()
+        val modes = CaptureMode.entries.map { it.id }.toSet()
+        for (o in json("terms.json").getJSONArray("terms").objects()) {
+            val id = o.getString("id")
+            val go = o.optString("go")
+            assertEquals(id, o.has("lesson") || id == "horizon", go.isNotEmpty())
+            if (go.isEmpty()) continue
+            assertTrue(id, go.endsWith(".") && go.length in 20..56)
+            assertTrue(id, !o.has("goScene") || o.getString("goScene") in scenes)
+            assertTrue(id, !o.has("goMode") || o.getString("goMode") in modes)
+        }
+    }
+
     /** 이름이 맞는 것이 앞에 오고, 덜 친 글자와 띄어쓰기가 있어도 찾는다 */
     @Test fun findsTermsByNameOrMeaning() {
         val all = json("terms.json").getJSONArray("terms").objects().map { o ->

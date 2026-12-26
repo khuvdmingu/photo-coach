@@ -40,6 +40,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +91,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -98,6 +102,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -116,6 +121,7 @@ import com.personal.photocoach.ui.Chip
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
+import com.personal.photocoach.ui.Parting
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Sheet
@@ -125,6 +131,7 @@ import com.personal.photocoach.ui.Tone
 import com.personal.photocoach.ui.Txt
 import com.personal.photocoach.ui.Type
 import com.personal.photocoach.ui.VGap
+import com.personal.photocoach.ui.Veil
 import com.personal.photocoach.ui.press
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +142,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.abs
 
 private const val CLIP_MS = 2000L
 
@@ -239,11 +247,19 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         }
     }
 
+    // 사진 화면에서 넘어올 때 까만 화면 대신 앞 화면을 흐리게 이어 보인다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
+    var veil by remember { mutableStateOf(Parting.take()) }
+    LaunchedEffect(Unit) {
+        delay(4_000)
+        veil = null
+    }
+
     // '열림' 알림이 빠질 때가 있어 그림이 들어오는지도 본다 (PreviewView.streaming)
     DisposableEffect(owner, view) {
         val stream = view?.previewStreamState
         val seen = Observer<PreviewView.StreamState> {
             if (it == PreviewView.StreamState.STREAMING) {
+                veil = null
                 live = true
                 trouble = null
                 if (message == words["not_ready"]) message = null
@@ -388,10 +404,14 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         when {
             exporting != null -> message = words["busy"]
             recording != null -> Unit
-            else -> onBack()
+            else -> {
+                Parting.leave(view, if (tinted) color else LookParams(null, 0f, 0f))
+                onBack()
+            }
         }
     }
     BackHandler { leave() }
+    val goBack by rememberUpdatedState { leave() }
     // 4K 는 만드는 데 오래 걸린다. 화면이 꺼지면 앱이 멈춰서 영상이 끊긴다
     KeepAwake(exporting != null)
 
@@ -414,7 +434,21 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         }
         VGap(8.dp)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)) {
+            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)
+                // 왼쪽으로 밀면 사진으로. 카메라 화면이 손가락을 먼저 받으니 지나가는 길에 보기만 한다
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var gone = Offset.Zero
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (e.changes.count { it.pressed } > 1) return@awaitEachGesture
+                            gone += e.changes[0].positionChangeIgnoreConsumed()
+                            if (e.changes.none { it.pressed }) break
+                        }
+                        if (gone.x < -64.dp.toPx() && -gone.x > abs(gone.y) * 1.5f) goBack()
+                    }
+                }) {
                 AndroidView(
                     factory = { ctx ->
                         PreviewView(ctx).apply {
@@ -431,6 +465,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                         else LookShader.previewEffect(color, size.width, size.height, 0f).asComposeRenderEffect()
                     },
                 )
+                Veil(veil)
                 // 고른 컷은 카메라 자리에서 틀어 본다. 누르면 카메라로 돌아간다
                 val watching = chosen?.takeIf { recording == null && exporting == null }
                 if (watching != null) ClipPlayer(watching.file) { chosen = null }
@@ -659,7 +694,21 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
     androidx.compose.runtime.key(file.path) {
         val player = remember { MediaPlayer() }
         var ratio by remember { mutableFloatStateOf(9f / 16f) }
-        DisposableEffect(Unit) { onDispose { player.release() } }
+        var ready by remember { mutableStateOf(false) }
+        val owner = LocalLifecycleOwner.current
+        DisposableEffect(owner) {
+            // 앱을 내려 두면 멈추고, 돌아오면 이어서 튼다. 아직 준비되지 않았으면 거절하니 그대로 둔다
+            val watch = LifecycleEventObserver { _, e ->
+                if (e == Lifecycle.Event.ON_STOP) runCatching { if (player.isPlaying) player.pause() }
+                if (e == Lifecycle.Event.ON_START && ready) runCatching { player.start() }
+            }
+            owner.lifecycle.addObserver(watch)
+            onDispose {
+                owner.lifecycle.removeObserver(watch)
+                player.release()
+            }
+        }
+        BackHandler { onClose() }
         Box(
             Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
                 .pointerInput(Unit) { detectTapGestures { onClose() } },
@@ -681,7 +730,7 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
                                     player.isLooping = true
                                     player.setVolume(0f, 0f)
                                     player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) ratio = vw.toFloat() / vh }
-                                    player.setOnPreparedListener { it.start() }
+                                    player.setOnPreparedListener { ready = true; it.start() }
                                     player.prepareAsync()
                                 }
                             }

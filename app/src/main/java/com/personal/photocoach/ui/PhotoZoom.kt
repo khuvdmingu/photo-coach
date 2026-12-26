@@ -113,7 +113,11 @@ private fun Zoomed(uri: Uri, quarter: Int, hint: String, onClose: () -> Unit) {
                             do {
                                 val e = awaitPointerEvent()
                                 val fingers = e.changes.count { it.pressed }
-                                if (fingers >= 2) pinched = true
+                                if (fingers >= 2) {
+                                    // 끌다가 벌리면 키우려는 것이다. 놓을 때 닫히지 않게 끈 만큼을 지운다
+                                    pinched = true
+                                    pull = 0f
+                                }
                                 val drag = e.calculatePan()
                                 if (fingers >= 2 || scale > 1f) {
                                     val c = e.calculateCentroid()

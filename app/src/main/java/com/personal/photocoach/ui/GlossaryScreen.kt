@@ -42,7 +42,7 @@ import com.personal.photocoach.data.findTerms
  * 여기서는 카메라가 없어서 '직접 해 보기'는 빠진다.
  */
 @Composable
-fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String>, onPractice: (String) -> Unit, habit: Habits.Top?, onForget: () -> Unit, onLearn: (String) -> Unit, onBack: () -> Unit) {
+fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String>, onPractice: (String) -> Unit, habit: Habits.Top?, onForget: () -> Unit, onLearn: (String) -> Unit, onGo: (Term) -> Unit, onBack: () -> Unit) {
     var open by remember { mutableStateOf<Term?>(null) }
     var quiz by remember { mutableStateOf(false) }
     val seen = content.terms.count { it.id in learned }
@@ -129,7 +129,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
             val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }
-                TermCard(term = t, controls = null, beside = content.beside(t), onOther = { open = it }, onPractice = { onPractice(t.id) }, onClose = { open = null })
+                TermCard(term = t, controls = null, beside = content.beside(t), onOther = { open = it }, onPractice = { onPractice(t.id) }, onGo = { onGo(t) }, onClose = { open = null })
             }
         }
     }

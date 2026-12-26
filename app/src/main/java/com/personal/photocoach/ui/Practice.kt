@@ -157,7 +157,7 @@ fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: (
         VGap(16.dp)
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(title, Type.Label, Modifier.weight(1f))
-            val tried = ids.count { it in done }
+            val tried = ids.count { it in done || SHOT + it in done }
             Txt(when (tried) {
                 0 -> ids.size.toString() + "가지"
                 ids.size -> "모두 해 봤어요"
@@ -167,35 +167,62 @@ fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: (
         VGap(12.dp)
         LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ids, key = { it }) { id ->
-                if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), id in done, openQuiz)
-                else content.term(id)?.let { t -> PracticeTile(id, t.name, id in done) { open(t) } }
+                if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), id in done, false, openQuiz)
+                else content.term(id)?.let { t -> PracticeTile(id, t.name, id in done, SHOT + id in done) { open(t) } }
             }
         }
     }
 }
 
+/** [com.personal.photocoach.data.Prefs.practiced] 에서 카메라로 찍어 본 연습 앞에 붙는 말 */
+const val SHOT = "shot:"
+
+/** 연습에서 권하는 쪽 사진 한 장 */
 @Composable
-private fun PracticeTile(id: String, name: String, done: Boolean, open: () -> Unit) {
-    Column(Modifier.width(112.dp).semantics { if (done) stateDescription = "해 봤어요" }.press(open)) {
-        val painter = when (id) {
-            QUIZ -> painterResource(R.drawable.quiz_seaside)
-            "backlight" -> painterResource(R.drawable.window_light)
-            "horizon" -> painterResource(R.drawable.horizon_lesson)
-            "wb" -> painterResource(R.drawable.wb_cake)
-            else -> half(id, true)
+fun PracticeSample(id: String, modifier: Modifier) {
+    val painter = when (id) {
+        QUIZ -> painterResource(R.drawable.quiz_seaside)
+        "backlight" -> painterResource(R.drawable.window_light)
+        "horizon" -> painterResource(R.drawable.horizon_lesson)
+        "wb" -> painterResource(R.drawable.wb_cake)
+        else -> half(id, true)
+    }
+    Image(painter, null, modifier.clip(tile), contentScale = ContentScale.Crop,
+        alignment = when (id) {
+            "horizon" -> Alignment.CenterEnd
+            "low_angle", "joints", "headroom" -> Alignment.TopCenter
+            // 사람이 아래쪽에 있는 사진
+            "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
+            else -> Alignment.Center
+        })
+}
+
+/** 카메라에 떠 있는 해 보기 카드. 권하는 사진과 몸을 어떻게 움직일지 한 줄 */
+@Composable
+fun MissionCard(term: Term, onStop: () -> Unit) {
+    val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
+    Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().glass(null, shape).padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        PracticeSample(term.id, Modifier.size(64.dp))
+        HGap(12.dp)
+        Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
+            Txt(term.name + " 해 보기", Type.Meta, color = Ink.Primary)
+            VGap(4.dp)
+            Txt(term.go, Type.Label)
         }
+        Box(Modifier.semantics { contentDescription = "해 보기 그만두기" }.press(onStop).size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp)
+        }
+    }
+}
+
+@Composable
+private fun PracticeTile(id: String, name: String, done: Boolean, shot: Boolean, open: () -> Unit) {
+    Column(Modifier.width(112.dp).semantics { if (shot) stateDescription = "찍어 봤어요" else if (done) stateDescription = "해 봤어요" }.press(open)) {
         Box {
-        Image(painter, null, Modifier.fillMaxWidth().aspectRatio(1.24f).clip(tile),
-            contentScale = ContentScale.Crop,
-            alignment = when (id) {
-                "horizon" -> Alignment.CenterEnd
-                "low_angle", "joints", "headroom" -> Alignment.TopCenter
-                // 사람이 아래쪽에 있는 사진
-                "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
-                else -> Alignment.Center
-            })
-            if (done) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(24.dp).background(Ink.Good, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Ic.Check, tint = Ink.Bg, size = 16.dp)
+            PracticeSample(id, Modifier.fillMaxWidth().aspectRatio(1.24f))
+            if (done || shot) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(24.dp).background(Ink.Good, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(if (shot) Ic.PhotoCamera else Ic.Check, tint = Ink.Bg, size = 16.dp)
             }
         }
         VGap(8.dp)

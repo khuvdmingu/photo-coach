@@ -26,6 +26,7 @@ import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
+import com.personal.photocoach.data.Term
 import com.personal.photocoach.ui.Arrive
 import com.personal.photocoach.ui.CameraScreen
 import com.personal.photocoach.ui.DeviceCheckScreen
@@ -63,6 +64,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
+            // 용어 카드에서 "카메라에서 해 보기"를 누른 용어. 카메라가 받으면 비운다
+            var mission by remember { mutableStateOf<Term?>(null) }
             var glossaryFromSettings by remember { mutableStateOf(false) }
             // 설정에서 '처음 안내 다시 보기' 로 왔으면 뒤로가기로 설정에 돌아간다 (앱이 뒤로 가지 않게)
             var replaying by remember { mutableStateOf(false) }
@@ -108,6 +111,8 @@ class MainActivity : ComponentActivity() {
                         prefs = prefs,
                         learned = learned,
                         onLearn = learn,
+                        mission = mission,
+                        onMission = { mission = null },
                         onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
                         onOpenSettings = { route = Route.SETTINGS },
                         onOpenVlog = { route = Route.VLOG },
@@ -129,6 +134,7 @@ class MainActivity : ComponentActivity() {
                                 habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
                                 onForget = { prefs.habits = ""; habitLog = "" },
                                 onLearn = learn,
+                                onGo = { mission = it; route = Route.CAMERA },
                                 onBack = back,
                             )
                         }

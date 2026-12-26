@@ -729,6 +729,20 @@ def motion():
         shot("looks_pull_small")
         back()
         time.sleep(1)
+    # 초점을 잡고 위로 끌면 밝기, 옆으로 밀면 모드
+    def light():
+        adb("shell", "input", "tap", "360", "760")
+        adb("shell", "input", "swipe", "360", "760", "360", "620", "700")
+    film("light", light, secs=5, start=1.0, take=32)
+    log("밝기를 끌어 바꾼 뒤: " + ("밝기 표시 보임" if find("누르면 0으로 돌아가요") else "밝기 표시 없음 !!"))
+    shot("light_up")
+    tap("누르면 0으로 돌아가요", wait=2)
+    time.sleep(4)
+    film("swipe", lambda: adb("shell", "input", "swipe", "520", "760", "200", "770", "250"), secs=5, start=0.8, take=32)
+    shot("swiped")
+    adb("shell", "input", "swipe", "200", "760", "520", "770", "250")
+    time.sleep(4)
+    shot("swiped_back")
     # 볼륨 버튼: 카메라에서는 찍고, 시트가 떠 있으면 찍지 않는다
     n = photos()
     adb("shell", "input", "keyevent", "24")
@@ -783,6 +797,13 @@ def motion():
     time.sleep(3)
     log("사진을 지운 뒤 (%d장에서 %d장): %s" % (before, photos(), "마지막 사진 남음 !!" if find("마지막에 찍은 사진 열기", exact=True) else "작은 사진 없음"))
     shot("deleted")
+    # 사진에서 오른쪽으로 밀면 2초 영상, 거기서 왼쪽으로 밀면 사진
+    adb("shell", "input", "swipe", "200", "760", "520", "770", "250")
+    time.sleep(5)
+    seen("2초 찍기", "밀어서 2초 영상")
+    adb("shell", "input", "swipe", "520", "560", "200", "570", "250")
+    time.sleep(5)
+    seen("사진 찍기", "밀어서 사진")
     # 앱 아이콘을 길게 눌러 여는 바로 가기
     log("바로 가기: " + " ".join(sorted(set(re.findall(r"id=(vlog|practice)", adb("shell", "dumpsys", "shortcut"))))))
     for name, sign in (("practice", "용어 찾기"), ("vlog", "2초 찍기")):
@@ -791,6 +812,9 @@ def motion():
         seen(sign, "바로 가기 " + name)
     shot("shortcut_vlog")
     tap("사진으로", exact=True, wait=5)
+    # 다른 화면에서 돌아올 때 까만 화면 대신 앞 화면이 이어진다
+    if tap("설정", exact=True, wait=3):
+        film("return", lambda: adb("shell", "input", "keyevent", "4"), start=0.4, take=24)
     # 필름 카메라: 인화지가 작은 사진 자리로
     style("필름 카메라")
     film("print", at("사진 찍기"), secs=12, fps=5, start=1.0, take=48)
@@ -819,6 +843,23 @@ def motion():
                 film("marks", lambda: adb("shell", "input", "tap", str(p[0]), str(p[1])), start=1.0, take=24)
                 break
         shot("marks_done")
+        back()
+        time.sleep(1)
+        # 연습에서 카메라로: 한 줄을 띄워 두고 찍으면 끝난다
+        if tile("3분할", wait=4):
+            shot("practice_go")
+            if tap("카메라에서 해 보기", exact=True, wait=7):
+                shot("mission")
+                tap("사진 찍기", exact=True, wait=0)
+                until("견주어 보기", "저장하지 못했어요", seconds=60)
+                shot("mission_done")
+                if tap("견주어 보기", exact=True, wait=4):
+                    shot("mission_review")
+                    if tap("한 번 더 해 보기", exact=True, wait=3):
+                        shot("mission_again")
+                        tap("해 보기 그만두기", exact=True, wait=2)
+                if tap("용어 모음", exact=True, wait=4):
+                    shot("practice_marked")
 
 
 def glossary():
