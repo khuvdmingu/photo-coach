@@ -1,0 +1,8 @@
+
+com.personal.photocoach.CardSwapTest:.
+
+Time: 18.925
+
+OK (1 test)
+
+
