@@ -125,7 +125,7 @@ fun HorizonLesson(onDone: () -> Unit = {}) {
                 translationY = -size.height * 0.045f
             },
         )
-        Guides(Scene.LANDSCAPE, shown, 90f, 0, ok, true, true, null, null)
+        Guides(Scene.LANDSCAPE, { shown }, { 90f }, 0, ok, true, true, null, null)
     }
     VGap(12.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {

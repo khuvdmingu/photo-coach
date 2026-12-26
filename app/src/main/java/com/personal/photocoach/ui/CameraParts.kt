@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -391,12 +392,13 @@ fun FloatChoice(
 /**
  * 격자, 수평선, 음식 각도 원, 맞춤 모서리, 색감 안내선(가운데, 소실점), 영화 비율 선.
  * [holdDeg] 가 90, 270 이면 폰을 가로로 든 것이라 수평선도 세로로 눕혀 그린다.
+ * [tilt] 와 [fromFlat] 은 1초에 50번 바뀐다. 값이 아니라 읽는 법을 받아, 화면을 다시 만들지 않고 선만 다시 그린다.
  */
 @Composable
 fun Guides(
     scene: Scene,
-    tiltDeg: Float,
-    fromFlatDeg: Float,
+    tilt: () -> Float,
+    fromFlat: () -> Float,
     holdDeg: Int,
     good: Boolean,
     grid: Boolean,
@@ -409,11 +411,11 @@ fun Guides(
     val corner by animateColorAsState(if (good) Ink.Good else Color.White.copy(alpha = 0.5f), label = "corner")
     // 다 맞으면 모서리가 안으로 조여든다
     val inset by animateDpAsState(if (good) 20.dp else 16.dp, spring(dampingRatio = 0.5f, stiffness = 420f), label = "inset")
-    val levelOk = abs(tiltDeg) < Signals.LEVEL_OK_DEG
+    val levelOk by remember(tilt) { derivedStateOf { abs(tilt()) < Signals.LEVEL_OK_DEG } }
     // 수평이 맞으면 끊긴 선이 가운데로 이어진다
     val joined by animateFloatAsState(if (levelOk) 1f else 0f, spring(stiffness = 600f), label = "joined")
     val levelInk by animateColorAsState(if (levelOk) Ink.Good else Ink.Warn, label = "level")
-    val flat = fromFlatDeg < 35f
+    val flat by remember(fromFlat) { derivedStateOf { fromFlat() < 35f } }
     val landscape = holdDeg == 90 || holdDeg == 270
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
@@ -496,7 +498,7 @@ fun Guides(
             rotate(-holdDeg.toFloat(), c) {
                 drawLine(Color.White.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
             }
-            rotate(tiltDeg - holdDeg, c) {
+            rotate(tilt() - holdDeg, c) {
                 drawLine(levelInk, Offset(c.x - half, c.y), Offset(c.x - gap, c.y), 2.dp.toPx())
                 drawLine(levelInk, Offset(c.x + gap, c.y), Offset(c.x + half, c.y), 2.dp.toPx())
             }
@@ -504,6 +506,7 @@ fun Guides(
         if ((scene == Scene.FOOD || scene == Scene.OBJECT) && flat) {
             // 음식, 물건 위에서 찍기: 기운 만큼 점이 원 밖으로 밀려난다
             val r = 36.dp.toPx()
+            val fromFlatDeg = fromFlat()
             val ok = fromFlatDeg < 6f
             val col = if (ok) Ink.Good else Ink.Warn
             drawCircle(col, r, c, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))

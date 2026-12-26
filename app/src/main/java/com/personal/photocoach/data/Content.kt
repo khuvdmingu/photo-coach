@@ -148,7 +148,8 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val tips = parseTips(root)
             val guides = root.getJSONObject("framing")
             val framing = guides.keys().asSequence().associateWith { guides.getJSONArray(it).strings() }
-            val terms = parseTerms(context.readAsset("coach/terms.json"))
+            val termRoot = JSONObject(context.readAsset("coach/terms.json"))
+            val terms = parseTerms(termRoot)
             val looks = Looks.parse(context.readAsset("coach/looks.json"))
             val why = root.getJSONObject("reasons")
             val reasons = why.keys().asSequence().associateWith { why.getString(it) }
@@ -165,7 +166,6 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val spot = root.getJSONObject("spotlight")
             val spotlight = spot.keys().asSequence().associateWith { spot.getString(it) }
             fun words(name: String) = root.getJSONObject(name).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
-            val termRoot = JSONObject(context.readAsset("coach/terms.json"))
             val kinds = termRoot.getJSONObject("kinds")
             return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight,
                 words("quiz"), words("series"), words("card"), kinds.keys().asSequence().associateWith { kinds.getString(it) },
@@ -202,8 +202,8 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             }
         }
 
-        private fun parseTerms(json: String): List<Term> {
-            val arr = JSONObject(json).getJSONArray("terms")
+        private fun parseTerms(root: JSONObject): List<Term> {
+            val arr = root.getJSONArray("terms")
             return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 Term(
