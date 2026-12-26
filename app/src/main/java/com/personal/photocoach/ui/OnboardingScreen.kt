@@ -6,6 +6,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +67,15 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
             else Txt("2 / 2", Type.Label, color = Ink.TextSoft)
         }
         VGap(16.dp)
-        AnimatedContent(targetState = page, modifier = Modifier.weight(1f), label = "onboarding") { p ->
+        AnimatedContent(
+            targetState = page, modifier = Modifier.weight(1f), label = "onboarding",
+            transitionSpec = {
+                // 다음은 오른쪽에서, 이전은 왼쪽에서
+                val way = if (targetState > initialState) 1 else -1
+                (fadeIn(tween(220, delayMillis = 60)) + slideInHorizontally(tween(300, easing = LinearOutSlowInEasing)) { way * it / 5 })
+                    .togetherWith(fadeOut(tween(120)) + slideOutHorizontally(tween(200)) { -way * it / 8 })
+            },
+        ) { p ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 if (p == 0) {
                     Txt("수평부터 맞춰 볼까요?", Type.Display)
@@ -93,19 +110,21 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
 fun HorizonLesson() {
     var angle by rememberSaveable { mutableFloatStateOf(6f) }
     val ok = abs(angle) < Signals.LEVEL_OK_DEG
+    // 막대는 바로 따라오고, 버튼으로 맞추면 바다가 돌아가는 것이 보인다
+    val shown by animateFloatAsState(angle, spring(dampingRatio = 0.9f, stiffness = 260f), label = "horizon")
     val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
     Box(Modifier.fillMaxWidth().aspectRatio(1.78f).clip(shape)) {
         Image(
             painterResource(R.drawable.horizon_lesson), contentDescription = "바다 위의 주황색 돛단배",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().graphicsLayer {
-                rotationZ = angle
+                rotationZ = shown
                 scaleX = 1.26f
                 scaleY = 1.26f
                 translationY = -size.height * 0.045f
             },
         )
-        Guides(Scene.LANDSCAPE, angle, 90f, 0, ok, true, true, null, null)
+        Guides(Scene.LANDSCAPE, shown, 90f, 0, ok, true, true, null, null)
     }
     VGap(12.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -21,7 +21,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.extensions.ExtensionMode
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -373,6 +378,8 @@ fun CameraScreen(
         onDispose { prefs.grade = if (grade.isIdentity) "" else grade.json().toString() }
     }
     var split by remember { mutableFloatStateOf(0.5f) }
+    var opening by remember { mutableStateOf(false) }
+    val moveSplit: (Float) -> Unit = { opening = false; split = it }
     BackHandler(comparing) { comparing = false }
     // 색감 목록은 우표 그림이 기본. 설정에서 켜면 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
@@ -507,6 +514,18 @@ fun CameraScreen(
             delay(1200)
             focusAt = null
         }
+    }
+    // 색감을 고르면 원래 색에서 새 색으로 물든다. 무엇이 달라지는지 보이게. 저장하는 사진은 늘 고른 세기 그대로다
+    val began = remember { booleanArrayOf(false) }
+    val wash = remember(look?.id) { Animatable(if (began[0]) 0f else 1f) }
+    LaunchedEffect(wash) {
+        began[0] = true
+        wash.animateTo(1f, tween(420, easing = LinearOutSlowInEasing))
+    }
+    // 전후 비교는 원래 색에서 시작해 가운데까지 한 번 열어 보인다. 손을 대면 바로 멈춘다
+    LaunchedEffect(comparing) {
+        if (comparing) animate(1f, 0.5f, animationSpec = tween(560, easing = FastOutSlowInEasing)) { v, _ -> if (opening) split = v }
+        opening = false
     }
     // 필름 알갱이가 움직이게
     var seed by remember { mutableFloatStateOf(0f) }
@@ -1214,11 +1233,12 @@ fun CameraScreen(
                         renderEffect = if (params.isIdentity) {
                             null
                         } else {
-                            LookShader.previewEffect(params, size.width, size.height, seed, if (comparing) Comparison(quarter, split) else null).asComposeRenderEffect()
+                            val now = if (comparing || wash.value >= 1f) params else params.copy(amount = params.amount * wash.value)
+                            LookShader.previewEffect(now, size.width, size.height, seed, if (comparing) Comparison(quarter, split) else null).asComposeRenderEffect()
                         }
                     },
             )
-            if (comparing) CompareDivider(quarter, split) { split = it }
+            if (comparing) CompareDivider(quarter, split, moveSplit)
             else if (framing.active) {
                 if (guideVisible && !framing.applied) SceneMarks(framing, content.subjects, Modifier.fillMaxSize().rotateLayout(quarter))
                 FrameMarks(framing.guide, aim, Modifier.fillMaxSize().rotateLayout(quarter), review = framing.applied,
@@ -1385,7 +1405,7 @@ fun CameraScreen(
             // 색감 시트
             if (comparing) {
                 Box(if (landscape) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) {
-                    CompareControls(look?.title ?: "색온도", split, { split = it },
+                    CompareControls(look?.title ?: "색온도", split, moveSplit,
                         back = { comparing = false }, done = { comparing = false; showLooks = false })
                 }
             }
@@ -1443,7 +1463,8 @@ fun CameraScreen(
                     onCompare = if (!canCompare || countdown > 0 || busy) null else ({
                         voice.cancel()
                         cancelTimer()
-                        split = 0.5f
+                        split = 1f
+                        opening = true
                         comparing = true
                     }),
                     thumbs = if (liveThumbs) thumbs else null,

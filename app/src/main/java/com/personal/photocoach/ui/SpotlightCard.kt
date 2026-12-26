@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -96,6 +98,8 @@ fun ColumnScope.SpotlightCard(
     val image = studied?.image
     val all = studied?.all.orEmpty()
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    // 주인공을 찾으면 원본에서 서서히 밝아진다. 원본 보기도 같은 길로 오간다
+    val lit = animateFloatAsState(if (after && glow != null) power else 0f, spring(stiffness = 220f), label = "lit")
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("주인공 살리기", Type.Title, Modifier.weight(1f))
@@ -123,8 +127,8 @@ fun ColumnScope.SpotlightCard(
             Image(image, null, Modifier.fillMaxSize().graphicsLayer {
                 clip = true
                 val g = glow
-                renderEffect = if (after && g != null && size.width > 0f && size.height > 0f) {
-                    SpotShader.effect(g, power, mood, size.width, size.height).asComposeRenderEffect()
+                renderEffect = if (lit.value > 0.002f && g != null && size.width > 0f && size.height > 0f) {
+                    SpotShader.effect(g, lit.value, mood, size.width, size.height).asComposeRenderEffect()
                 } else null
             })
         }

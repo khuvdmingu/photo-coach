@@ -27,6 +27,9 @@ import androidx.camera.view.video.AudioConfig
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -71,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -428,7 +432,13 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                 val done = saved
                 when {
                     exporting != null -> {
-                        Txt("만드는 중 $progress%", Type.Meta, Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Txt("만드는 중 $progress%", Type.Meta)
+                            VGap(8.dp)
+                            val part by animateFloatAsState(progress / 100f, label = "export")
+                            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Muted)
+                                .drawBehind { drawRect(Ink.Primary, size = Size(size.width * part.coerceIn(0f, 1f), size.height)) })
+                        }
                         LinkButton("그만두기") { exporting?.cancel() }
                     }
                     done != null -> {
@@ -474,7 +484,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         ) {
             items(clips, key = { it.file.path }) { c ->
                 // 찍는 중에는 컷을 고르거나 지우지 않는다
-                ClipCell(c, c == chosen) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
+                ClipCell(c, c == chosen, Modifier.animateItem()) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -485,7 +495,9 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             }
             RecordButton(recording != null, filled, enabled = exporting == null) { onShutter() }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (clips.isNotEmpty() && exporting == null && recording == null) PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
+                androidx.compose.animation.AnimatedVisibility(clips.isNotEmpty() && exporting == null && recording == null, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut()) {
+                    PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
+                }
             }
         }
     }
@@ -618,7 +630,7 @@ private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onClick: 
 }
 
 @Composable
-private fun ClipCell(c: Clip, on: Boolean, onClick: () -> Unit) {
+private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
     val image by produceState<ImageBitmap?>(null, c.file.path) {
         value = withContext(Dispatchers.IO) { frameOf(c.file)?.asImageBitmap() }
@@ -626,7 +638,7 @@ private fun ClipCell(c: Clip, on: Boolean, onClick: () -> Unit) {
     // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
     val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     Box(
-        Modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
+        modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
             .width(wide).height(72.dp).clip(shape).background(Ink.Muted)
             .then(if (on) Modifier.border(2.dp, Ink.Primary, shape) else Modifier),
         contentAlignment = Alignment.BottomCenter,
