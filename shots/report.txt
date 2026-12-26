@@ -65,6 +65,7 @@ Success
 녹화: return
 누름: 설정
 못 찾음: 필름 카메라
+못 찾음: 필름 카메라
 누름: 필름 카메라
 녹화: print
 찍음: film_after
@@ -125,7 +126,9 @@ Success
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-26 23:04:27.344  3250  3777 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-26 23:10:55.881   554  1790 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-26 23:11:06.095  6125  6162 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-26 23:14:49.698  6125  6125 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-26 23:27:36.006  3234  3813 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 23:33:39.031   565  2117 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-26 23:33:48.625  6178  6223 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 23:37:03.377  6178  6178 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
+12-26 23:37:08.531  6178  6178 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-26 23:37:18.269  6178  6178 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
