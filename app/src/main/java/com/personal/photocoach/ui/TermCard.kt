@@ -70,7 +70,7 @@ class TryControls(
 
 /** 용어 카드 내용. 시트 안에서 부른다 */
 @Composable
-fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>, onOther: (Term) -> Unit, onPractice: () -> Unit, onClose: () -> Unit) {
+fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>, onOther: (Term) -> Unit, onPractice: () -> Unit, onGo: () -> Unit, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(term.title, Type.Display.copy(fontSize = 22.sp))
@@ -91,6 +91,12 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>,
             else -> PairPractice(term, onPractice) // 사진 짝이 없는 용어면 아무것도 그리지 않는다
         }
     }
+    val goButton: @Composable () -> Unit = { if (term.go.isNotEmpty()) PillButton("카메라에서 해 보기", onClick = onGo) }
+    if (term.id != "horizon" && term.go.isNotEmpty()) {
+        VGap(8.dp)
+        goButton()
+        VGap(8.dp)
+    }
     if (term.up.isNotBlank() || term.down.isNotBlank()) {
         VGap(12.dp)
         if (term.up.isNotBlank()) Bullet(term.up)
@@ -108,6 +114,8 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>,
         Txt("막대를 움직여 수평을 맞춰 보세요.", Type.Label)
         VGap(12.dp)
         HorizonLesson(onPractice)
+        VGap(12.dp)
+        goButton()
     }
     if (controls != null && term.tryKind != TryKind.NONE) {
         VGap(20.dp)

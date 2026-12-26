@@ -89,6 +89,11 @@ data class Term(
     val kind: String = "",
     /** 카드 맨 아래에서 이어 볼 용어 */
     val see: List<String> = emptyList(),
+    /** 카메라에서 해 보기: 몸을 어떻게 움직여 찍을지 한 줄. 비어 있으면 해 볼 것이 없다 */
+    val go: String = "",
+    /** 해 볼 때 맞춰 둘 장면과 촬영 모드. null 이면 그대로 둔다 */
+    val goScene: Scene? = null,
+    val goMode: String? = null,
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
@@ -203,6 +208,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
                     ask = o.optString("ask", ""),
                     kind = o.optString("kind", ""),
                     see = o.optJSONArray("see").strings(),
+                    go = o.optString("go", ""),
+                    goScene = o.optString("goScene").takeIf { it.isNotEmpty() }?.let { Scene.of(it) },
+                    goMode = o.optString("goMode").takeIf { it.isNotEmpty() },
                     choices = o.optJSONArray("choices").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE

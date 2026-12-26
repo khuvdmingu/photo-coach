@@ -843,6 +843,23 @@ def motion():
                 film("marks", lambda: adb("shell", "input", "tap", str(p[0]), str(p[1])), start=1.0, take=24)
                 break
         shot("marks_done")
+        back()
+        time.sleep(1)
+        # 연습에서 카메라로: 한 줄을 띄워 두고 찍으면 끝난다
+        if tile("3분할", wait=4):
+            shot("practice_go")
+            if tap("카메라에서 해 보기", exact=True, wait=7):
+                shot("mission")
+                tap("사진 찍기", exact=True, wait=0)
+                until("견주어 보기", "저장하지 못했어요", seconds=60)
+                shot("mission_done")
+                if tap("견주어 보기", exact=True, wait=4):
+                    shot("mission_review")
+                    if tap("한 번 더 해 보기", exact=True, wait=3):
+                        shot("mission_again")
+                        tap("해 보기 그만두기", exact=True, wait=2)
+                if tap("용어 모음", exact=True, wait=4):
+                    shot("practice_marked")
 
 
 def glossary():

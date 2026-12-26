@@ -29,7 +29,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("volumeKeys", true)
         set(v) = bool("volumeKeys", v)
 
-    /** 끝까지 해 본 사진 연습 (용어 id, 구도 찾기는 quiz) */
+    /** 끝까지 해 본 사진 연습 (용어 id, 구도 찾기는 quiz). 카메라에서 찍어 본 것은 앞에 shot: 이 붙어 따로 들어간다 */
     val practiced: Set<String>
         get() = sp.getStringSet("practiced", emptySet())?.toSet() ?: emptySet()
 

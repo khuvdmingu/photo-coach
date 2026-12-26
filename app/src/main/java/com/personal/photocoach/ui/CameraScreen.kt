@@ -177,6 +177,9 @@ fun CameraScreen(
     prefs: Prefs,
     learned: Set<String>,
     onLearn: (String) -> Unit,
+    /** 용어 카드에서 카메라로 가져온 해 보기. 받으면 [onMission] 으로 알린다 */
+    mission: Term?,
+    onMission: () -> Unit,
     onOpenGlossary: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenVlog: () -> Unit,
@@ -567,6 +570,23 @@ fun CameraScreen(
         prefs.mode = next.id
     }
 
+    // 해 보기: 한 장 찍으면 끝난다
+    var trying by remember { mutableStateOf<Term?>(null) }
+    fun tryOut(t: Term) {
+        if (framing.active) framing.toggle()
+        series = null
+        t.goScene?.let { setScene(it) }
+        t.goMode?.let { CaptureMode.of(it) }?.let { if (mode != it) setMode(it) }
+        notice = null
+        trying = t
+    }
+    LaunchedEffect(Unit) {
+        mission?.let {
+            tryOut(it)
+            onMission()
+        }
+    }
+
     fun setRatio(r: Ratio) {
         ratio = r
         prefs.ratio = r
@@ -736,6 +756,7 @@ fun CameraScreen(
         val worn = l?.takeIf { amount > 0.001f }
         shots += 1
         val no = shots
+        val did = trying.takeIf { series == null }
         val turned = quarter
         val colorAtShot = if (p.isIdentity) "원본" else worn?.title ?: grade.name.ifBlank { if (grade.isIdentity) "색온도 조절" else "내가 만든 색" }
         controller.takePhoto(
@@ -747,13 +768,17 @@ fun CameraScreen(
             onSaved = { uri ->
                 val text = if (worn != null) "\"" + worn.title + "\" 색감으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
+                if (uri != null && did != null) {
+                    if (trying == did) trying = null
+                    prefs.addPracticed(SHOT + did.id)
+                }
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
                 if (film && uri != null) print = Print(uri, colorAtShot)
                 scope.launch {
                     val image = uri?.let { smallPhoto(context, it) }
                     if (no != shots) return@launch
                     if (uri != null && image != null) {
-                        lastShot = LastShot(no, uri, image, ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson))
+                        lastShot = LastShot(no, uri, image, ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did))
                     } else {
                         flying = null
                         lastShot = null
@@ -770,11 +795,14 @@ fun CameraScreen(
                         } else series = all
                         null
                     }
+                    did != null && uri != null -> Notice(content.review.getValue("tried_done"), "견주어 보기") {
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did)
+                    }
                     prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
                     uri == null -> Notice(text)
                     guideAtShot != null || coachOn -> Notice(text, "돌아보기") {
-                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did)
                     }
                     else -> Notice(text, "사진 보기") { openGallery(uri) }
                 }
@@ -1081,6 +1109,7 @@ fun CameraScreen(
             val left = countdown
             val hearing = voiceState
             val taken = series
+            val learning = trying
             val face = when {
                 bound.failed -> Face("failed") {
                     StatusBar("카메라를 열지 못했어요", null, "다시 시도") { previewView?.let { controller.bind(owner, it, cfg) } }
@@ -1107,6 +1136,7 @@ fun CameraScreen(
                         controller.setZoom(suggested)
                     }
                 }
+                learning != null -> Face("try " + learning.id) { MissionCard(learning) { trying = null } }
                 coachOn && w != null -> Face("tip " + w.id) {
                     TipCard(
                         tip = available(w), term = content.term(w.term),
@@ -1559,6 +1589,7 @@ fun CameraScreen(
                     onSpotlight = { review = null; spot = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
+                    onAgain = { review = null; tryOut(it) },
                     low = landscape,
                 ) {
                     review = null
@@ -1661,6 +1692,7 @@ fun CameraScreen(
                         // 해 보기로 바꾼 값은 카드를 닫을 때처럼 돌려놓고 넘어간다
                         onOther = { next -> closeTerm(); openTerm = next },
                         onPractice = { prefs.addPracticed(t.id) },
+                        onGo = { closeTerm(); tryOut(t) },
                         onClose = closeTerm,
                     )
                 }
