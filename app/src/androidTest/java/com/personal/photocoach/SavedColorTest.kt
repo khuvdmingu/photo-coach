@@ -450,8 +450,8 @@ class SavedColorTest {
     @Test fun hdrSurvivesEditing() {
         val f = File(app.cacheDir, "hdr.jpg")
         val bad = mutableListOf<String>()
-        val mono = content.looks.first { it.mono != null }
-        val looks = listOf(content.look("s_iphone")!!, mono, content.looks.maxBy { it.fade })
+        val mono = content.looks.first { it.mono != null && it.plate == 0f && it.leak == 0f }
+        val looks = listOf(content.look("s_iphone")!!, mono, content.looks.maxBy { it.roll })
         for ((name, photo) in photos.take(3)) {
             for (o in listOf(ExifInterface.ORIENTATION_NORMAL, ExifInterface.ORIENTATION_ROTATE_90)) {
                 hdrFile(photo, W * 2, H * 2, o, f)
