@@ -572,6 +572,7 @@ fun CameraScreen(
 
     // 해 보기: 한 장 찍으면 끝난다
     var trying by remember { mutableStateOf<Term?>(null) }
+    val tries = remember { HashMap<Uri, Term>() }
     fun tryOut(t: Term) {
         if (framing.active) framing.toggle()
         series = null
@@ -770,6 +771,7 @@ fun CameraScreen(
                 prefs.shots += 1
                 if (uri != null && did != null) {
                     if (trying == did) trying = null
+                    tries[uri] = did
                     prefs.addPracticed(SHOT + did.id)
                 }
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
@@ -778,7 +780,7 @@ fun CameraScreen(
                     val image = uri?.let { smallPhoto(context, it) }
                     if (no != shots) return@launch
                     if (uri != null && image != null) {
-                        lastShot = LastShot(no, uri, image, ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did))
+                        lastShot = LastShot(no, uri, image, ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson))
                     } else {
                         flying = null
                         lastShot = null
@@ -796,13 +798,13 @@ fun CameraScreen(
                         null
                     }
                     did != null && uri != null -> Notice(content.review.getValue("tried_done"), "견주어 보기") {
-                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did)
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
                     }
                     prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
                     uri == null -> Notice(text)
                     guideAtShot != null || coachOn -> Notice(text, "돌아보기") {
-                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did)
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
                     }
                     else -> Notice(text, "사진 보기") { openGallery(uri) }
                 }
@@ -1594,6 +1596,7 @@ fun CameraScreen(
                     onSpotlight = { review = null; spot = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
+                    tried = tries[shot.uri],
                     onAgain = { review = null; tryOut(it) },
                     low = landscape,
                 ) {
