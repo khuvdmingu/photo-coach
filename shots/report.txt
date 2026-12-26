@@ -26,6 +26,13 @@ Success
 찍음: looks_scrolled
 목록이 내려가 있을 때 끌기: 시트 남음
 찍음: looks_pull_small
+녹화: light
+밝기를 끌어 바꾼 뒤: 밝기 표시 보임
+찍음: light_up
+누름: 누르면 0으로 돌아가요
+녹화: swipe
+찍음: swiped
+찍음: swiped_back
 볼륨 버튼으로 찍기: 1장에서 2장
 누름: 색감 고르기
 시트가 떠 있을 때 볼륨 버튼: 2장에서 2장
@@ -47,11 +54,15 @@ Success
 찍음: relaunch_open
 사진을 지운 뒤 (4장에서 0장): 작은 사진 없음
 찍음: deleted
+보임: 밀어서 2초 영상 = 2초 찍기
+보임: 밀어서 사진 = 사진 찍기
 바로 가기: practice vlog
 보임: 바로 가기 practice = 용어 찾기
 보임: 바로 가기 vlog = 2초 찍기
 찍음: shortcut_vlog
 누름: 사진으로
+누름: 설정
+녹화: return
 누름: 설정
 못 찾음: 필름 카메라
 누름: 필름 카메라
@@ -92,12 +103,23 @@ Success
 누름: 구도 찾기
 녹화: marks
 찍음: marks_done
+누름: 3분할
+찍음: practice_go
+누름: 카메라에서 해 보기
+찍음: mission
+누름: 사진 찍기
+찍음: mission_done
+누름: 견주어 보기
+찍음: mission_review
+누름: 한 번 더 해 보기
+찍음: mission_again
+누름: 해 보기 그만두기
+누름: 용어 모음
+찍음: practice_marked
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-26 22:30:58.467  3511  3984 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-26 22:36:16.854   557   648 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-26 22:36:25.845  5933  5972 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-26 22:38:59.542  5933  5933 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
-12-26 22:39:05.608  5933  5933 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
-12-26 22:39:15.357  5933  5933 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-26 22:46:15.658  3492  3901 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 22:51:50.312   559  1007 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-26 22:51:59.524  6091  6227 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 22:55:18.858  6091  6091 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
