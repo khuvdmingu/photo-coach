@@ -1,40 +1,40 @@
-INFO         | removeView: view=0x55fef1ea33f0
+INFO         | removeView: view=0x560990d322c0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fef1ea33f0
+INFO         | removeView: view=0x5609a7912370
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fef1ea33f0
+INFO         | removeView: view=0x5609a7912370
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fef1ea33f0
+INFO         | removeView: view=0x5609a60a4160
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ff0c723e40
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ff0c723e40
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ff0c723e40
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ff0c723e40
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ff03eea160
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ff03eea160
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55feec207810
+INFO         | removeView: view=0x560990b9b130
 INFO         | Initialized camera with name: environment
 INFO         | createView
-[h264 @ 0x55ff1ecd4000] no frame!
-[h264 @ 0x55ff1ecd4000] no frame!
-[h264 @ 0x55ff1ecd4000] no frame!
-[h264 @ 0x55ff23f2bb00] no frame!
-[h264 @ 0x55ff23f2bb00] no frame!
-[h264 @ 0x55ff0c24a400] no frame!
-[h264 @ 0x55ff0c24a400] no frame!
+[h264 @ 0x5609a6ed5180] no frame!
+[h264 @ 0x5609a6ed5180] no frame!
+[h264 @ 0x5609a6ed5180] no frame!
+[h264 @ 0x5609bd17c480] no frame!
+[h264 @ 0x5609bd17c480] no frame!
+[h264 @ 0x560992958880] no frame!
+[h264 @ 0x560992958880] no frame!
