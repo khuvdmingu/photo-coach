@@ -25,7 +25,9 @@ half4 main(float2 xy) {
     float m = 1.0 - smoothstep(0.2, 3.4, length((q - glow.xy) / glow.zw));
     if (film > 0.5) {
         float3 f = mix(float3(dot(c, float3(0.299, 0.587, 0.114))), c, 0.72) * float3(1.055, 1.03, 1.015);
-        f = clamp((f - 0.5) * 1.24 + 0.5, 0.0, 1.0);
+        // 밝은 쪽은 끝까지 곧게 올리지 않고 눕힌다. 햇빛 받은 흰옷의 주름과 살빛이 남는다
+        float3 x = f - 0.5;
+        f = clamp(0.5 + mix(x * 1.24, (1.0 - exp(-0.9 * max(x, float3(0.0)))) * 1.38, step(float3(0.0), x)), 0.0, 1.0);
         float t = dot(f, float3(0.299, 0.587, 0.114));
         f += mix(float3(0.0, 0.005, -0.027), float3(-0.022, 0.005, 0.022), t);
         c = mix(c, 0.03 + 0.97 * clamp(f, 0.0, 1.0), power);
@@ -45,7 +47,7 @@ half4 main(float2 xy) {
     // 이미 밝은 하늘이나 벽은 더 밝히지 않는다. 밝히면 사람 둘레에 둥근 자국이 보인다
     float bright = smoothstep(0.55, 0.95, dot(c, float3(0.299, 0.587, 0.114)));
     c += c * (1.0 - c) * 0.75 * (1.0 - bright) * inside;
-    c *= mix(float3(1.0), float3(1.04, 1.01, 0.95), inside);
+    c += c * float3(0.04, 0.01, -0.05) * inside * mix(float3(1.0), 1.0 - c, film);
     return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }
 """

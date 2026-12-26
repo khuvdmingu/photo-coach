@@ -35,6 +35,31 @@ class SpotlightTest {
     }
 
     @Test
+    fun friendsGlowTogether() {
+        val a = person(0.0f, 0.18f, 0.38f, 1f)
+        val b = person(0.38f, 0.31f, 0.68f, 1f)
+        val c = person(0.68f, 0.38f, 1f, 1f)
+        val g = Spotlight.auto(listOf(a, b, c))!!
+        assertEquals(0.5f, g.x, 0.02f)
+        // 세 사람의 얼굴 높이 사이에 있고 양 끝 얼굴까지 닿는다
+        assertTrue(g.y in 0.35f..0.55f)
+        assertTrue(g.x - g.rx < 0.19f && g.x + g.rx > 0.84f)
+        // 눌러서 고르면 그 사람만
+        assertEquals(Spotlight.of(c), Spotlight.at(listOf(a, b, c), Spot(0.8f, 0.5f)))
+    }
+
+    @Test
+    fun passersbyDoNotMoveTheGlow() {
+        val main = person(0.42f, 0.02f, 0.96f, 1f)
+        val behind = listOf(person(0.06f, 0.36f, 0.14f, 0.62f), person(0.26f, 0.37f, 0.31f, 0.6f))
+        assertEquals(Spotlight.of(main), Spotlight.auto(behind + main))
+        assertEquals(null, Spotlight.auto(emptyList()))
+        // 멀리 있는 작은 사람 둘은 묶지 않는다
+        val far = listOf(person(0.1f, 0.5f, 0.15f, 0.7f), person(0.8f, 0.5f, 0.85f, 0.7f))
+        assertTrue(Spotlight.auto(far)!!.rx < 0.3f)
+    }
+
+    @Test
     fun tapPicksThePersonUnderIt() {
         val a = person(0.1f, 0.2f, 0.3f, 0.9f)
         val b = person(0.6f, 0.2f, 0.8f, 0.9f)
@@ -74,13 +99,17 @@ class SpotlightTest {
         val terms = asset("terms.json").getJSONArray("terms")
         val byId = (0 until terms.length()).map { terms.getJSONObject(it) }.associateBy { it.getString("id") }
         val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")
-        for (id in listOf("distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur") + stand) {
-            if (id in stand) assertTrue(id, byId.getValue(id).getString("ask").isNotBlank())
+        val more = listOf("headroom", "dof", "angle", "golden_hour", "flash", "symmetry", "flat_lay", "scale", "keystone", "triangle", "lens", "night")
+        for (id in listOf("distortion", "low_angle", "joints", "clean_bg", "side_light", "motion_blur") + stand + more) {
+            if (id in stand + more) assertTrue(id, byId.getValue(id).getString("ask").isNotBlank())
             assertEquals(id, 2, byId.getValue(id).getJSONArray("lesson").length())
             assertEquals(id, 2, byId.getValue(id).getJSONArray("choices").length())
         }
         val quiz = asset("tips.json").getJSONObject("quiz")
-        for (k in stand + listOf("title", "tile", "ask", "done")) assertTrue(k, quiz.getString(k).isNotBlank())
+        for (k in listOf("title", "tile", "ask")) assertTrue(k, quiz.getString(k).isNotBlank())
+        for (photo in listOf("sea", "gate", "snow")) for (k in stand + listOf("photo", "done")) {
+            assertTrue(photo + k, quiz.getString(photo + "_" + k).isNotBlank())
+        }
         assertEquals(3, byId.getValue("wb").getJSONArray("lesson").length())
         assertEquals(3, byId.getValue("wb").getJSONArray("choices").length())
     }

@@ -31,9 +31,12 @@ import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.SpotShader
 import com.personal.photocoach.camera.statsFromBitmap
+import com.personal.photocoach.coach.Area
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.SpotMood
+import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.data.Content
+import com.personal.photocoach.ui.subjectsIn
 import com.personal.photocoach.vlog.LookCube
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -193,8 +196,7 @@ class SavedColorTest {
         return d.average().toFloat() to d.max()
     }
 
-    private fun sheet(name: String, tiles: List<Pair<String, Bitmap>>, across: Int, w: Int) {
-        val h = w * H / W
+    private fun sheet(name: String, tiles: List<Pair<String, Bitmap>>, across: Int, w: Int, h: Int = w * H / W) {
         val rows = (tiles.size + across - 1) / across
         val s = Bitmap.createBitmap(across * (w + 6), rows * (h + 24), Bitmap.Config.ARGB_8888)
         val c = Canvas(s)
@@ -268,6 +270,62 @@ class SavedColorTest {
             val stage = edge(got.getValue(SpotMood.STAGE))
             assertTrue("$name 공연처럼보다 덜 차갑다", e1[2] / e1[0] < stage[2] / stage[0])
         }
+    }
+
+    /**
+     * 사람과 음식이 있는 사진 여덟 장(만든 그림, tools/make_people.py)으로 본다.
+     * 주인공을 찾아 얼굴이 밝힌 자리 안에 드는지, 일행이면 모두 드는지, 얼굴이 밝아지되 하얗게 날아가지 않는지.
+     */
+    @Test fun peopleAreFoundAndSkinSurvives() {
+        // 얼굴 상자. 사진 폭과 높이를 1로 본 값이고, 음식은 그릇
+        fun a(l: Float, t: Float, r: Float, b: Float) = Area(l, t, r, b)
+        val faces = linkedMapOf(
+            "sun" to listOf(a(0.53f, 0.13f, 0.70f, 0.29f)),
+            "back" to listOf(a(0.30f, 0.20f, 0.455f, 0.35f)),
+            "indoor" to listOf(a(0.626f, 0.215f, 0.75f, 0.49f)),
+            "group" to listOf(a(0.20f, 0.27f, 0.31f, 0.46f), a(0.44f, 0.375f, 0.55f, 0.55f), a(0.69f, 0.47f, 0.80f, 0.64f)),
+            "passerby" to listOf(a(0.56f, 0.15f, 0.70f, 0.375f)),
+            "rain" to listOf(a(0.50f, 0.356f, 0.55f, 0.40f)),
+            "far" to listOf(a(0.17f, 0.617f, 0.19f, 0.645f)),
+            "food" to listOf(a(0.40f, 0.35f, 0.88f, 0.75f)),
+        )
+        /** 얼굴 상자의 평균 밝기와, 어느 색이든 끝까지 찬 점의 비율(%) */
+        fun look(b: Bitmap, f: Area): Pair<Float, Float> {
+            val x = (f.left * b.width).toInt()
+            val y = (f.top * b.height).toInt()
+            val w = (f.width * b.width).toInt()
+            val h = (f.height * b.height).toInt()
+            val px = IntArray(w * h)
+            b.getPixels(px, 0, w, x, y, w, h)
+            val light = px.sumOf { 0.299 * Color.red(it) + 0.587 * Color.green(it) + 0.114 * Color.blue(it) } / px.size
+            return light.toFloat() to 100f * px.count { maxOf(Color.red(it), Color.green(it), Color.blue(it)) >= 252 } / px.size
+        }
+        val bad = mutableListOf<String>()
+        for ((name, boxes) in faces) {
+            val photo = inst.context.assets.open("people/$name.webp").use { BitmapFactory.decodeStream(it)!! }
+            val all = subjectsIn(app, photo, content.subjects.keys)
+            log("== 사람 사진 $name: " + all.joinToString { "%s %.2f (%.2f %.2f %.2f %.2f)".format(content.subjects[it.kind], it.score, it.box.left, it.box.top, it.box.right, it.box.bottom) })
+            val g = Spotlight.auto(all)
+            if (g == null) {
+                bad += "$name 주인공을 못 찾음"
+                continue
+            }
+            log("  밝힌 자리 %.2f %.2f, %.2f x %.2f, 뒤에 사람 %s".format(g.x, g.y, g.rx, g.ry, Spotlight.crowd(all)))
+            val tiles = mutableListOf("원본" to photo)
+            for (mood in SpotMood.entries) for (power in listOf(0.6f, 1f)) {
+                val b = SpotShader.render(photo, g, power, mood)
+                tiles += "${mood.key} ${(power * 100).toInt()}" to b
+                for ((i, f) in boxes.withIndex()) {
+                    val (l0, c0) = look(photo, f)
+                    val (l1, c1) = look(b, f)
+                    val line = "%s %d %s %.0f%%: 밝기 %.0f → %.0f, 끝까지 찬 점 %.1f → %.1f%%".format(name, i + 1, mood.key, power * 100, l0, l1, c0, c1)
+                    log("  $line")
+                    if (l1 <= l0 || c1 > c0 + 6f) bad += line
+                }
+            }
+            sheet("people_$name", tiles, 5, 300, 300 * photo.height / photo.width)
+        }
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     /** 가로로 들고 찍으면 화면 방향으로 돌려 입힌 뒤 되돌린다. 새어 든 빛처럼 자리가 있는 질감이 화면과 같은 쪽에 와야 한다 */

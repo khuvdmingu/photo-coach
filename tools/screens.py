@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """가상 폰에서 앱을 눌러 보며 화면을 찍는다. GitHub Actions(screens.yml)에서만 돌린다.
 
-  python3 tools/screens.py app.apk shots [sturdy | polish | spot]
+  python3 tools/screens.py app.apk shots [sturdy | polish | spot | practice]
 
 sturdy 를 붙이면 화면 훑기 대신 막히고 끊기는 때(권한 거절, 다른 앱이 카메라를 가져감, 찍자마자 홈, 저장 공간 없음)만 본다.
 polish 를 붙이면 바뀐 밝기 표시, 남는 색온도 느낌, 내 필터 되돌리기만 본다.
 spot 을 붙이면 주인공 살리기의 두 분위기만 본다.
+practice 를 붙이면 사람 사진으로 하는 주인공 살리기와 사진으로 연습하기만 본다.
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
@@ -564,6 +565,100 @@ def spot():
         tap("닫기", exact=True)
 
 
+def person(name):
+    """시험용 사람 사진(만든 그림)을 갤러리에 넣고 주인공 살리기의 다른 사진에서 고른다. 방금 넣은 것이 맨 앞에 있다"""
+    from PIL import Image
+    p = "/tmp/%s.jpg" % name
+    Image.open("app/src/androidTest/assets/people/%s.webp" % name).convert("RGB").save(p, quality=95)
+    adb("push", p, "/sdcard/Pictures/%s.jpg" % name)
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    time.sleep(3)
+    if tap("다른 사진", exact=True, wait=5, last=True) and tap("Photo taken", wait=5):
+        until("새 사진으로 저장", seconds=60)
+        time.sleep(2)
+        return True
+    shot("person_missed_" + name)
+    return False
+
+
+SHELF = {
+    "어디에 설까요?": ("구도 찾기", "3분할", "리딩라인", "프레임 구도", "전경", "여백 두기", "대칭 구도", "스케일"),
+    "폰을 어떻게 들까요?": ("로우 앵글", "촬영 각도", "헤드룸", "수평", "세로선 기울어짐", "플랫레이", "광각과 망원"),
+    "빛은 어디서 오나요?": ("역광", "옆빛", "골든아워", "플래시", "야간 모드", "화이트밸런스"),
+    "무엇이 달라 보이나요?": ("심도", "인물 왜곡", "배경 정리", "관절 자르기", "움직임 흐림", "삼각형 구도"),
+}
+
+
+def tile(name, wait=3):
+    """사진으로 연습하기에서 그 사진이 있는 줄을 찾고, 옆으로 밀어서 누른다"""
+    title = next(t for t, names in SHELF.items() if name in names)
+    for step in range(9):
+        at = find(title, exact=True)
+        if at and 200 < at[1] < 1250:
+            break
+        # 먼저 맨 위로 올라갔다가 조금씩 내려온다
+        a, b = ("450", "1300") if step < 3 else ("1000", "650")
+        adb("shell", "input", "swipe", "360", a, "360", b, "400")
+        time.sleep(1.2)
+    else:
+        log("못 찾음: 줄 " + title)
+        return False
+    y = str(at[1] + 130)
+    for step in range(12):
+        if find(name, exact=True):
+            return tap(name, exact=True, wait=wait)
+        a, b = ("600", "180") if step < 5 else ("180", "600")
+        adb("shell", "input", "swipe", a, y, b, y, "500")
+        time.sleep(1.2)
+    log("못 찾음: " + name)
+    return False
+
+
+def practice():
+    """12-26 더한 것: 사람이 있는 사진의 주인공 살리기, 새 연습 사진 열두 쌍, 구도 찾기 사진 둘"""
+    log("== 사람 사진 ==")
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12) and tap("주인공 살리기", exact=True, wait=6):
+        until("새 사진으로 저장", seconds=60)
+        for name in ("sun", "group", "passerby", "indoor", "food"):
+            if person(name):
+                tap("영화처럼", exact=True, wait=3)
+                shot("person_" + name)
+                seen("주인공 쪽은 밝게", "찾았을 때의 영화처럼 설명")
+                seen("뒤에 다른 사람", "뒤에 사람 안내")
+                if name == "sun":
+                    slide("주인공 살리기 세기", 1.0)
+                    shot("person_sun_full")
+        tap("닫기", exact=True)
+    time.sleep(3)
+    log("== 사진으로 연습하기 ==")
+    if not tap("용어 모음", wait=4):
+        return
+    shot("shelf")
+    swipe_up()
+    shot("shelf_2")
+    for name in ("대칭 구도", "스케일", "촬영 각도", "헤드룸", "세로선 기울어짐", "플랫레이", "광각과 망원", "골든아워", "플래시", "야간 모드", "심도", "삼각형 구도"):
+        if tile(name):
+            if name == "헤드룸":
+                shot("pair_before")
+            # 권하는 쪽의 자리가 용어마다 다르다
+            tap("사진 A" if name in ("촬영 각도", "세로선 기울어짐", "광각과 망원", "플래시", "심도") else "사진 B", exact=True, wait=2)
+            shot("pair_" + name)
+            seen("맞아요", name + " 답")
+            back()
+    if tile("구도 찾기"):
+        for photo, names in (("gate", ("3분할", "리딩라인", "프레임 구도")), ("snow", ("전경", "3분할", "여백 두기"))):
+            tap("다음 사진", exact=True, wait=2, last=True)
+            for i, name in enumerate(names):
+                tap(name, exact=True, last=True)
+                if i:
+                    shot("quiz_%s_%d" % (photo, i))
+            seen("다 찾았어요", photo)
+        tap("다음 사진", exact=True, wait=2, last=True)
+        shot("quiz_again")
+        back()
+
+
 def cube():
     """빨강과 파랑을 맞바꾸는 색 표를 가져와 화면 색이 바뀌는지 본다"""
     n = 5
@@ -631,11 +726,11 @@ def big_text():
         back()
     if tap("용어 모음", wait=3):
         shot("big_glossary")
-        if tap("프레임 구도", exact=True, wait=3):
+        if tile("프레임 구도"):
             tap("사진 B", exact=True, wait=2)
             shot("big_stand")
             back()
-        if tap("구도 찾기", exact=True, wait=3):
+        if tile("구도 찾기"):
             tap("3분할", exact=True, last=True)
             shot("big_quiz")
             back()
@@ -731,6 +826,9 @@ def main():
     if "spot" in sys.argv[3:]:
         spot()
         return
+    if "practice" in sys.argv[3:]:
+        practice()
+        return
     # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")
     result_card()
@@ -771,26 +869,25 @@ def main():
             adb("shell", "input", "swipe", "360", "450", "360", "1300", "300")
         time.sleep(2)
         for i, name in enumerate(("3분할", "리딩라인", "프레임 구도", "전경", "여백 두기")):
-            if tap(name, exact=True, wait=3):
+            if tile(name):
                 if i == 0:
                     shot("stand_before")
                 # 권하는 쪽의 자리가 용어마다 다르다
                 tap("사진 A" if name in ("리딩라인", "전경") else "사진 B", exact=True, wait=2)
                 shot("stand_%d" % (i + 1))
                 back()
-        if tap("구도 찾기", exact=True, wait=3):
+        if tile("구도 찾기"):
             shot("quiz")
             for i, name in enumerate(("프레임 구도", "3분할", "리딩라인", "전경", "여백 두기")):
                 tap(name, exact=True, last=True)
                 shot("quiz_%d" % (i + 1))
             back()
-        if tap("관절 자르기", exact=True, wait=3):
+        if tile("관절 자르기"):
             shot("practice_pair")
             tap("사진 B", wait=2)
             shot("practice_answer")
             back()
-        swipe_up()
-        if tap("화이트밸런스", exact=True, wait=3):
+        if tile("화이트밸런스"):
             shot("practice_white")
             back()
         back()

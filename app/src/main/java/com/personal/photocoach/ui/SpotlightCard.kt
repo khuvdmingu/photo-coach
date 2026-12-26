@@ -27,7 +27,6 @@ import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
-import com.personal.photocoach.coach.SubjectDecoder
 import com.personal.photocoach.coach.Upright
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,16 +44,18 @@ private fun study(context: Context, uri: Uri, kinds: Set<Int>): Studied {
             d.setTargetSize((info.size.width * k).roundToInt().coerceAtLeast(1), (info.size.height * k).roundToInt().coerceAtLeast(1))
         }
     }.getOrNull() ?: return Studied(null, emptyList())
-    val all = runCatching {
-        val k = 320f / maxOf(photo.width, photo.height)
-        val w = (photo.width * k).roundToInt().coerceIn(1, 320)
-        val h = (photo.height * k).roundToInt().coerceIn(1, 320)
-        val small = Bitmap.createScaledBitmap(photo, w, h, true)
-        val px = IntArray(w * h)
-        small.getPixels(px, 0, w, 0, 0, w, h)
-        SubjectModel(context, kinds).use { it.find(Upright(px, w, h)) }
-    }.getOrDefault(emptyList())
-    return Studied(photo.asImageBitmap(), all)
+    return Studied(photo.asImageBitmap(), runCatching { subjectsIn(context, photo, kinds) }.getOrDefault(emptyList()))
+}
+
+/** 사진 한 장에서 찾은 것들 */
+internal fun subjectsIn(context: Context, photo: Bitmap, kinds: Set<Int>): List<Subject> {
+    val k = 320f / maxOf(photo.width, photo.height)
+    val w = (photo.width * k).roundToInt().coerceIn(1, 320)
+    val h = (photo.height * k).roundToInt().coerceIn(1, 320)
+    val small = Bitmap.createScaledBitmap(photo, w, h, true)
+    val px = IntArray(w * h)
+    small.getPixels(px, 0, w, 0, 0, w, h)
+    return SubjectModel(context, kinds).use { it.find(Upright(px, w, h)) }
 }
 
 /** 찍은 뒤 눈길이 주인공에게 가게 밝기와 색을 바꾼다. 원본은 건드리지 않고 새 사진으로 저장한다 */
@@ -78,7 +79,7 @@ fun ColumnScope.SpotlightCard(
     LaunchedEffect(uri) {
         val s = withContext(Dispatchers.IO) { study(context, uri, kinds) }
         studied = s
-        glow = SubjectDecoder.pick(s.all, null)?.let(Spotlight::of) ?: Spotlight.at(emptyList(), Spot(0.5f, 0.42f))
+        glow = Spotlight.auto(s.all) ?: Spotlight.at(emptyList(), Spot(0.5f, 0.42f))
     }
     val image = studied?.image
     val all = studied?.all.orEmpty()
