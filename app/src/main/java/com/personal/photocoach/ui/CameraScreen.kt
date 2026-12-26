@@ -1347,9 +1347,14 @@ fun CameraScreen(
                 fromFlatDeg = motionState.value.fromFlatDeg,
                 holdDeg = hold,
                 good = good && coachOn,
-                grid = showGrid,
-                level = showLevel,
-                lookGuide = look?.guide?.takeIf { amount > 0f },
+                grid = showGrid || trying?.goGuide == "grid",
+                level = showLevel || trying?.goGuide == "level",
+                // 해 보는 동안은 색감이 권하는 선보다 해 보기의 선이 먼저다
+                lookGuide = when (trying?.goGuide) {
+                    null, "level" -> look?.guide?.takeIf { amount > 0f }
+                    "grid" -> null
+                    else -> trying?.goGuide
+                },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
                 radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) &&
                     motionState.value.elevDeg > Signals.RADIAL_DEG,

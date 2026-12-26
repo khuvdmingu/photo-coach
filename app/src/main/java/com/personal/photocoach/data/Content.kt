@@ -94,6 +94,8 @@ data class Term(
     /** 해 볼 때 맞춰 둘 장면과 촬영 모드. null 이면 그대로 둔다 */
     val goScene: Scene? = null,
     val goMode: String? = null,
+    /** 해 보는 동안 켜 둘 안내선: grid(격자), center(가운데 십자), level(수평선) */
+    val goGuide: String? = null,
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
@@ -211,6 +213,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
                     go = o.optString("go", ""),
                     goScene = o.optString("goScene").takeIf { it.isNotEmpty() }?.let { Scene.of(it) },
                     goMode = o.optString("goMode").takeIf { it.isNotEmpty() },
+                    goGuide = o.optString("goGuide").takeIf { it.isNotEmpty() },
                     choices = o.optJSONArray("choices").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE

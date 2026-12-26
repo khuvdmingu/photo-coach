@@ -83,6 +83,7 @@ class AssetsTest {
             assertTrue(id, go.endsWith(".") && go.length in 20..56)
             assertTrue(id, !o.has("goScene") || o.getString("goScene") in scenes)
             assertTrue(id, !o.has("goMode") || o.getString("goMode") in modes)
+            assertTrue(id, !o.has("goGuide") || o.getString("goGuide") in setOf("grid", "center", "level"))
         }
     }
 
