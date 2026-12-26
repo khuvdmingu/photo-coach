@@ -149,7 +149,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
             val ev = c.evIndex * c.evStep
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt("밝기 " + signed(ev), Type.Label, Modifier.weight(1f))
-                // 막대로 꼭 0 에 맞추기 어렵고, 심화가 아니면 바꾼 밝기를 되돌릴 곳이 여기뿐이다
+                // 막대로 꼭 0 에 맞추기 어렵다
                 if (c.evIndex != 0) LinkButton("0으로") { c.onEvIndex(0) }
             }
             ValueSlider(

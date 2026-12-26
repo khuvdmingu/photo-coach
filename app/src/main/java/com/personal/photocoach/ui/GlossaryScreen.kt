@@ -56,9 +56,9 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
                     HabitCard(habit, content.term(habit.tip.term), onForget) { open = it }
                     VGap(24.dp)
                 }
+                practiceShelf(content, openQuiz = { quiz = true }) { open = it }
                 item {
-                    PracticeShelf(content, openQuiz = { quiz = true }) { open = it }
-                    VGap(20.dp)
+                    VGap(24.dp)
                     Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
                 }
                 items(content.terms, key = { it.id }) { t ->

@@ -90,6 +90,9 @@ enum class WbPreset(val label: String, val mode: Int, val kelvin: Int) {
 /** 수동으로 바꿀 수 있는 ISO, 셔터 범위 (기기가 MANUAL_SENSOR 를 지원할 때만) */
 data class ManualRange(val iso: Range<Int>, val exposureNs: Range<Long>)
 
+/** 프로 모드에서 직접 정해 둔 값. null 이면 자동. 모드를 바꿨다가 되돌릴 때 쓴다 */
+class ProSettings(val iso: Int?, val exposureNs: Long?, val wb: WbPreset, val kelvin: Int?, val focus: Float?)
+
 /** 프로 모드에서 더 바꿀 수 있는 것 */
 data class ProCaps(
     /** 켈빈 직접 지정 범위 (안드로이드 16 의 CCT 모드). null 이면 프리셋만 */
@@ -591,6 +594,18 @@ class CameraController(private val context: Context) {
         _kelvin.value = null
         _focus.value = null
         _wb.value = WbPreset.AUTO
+        applyCamera2()
+    }
+
+    fun proSettings() = ProSettings(manualIso, manualExposureNs, _wb.value, _kelvin.value, _focus.value)
+
+    /** [proSettings] 로 적어 둔 값으로 되돌린다. 프로 모드로 묶인 뒤에 부른다 */
+    fun restorePro(s: ProSettings) {
+        manualIso = s.iso
+        manualExposureNs = s.exposureNs
+        _wb.value = s.wb
+        _kelvin.value = s.kelvin
+        _focus.value = s.focus
         applyCamera2()
     }
 

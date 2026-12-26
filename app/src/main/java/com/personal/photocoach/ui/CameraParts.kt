@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -153,6 +154,27 @@ private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
         Txt(label, Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout)
+    }
+}
+
+/** 바꿔 둔 밝기. 누르면 0 으로 돌아간다. 보이는 알약은 작아도 누르는 높이는 48dp */
+@Composable
+fun EvChip(ev: Float, modifier: Modifier = Modifier, onReset: () -> Unit) {
+    Box(
+        modifier.padding(horizontal = 12.dp).press(onReset).heightIn(min = 48.dp)
+            .semantics { contentDescription = "밝기 " + signed(ev) + ". 누르면 0으로 돌아가요" },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier.clip(TrackShape).background(Ink.Muted).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt("밝기", Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
+            Spacer(Modifier.size(4.dp))
+            Txt(signed(ev), Type.Readout)
+            Spacer(Modifier.size(8.dp))
+            Icon(Ic.Close, tint = Ink.TextSoft, size = 16.dp)
+        }
     }
 }
 
