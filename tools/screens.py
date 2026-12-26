@@ -620,12 +620,12 @@ def practice():
     tap("사진 찍기", exact=True, wait=2)
     if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12) and tap("주인공 살리기", exact=True, wait=6):
         until("새 사진으로 저장", seconds=60)
-        for name in ("sun", "group", "passerby", "indoor", "food"):
+        for name in ("sun", "group", "passerby", "indoor", "food", "tiny", "mother", "hold", "stranger"):
             if person(name):
                 tap("영화처럼", exact=True, wait=3)
                 shot("person_" + name)
                 seen("주인공 쪽은 밝게", "찾았을 때의 영화처럼 설명")
-                seen("뒤에 다른 사람", "뒤에 사람 안내")
+                seen("다른 사람도 함께", "다른 사람 안내")
                 if name == "sun":
                     slide("주인공 살리기 세기", 1.0)
                     shot("person_sun_full")
