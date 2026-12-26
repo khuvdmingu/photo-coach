@@ -831,6 +831,11 @@ def motion():
                 film("clip", lambda: None, start=1.0, take=16)
                 tap("고른 컷", wait=2)
                 shot("clip_closed")
+            # 지운 컷 되돌리기
+            if tap("에 찍은 컷", wait=2, last=True) and tap("이 컷 지우기", exact=True, wait=2):
+                shot("clip_erased")
+                tap("되돌리기", exact=True, wait=2)
+                shot("clip_restored")
             if tap("잇기", exact=True, wait=1):
                 shot("vlog_making")
                 until("영상 보기", "만들지 못했어요", seconds=240)

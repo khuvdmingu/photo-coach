@@ -151,6 +151,8 @@ private const val STALL_MS = 8000L
 
 /** 남은 자리가 이보다 적으면 영상을 못 만든 까닭을 저장 공간으로 본다 */
 private const val LOW_SPACE = 500L * 1024 * 1024
+/** 지운 컷을 되돌릴 수 있는 시간 */
+private const val UNDO_MS = 8000L
 
 private typealias ViewController = androidx.camera.view.CameraController
 
@@ -172,6 +174,15 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
     val clips = remember(day, version) { store.clips(day) }
     val days = remember(version) { (store.days() + LocalDate.now()).distinct().sortedDescending() }
     var chosen by remember { mutableStateOf<Clip?>(null) }
+    // 방금 지운 컷. 잠깐 동안 되돌릴 수 있다
+    var erased by remember { mutableStateOf<Clip?>(null) }
+    LaunchedEffect(erased) {
+        if (erased != null) {
+            delay(UNDO_MS)
+            erased = null
+            store.sweep()
+        }
+    }
 
     var recording by remember { mutableStateOf<Recording?>(null) }
     var filled by remember { mutableFloatStateOf(0f) }
@@ -481,6 +492,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sel = chosen
                 val done = saved
+                val gone = erased
                 when {
                     exporting != null -> {
                         Column(Modifier.weight(1f)) {
@@ -508,12 +520,23 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                         LinkButton("이 컷 지우기", color = Ink.Danger) {
                             store.delete(sel)
                             chosen = null
+                            erased = sel
                             version++
                             // 지난 날의 컷을 다 지우면 그 날짜도 목록에서 사라지므로 오늘로 돌아간다
                             if (clips.size == 1 && day != LocalDate.now()) {
                                 day = LocalDate.now()
                                 title = ""
                             }
+                        }
+                    }
+                    gone != null && trouble == null && recording == null -> {
+                        Txt(gone.label + "에 찍은 컷을 지웠어요", Type.Meta, Modifier.weight(1f))
+                        LinkButton("되돌리기", color = Ink.Primary) {
+                            if (store.restore(gone)) {
+                                day = gone.day
+                                version++
+                            }
+                            erased = null
                         }
                     }
                     else -> {
