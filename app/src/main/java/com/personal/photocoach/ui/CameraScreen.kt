@@ -379,6 +379,8 @@ fun CameraScreen(
     }
     var split by remember { mutableFloatStateOf(0.5f) }
     var opening by remember { mutableStateOf(false) }
+    /** 화면 가득 크게 보는 사진 */
+    var zoomed by remember { mutableStateOf<Uri?>(null) }
     val moveSplit: (Float) -> Unit = { opening = false; split = it }
     BackHandler(comparing) { comparing = false }
     // 색감 목록은 우표 그림이 기본. 설정에서 켜면 시트를 열 때 지금 화면 한 장을 작게 떠서 색감마다 입혀 본다
@@ -1475,15 +1477,16 @@ fun CameraScreen(
 
             // 닫힐 때 시트가 빈 채로 내려가지 않게 마지막 내용을 들고 있는다 (상태가 아니라 다시 그리기를 부르지 않는다)
             val shot = review
-            val lastShot = remember { arrayOfNulls<ShotInfo>(1) }
-            if (shot != null) lastShot[0] = shot
+            val keptShot = remember { arrayOfNulls<ShotInfo>(1) }
+            if (shot != null) keptShot[0] = shot
             // 밖에서 정해 둬야 사진이 바뀔 때 시트 내용도 바뀐다 (배열만 잡으면 Compose 가 건너뛴다)
-            val shownShot = shot ?: lastShot[0]
+            val shownShot = shot ?: keptShot[0]
             Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
                 val shot = shownShot
                 if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
+                    onZoom = { zoomed = shot.uri },
                     onSpotlight = { review = null; spot = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
@@ -1590,6 +1593,7 @@ fun CameraScreen(
                 }
             }
         }
+        PhotoZoom(zoomed, quarter, content.review.getValue("zoom")) { zoomed = null }
     }
 }
 

@@ -14,6 +14,7 @@ import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.phoneName
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.crossedStop
+import com.personal.photocoach.ui.panEnd
 import com.personal.photocoach.ui.pullCloses
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -151,6 +152,14 @@ class CalcTest {
         assertTrue(pullCloses(40f, 1000, 900f, 700f))
         assertFalse(pullCloses(600f, 1000, -900f, 700f))
         assertFalse(pullCloses(300f, 0, 0f, 700f))
+    }
+
+    /** 크게 본 사진은 화면을 넘친 만큼만 끌린다 */
+    @Test fun zoomedPhotoStaysOnScreen() {
+        assertEquals(0f, panEnd(1000f, 1000f, 1f), 0f)
+        assertEquals(1000f, panEnd(1000f, 1000f, 3f), 0.01f)
+        assertEquals(0f, panEnd(400f, 1000f, 2f), 0f)
+        assertEquals(100f, panEnd(400f, 1000f, 3f), 0.01f)
     }
 
     @Test fun lensAndZoomNames() {

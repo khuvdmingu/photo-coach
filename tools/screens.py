@@ -699,6 +699,17 @@ def motion():
     if tap("마지막에 찍은 사진 열기", exact=True, wait=6):
         shot("last_photo_card")
         seen("돌아보기")
+        # 사진을 눌러 크게 보고, 두 번 눌러 키우고, 아래로 끌어 닫는다
+        if tap("크게 보기", exact=True, wait=4):
+            shot("zoom_open")
+            film("zoom_double", lambda: adb("shell", "input tap 360 700; sleep 0.1; input tap 360 700"), start=1.0, take=16)
+            shot("zoom_in")
+            adb("shell", "input tap 360 700; sleep 0.1; input tap 360 700")
+            time.sleep(2)
+            pull(700, 1200, 400)
+            time.sleep(2)
+            log("사진을 끌어내린 뒤: " + ("아직 크게 보임 !!" if find("크게 보는 사진", exact=True) else "닫힘"))
+            seen("돌아보기", "닫은 뒤 돌아보기")
         # 조금만 끌면 되돌아오고, 많이 끌면 닫힌다
         pull(900, 1000, 600)
         time.sleep(1.5)
@@ -766,13 +777,53 @@ def motion():
     shot("film_after")
     # 용어 모음의 연습: 자리를 그려 나가기
     style("열린 화면")
+    glossary()
+    # 2초 영상: 버튼이 오므라들고 컷이 들어오는 모습, 만드는 막대
+    if tap("2초 영상", wait=6):
+        if tap("2초 찍기", exact=True, wait=5):
+            film("record", at("2초 찍기"), start=1.0, take=40)
+            if tap("잇기", exact=True, wait=1):
+                shot("vlog_making")
+                until("영상 보기", "만들지 못했어요", seconds=240)
+                shot("vlog_made")
+        tap("사진으로", exact=True, wait=5)
     if tap("용어 모음", exact=True, wait=4) and tap("한 장에서 구도 찾기", wait=5):
-        for s in ("삼분할", "시선을 이끄는 선", "이끄는 선"):
+        for s in ("3분할", "리딩라인", "프레임"):
             p = find(s, last=True)
             if p:
                 film("marks", lambda: adb("shell", "input", "tap", str(p[0]), str(p[1])), start=1.0, take=24)
                 break
         shot("marks_done")
+
+
+def glossary():
+    """12-27 용어 모음의 찾기와 갈래"""
+    if not tap("용어 모음", exact=True, wait=4):
+        return
+    shot("glossary")
+    if tap("용어 찾기", exact=True, wait=2):
+        adb("shell", "input", "text", "iso")
+        time.sleep(3)
+        shot("glossary_find")
+        back()
+        time.sleep(1)
+        adb("shell", "input", "text", "zzz")
+        time.sleep(2)
+        shot("glossary_none")
+        tap("지우기", exact=True, wait=2)
+        back()
+        time.sleep(1)
+    for _ in range(6):
+        if find("모두", exact=True):
+            break
+        swipe_up()
+    shot("glossary_kinds")
+    if tap("구도", exact=True, wait=3):
+        shot("glossary_frame")
+    if tap("안 본 것", exact=True, wait=3):
+        shot("glossary_unseen")
+    back()
+    time.sleep(2)
 
 
 def pull_x(y):
