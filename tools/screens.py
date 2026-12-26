@@ -661,7 +661,7 @@ def practice():
 
 
 def film(name, act, secs=5, fps=12, start=0.0, take=24, crop=None):
-    """[act] 를 하는 동안 화면을 녹화해 [start] 초부터 [take] 장을 여섯 줄 격자로 이어 붙인다. 가상 폰은 느려서 빠르기는 폰과 다르다"""
+    """[act] 를 하는 동안 화면을 녹화해 [start] 초부터 [take] 장을 한 줄에 여덟 장씩 이어 붙인다. 가상 폰은 느려서 빠르기는 폰과 다르다"""
     adb("shell", "rm", "-f", "/sdcard/m.mp4")
     rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", str(secs), "--bit-rate", "8000000", "/sdcard/m.mp4"])
     time.sleep(1.2)
@@ -692,7 +692,7 @@ def motion():
     """12-27 움직임: 찍는 순간, 마지막 사진, 시트 끌어내리기, 고르기 띠, 안내 카드, 타이머"""
     shoot = at("사진 찍기")
     log("찍기 전 마지막 사진: " + str(find("마지막에 찍은 사진 열기", exact=True)))
-    film("shot", shoot, start=1.0, take=32)
+    film("shot", shoot, start=0.6, take=40)
     until("마지막에 찍은 사진 열기", seconds=40)
     shot("last_photo")
     # 알림이 사라진 뒤에도 돌아보기로 갈 수 있나
@@ -733,7 +733,7 @@ def motion():
     food = at("음식")
     film("choice", food, start=1.0, take=24)
     night = at("야간")
-    film("mode", night, start=1.0, take=24)
+    film("mode", night, start=0.8, take=40)
     tap("사진", exact=True, wait=4)
     # 안내가 있던 자리의 카드가 바뀌는 모습
     film("tip", at("풍경"), start=1.0, take=32)
@@ -787,7 +787,7 @@ def motion():
                 until("영상 보기", "만들지 못했어요", seconds=240)
                 shot("vlog_made")
         tap("사진으로", exact=True, wait=5)
-    if tap("용어 모음", exact=True, wait=4) and tap("한 장에서 구도 찾기", wait=5):
+    if tap("용어 모음", exact=True, wait=4) and tile("구도 찾기", wait=5):
         for s in ("3분할", "리딩라인", "프레임"):
             p = find(s, last=True)
             if p:
