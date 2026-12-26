@@ -95,6 +95,26 @@ object SubjectDecoder {
         return keep
     }
 
+    /** 멀리 있는 사람을 다시 찾을 때 볼 아홉 칸. 겹쳐 나눠야 칸 사이에 선 사람이 잘리지 않는다 */
+    val parts: List<Area> = List(9) { i ->
+        val left = i % 3 * 0.275f
+        val top = i / 3 * 0.275f
+        Area(left, top, left + 0.45f, top + 0.45f)
+    }
+
+    /** 칸마다 찾은 것에서 사람만 골라 사진 전체의 자리로 바꾸고, 두 칸에 걸친 같은 사람은 하나로 본다 */
+    fun join(found: List<Pair<Area, List<Subject>>>): List<Subject> {
+        val keep = ArrayList<Subject>()
+        val people = found.flatMap { (part, all) ->
+            all.filter { it.kind == Subject.PERSON }.map {
+                val b = it.box
+                it.copy(box = Area(part.left + b.left * part.width, part.top + b.top * part.height, part.left + b.right * part.width, part.top + b.bottom * part.height))
+            }
+        }
+        for (s in people.sortedByDescending { it.score }) if (keep.none { it.box.overlap(s.box) > 0.3f }) keep += s
+        return keep
+    }
+
     /** 주인공 하나 고르기: 또렷하고 크고 가운데에 가까운 것, 그리고 방금까지 주인공이던 것 */
     fun pick(all: List<Subject>, last: Subject?): Subject? = all.maxByOrNull { s ->
         val dx = s.spot.x - 0.5f

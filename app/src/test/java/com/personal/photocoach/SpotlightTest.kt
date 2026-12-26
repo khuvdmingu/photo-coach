@@ -5,6 +5,7 @@ import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
+import com.personal.photocoach.coach.SubjectDecoder
 import com.personal.photocoach.ui.Series
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -54,9 +55,74 @@ class SpotlightTest {
         val behind = listOf(person(0.06f, 0.36f, 0.14f, 0.62f), person(0.26f, 0.37f, 0.31f, 0.6f))
         assertEquals(Spotlight.of(main), Spotlight.auto(behind + main))
         assertEquals(null, Spotlight.auto(emptyList()))
-        // 멀리 있는 작은 사람 둘은 묶지 않는다
+        // 멀리 떨어져 선 일행도 끝 사람까지 닿는다
         val far = listOf(person(0.1f, 0.5f, 0.15f, 0.7f), person(0.8f, 0.5f, 0.85f, 0.7f))
-        assertTrue(Spotlight.auto(far)!!.rx < 0.3f)
+        val wide = Spotlight.auto(far)!!
+        assertTrue(wide.x - wide.rx < 0.12f && wide.x + wide.rx > 0.83f)
+        // 멀리 있으면 넓게 밝혀 하늘에 둥근 자국이 남지 않게 한다
+        assertTrue(Spotlight.of(far[0]).rx > Spotlight.of(person(0.45f, 0.2f, 0.55f, 0.9f)).rx)
+    }
+
+    @Test
+    fun childAndBackFriendAreCompany() {
+        // 손잡고 걷는 아빠와 아이, 가까이 선 친구와 어깨 뒤의 친구, 꼭 안은 두 사람
+        val father = person(0.17f, 0.11f, 0.60f, 0.92f)
+        val child = person(0.53f, 0.42f, 0.84f, 0.88f)
+        for (two in listOf(
+            listOf(father, child),
+            listOf(person(0.01f, 0.01f, 0.74f, 0.99f), person(0.68f, 0.42f, 0.99f, 0.99f)),
+            listOf(person(0f, 0f, 0.65f, 0.99f), person(0.35f, 0.25f, 0.68f, 0.78f)),
+        )) {
+            assertFalse(Spotlight.crowd(two))
+            assertTrue(Spotlight.auto(two)!!.rx > 0.45f)
+        }
+        // 두 얼굴이 모두 밝은 자리 안에 있다
+        val g = Spotlight.auto(listOf(father, child))!!
+        for (s in listOf(father, child)) assertTrue(kotlin.math.abs(s.box.top + s.box.height * 0.15f - g.y) < g.ry)
+        // 떨어져 지나가는 사람은 일행이 아니다
+        assertTrue(Spotlight.crowd(listOf(person(0.32f, 0.13f, 0.65f, 0.94f), person(0.80f, 0.20f, 1f, 0.68f))))
+    }
+
+    @Test
+    fun petsAndDishesGlowTogether() {
+        val dogs = listOf(Subject(17, 0.66f, Area(0.47f, 0.11f, 0.91f, 1f)), Subject(17, 0.66f, Area(0.07f, 0.17f, 0.47f, 0.93f)))
+        assertEquals(0.49f, Spotlight.auto(dogs)!!.x, 0.02f)
+        // 앞의 강아지가 주인공이면 멀리 있는 주인은 넣지 않는다
+        val run = Subject(17, 0.79f, Area(0.37f, 0.23f, 0.63f, 0.86f))
+        assertEquals(Spotlight.of(run), Spotlight.auto(listOf(run, person(0.71f, 0.13f, 0.78f, 0.39f))))
+        val soups = listOf(0.02f, 0.35f, 0.68f).map { Subject(50, 0.7f, Area(it, 0.35f, it + 0.3f, 0.7f)) }
+        assertEquals(0.5f, Spotlight.auto(soups)!!.x, 0.02f)
+    }
+
+    @Test
+    fun handLightsWhatItHolds() {
+        val hand = person(0.31f, 0.62f, 0.62f, 0.99f)
+        val g = Spotlight.auto(listOf(hand))!!
+        // 손끝보다 위에 있는 것까지 닿는다
+        assertTrue(g.y - g.ry < 0.35f)
+        assertFalse(Spotlight.crowd(listOf(hand, person(0.8f, 0.3f, 0.9f, 0.6f))))
+        // 멀리 아래쪽에 선 사람은 손이 아니다
+        val far = person(0.45f, 0.88f, 0.52f, 0.99f)
+        assertEquals(Spotlight.of(far), Spotlight.auto(listOf(far)))
+    }
+
+    @Test
+    fun secondLookPutsPeopleBackInPlace() {
+        val parts = SubjectDecoder.parts
+        assertEquals(9, parts.size)
+        assertEquals(1f, parts.last().right, 0.001f)
+        assertEquals(1f, parts.last().bottom, 0.001f)
+        // 두 칸에 걸쳐 보인 같은 사람은 하나, 사람 아닌 것은 뺀다
+        val at = Area(0.3f, 0.3f, 0.34f, 0.42f)
+        fun seen(p: Area, score: Float) = p to listOf(
+            Subject(Subject.PERSON, score, Area((at.left - p.left) / p.width, (at.top - p.top) / p.height, (at.right - p.left) / p.width, (at.bottom - p.top) / p.height)),
+            Subject(19, 0.9f, Area(0.1f, 0.1f, 0.4f, 0.4f)),
+        )
+        val all = SubjectDecoder.join(listOf(seen(parts[0], 0.6f), seen(parts[4], 0.8f)))
+        assertEquals(1, all.size)
+        assertEquals(0.8f, all[0].score, 0.001f)
+        assertEquals(0.3f, all[0].box.left, 0.001f)
+        assertEquals(0.42f, all[0].box.bottom, 0.001f)
     }
 
     @Test

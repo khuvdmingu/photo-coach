@@ -288,6 +288,11 @@ class SavedColorTest {
             "rain" to listOf(a(0.50f, 0.356f, 0.55f, 0.40f)),
             "far" to listOf(a(0.17f, 0.617f, 0.19f, 0.645f)),
             "food" to listOf(a(0.40f, 0.35f, 0.88f, 0.75f)),
+            // 풍경 속의 아주 작은 사람, 키가 다른 모자, 손에 든 빵, 옆을 지나가는 모르는 사람
+            "tiny" to listOf(a(0.24f, 0.56f, 0.27f, 0.68f)),
+            "mother" to listOf(a(0.40f, 0.05f, 0.53f, 0.21f), a(0.58f, 0.44f, 0.67f, 0.57f)),
+            "hold" to listOf(a(0.30f, 0.32f, 0.80f, 0.52f)),
+            "stranger" to listOf(a(0.43f, 0.17f, 0.53f, 0.27f)),
         )
         /** 얼굴 상자의 평균 밝기와, 어느 색이든 끝까지 찬 점의 비율(%) */
         fun look(b: Bitmap, f: Area): Pair<Float, Float> {
@@ -303,14 +308,16 @@ class SavedColorTest {
         val bad = mutableListOf<String>()
         for ((name, boxes) in faces) {
             val photo = inst.context.assets.open("people/$name.webp").use { BitmapFactory.decodeStream(it)!! }
+            val began = System.nanoTime()
             val all = subjectsIn(app, photo, content.subjects.keys)
-            log("== 사람 사진 $name: " + all.joinToString { "%s %.2f (%.2f %.2f %.2f %.2f)".format(content.subjects[it.kind], it.score, it.box.left, it.box.top, it.box.right, it.box.bottom) })
+            log("== 사람 사진 $name (${(System.nanoTime() - began) / 1_000_000}ms): " + all.joinToString { "%s %.2f (%.2f %.2f %.2f %.2f)".format(content.subjects[it.kind], it.score, it.box.left, it.box.top, it.box.right, it.box.bottom) })
             val g = Spotlight.auto(all)
             if (g == null) {
                 bad += "$name 주인공을 못 찾음"
                 continue
             }
-            log("  밝힌 자리 %.2f %.2f, %.2f x %.2f, 뒤에 사람 %s".format(g.x, g.y, g.rx, g.ry, Spotlight.crowd(all)))
+            log("  밝힌 자리 %.2f %.2f, %.2f x %.2f, 다른 사람 %s".format(g.x, g.y, g.rx, g.ry, Spotlight.crowd(all)))
+            if (Spotlight.crowd(all) != (name == "stranger")) bad += "$name 다른 사람 안내가 틀림"
             val tiles = mutableListOf("원본" to photo)
             for (mood in SpotMood.entries) for (power in listOf(0.6f, 1f)) {
                 val b = SpotShader.render(photo, g, power, mood)
