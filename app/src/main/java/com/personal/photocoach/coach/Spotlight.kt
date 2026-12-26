@@ -24,6 +24,9 @@ object Spotlight {
     private const val MIN = 0.2f
     private const val MAX = 0.5f
 
+    /** 멀리 있는 작은 주인공은 넓게 밝힌다. 좁게 밝히면 파란 하늘에 둥근 자국이 보인다 */
+    private const val WIDE = 0.3f
+
     /** 이보다 작으면 풍경 속의 사람 */
     private const val CLOSE = 0.05f
 
@@ -36,7 +39,8 @@ object Spotlight {
         val standing = s.kind == Subject.PERSON && b.height > b.width * 1.2f
         val cy = if (standing) b.top + b.height * 0.24f else (b.top + b.bottom) / 2
         val ry = if (standing) b.height * 0.32f else b.height * 0.55f
-        return Glow((b.left + b.right) / 2, cy, (b.width * 0.8f).coerceIn(MIN, MAX), ry.coerceIn(MIN, MAX))
+        val min = if (b.area < CLOSE) WIDE else MIN
+        return Glow((b.left + b.right) / 2, cy, (b.width * 0.8f).coerceIn(min, MAX), ry.coerceIn(min, MAX))
     }
 
     /**

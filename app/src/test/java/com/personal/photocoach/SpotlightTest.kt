@@ -56,7 +56,9 @@ class SpotlightTest {
         assertEquals(null, Spotlight.auto(emptyList()))
         // 멀리 있는 작은 사람 둘은 묶지 않는다
         val far = listOf(person(0.1f, 0.5f, 0.15f, 0.7f), person(0.8f, 0.5f, 0.85f, 0.7f))
-        assertTrue(Spotlight.auto(far)!!.rx < 0.3f)
+        assertTrue(Spotlight.auto(far)!!.x.let { it < 0.2f || it > 0.8f })
+        // 멀리 있으면 넓게 밝혀 하늘에 둥근 자국이 남지 않게 한다
+        assertTrue(Spotlight.of(far[0]).rx > Spotlight.of(person(0.45f, 0.2f, 0.55f, 0.9f)).rx)
     }
 
     @Test
