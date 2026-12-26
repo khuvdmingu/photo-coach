@@ -48,6 +48,9 @@ class ShutterFeedback(context: Context) {
         if (pref == Feedback.HAPTIC) vibrate(VibrationEffect.EFFECT_TICK)
     }
 
+    /** 배율을 끌다가 칩 배율을 지날 때 톡 */
+    fun step(pref: Feedback) = good(pref)
+
     fun release() {
         click?.release()
         beep?.release()

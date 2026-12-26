@@ -1,12 +1,22 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import android.content.res.Resources
+import android.graphics.ImageDecoder
+import android.util.LruCache
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -21,10 +31,14 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
@@ -35,6 +49,8 @@ import com.personal.photocoach.R
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val tile = SquircleShape(16.dp, Radii.SMOOTHING)
 
@@ -94,7 +110,7 @@ private val quizzes = listOf(
         "negative_space" to listOf(Mark(true, 0.02f, 0.02f, 0.98f, 0.52f)),
     )),
 )
-private const val QUIZ = "quiz"
+internal const val QUIZ = "quiz"
 
 /** 구도 찾기에서 고르는 이름 다섯 */
 private val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")
@@ -108,6 +124,10 @@ private val shelf = listOf(
 /** 권하는 쪽 사진에 어디를 보면 되는지 그린다. 밝은 곳에서도 보이게 어두운 테두리를 깐다 */
 @Composable
 private fun Marks(marks: List<Mark>, modifier: Modifier) {
+    // 손으로 긋듯 처음부터 끝까지 그려 나간다
+    val draw = remember(marks) { Animatable(0f) }
+    LaunchedEffect(marks) { draw.animateTo(1f, tween(650, easing = FastOutSlowInEasing)) }
+    val measure = remember { PathMeasure() }
     Canvas(modifier) {
         val thin = 1.dp.toPx()
         val dash = PathEffect.dashPathEffect(floatArrayOf(8 * thin, 6 * thin))
@@ -119,8 +139,12 @@ private fun Marks(marks: List<Mark>, modifier: Modifier) {
                 path.moveTo(p(0).x, p(0).y)
                 for (i in 2 until m.at.size step 2) path.lineTo(p(i).x, p(i).y)
             }
-            drawPath(path, Ink.GuideShadow, style = Stroke(5 * thin, cap = StrokeCap.Round))
-            drawPath(path, Ink.Good, style = Stroke(2.5f * thin, cap = StrokeCap.Round, pathEffect = dash))
+            val part = if (draw.value >= 1f) path else Path().also {
+                measure.setPath(path, false)
+                measure.getSegment(0f, measure.length * draw.value, it, true)
+            }
+            drawPath(part, Ink.GuideShadow, style = Stroke(5 * thin, cap = StrokeCap.Round))
+            drawPath(part, Ink.Good, style = Stroke(2.5f * thin, cap = StrokeCap.Round, pathEffect = dash))
         }
     }
 }
@@ -135,43 +159,110 @@ private fun half(id: String, right: Boolean): BitmapPainter {
 }
 
 /** 묶음마다 옆으로 미는 한 줄. 사진은 보이는 것만 연다 */
-fun LazyListScope.practiceShelf(content: Content, openQuiz: () -> Unit, open: (Term) -> Unit) {
+fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: () -> Unit, open: (Term) -> Unit) {
     item { Txt("사진으로 연습하기", Type.Section, Modifier.padding(horizontal = 24.dp)) }
     items(shelf, key = { it.first }) { (title, ids) ->
         VGap(16.dp)
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(title, Type.Label, Modifier.weight(1f))
-            Txt(ids.size.toString() + "가지", Type.Meta)
+            val tried = ids.count { it in done || SHOT + it in done }
+            Txt(when (tried) {
+                0 -> ids.size.toString() + "가지"
+                ids.size -> "모두 해 봤어요"
+                else -> ids.size.toString() + "가지 가운데 " + tried + "가지 해 봤어요"
+            }, Type.Meta, color = if (tried == ids.size) Ink.Good else Ink.TextSoft)
         }
         VGap(12.dp)
         LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ids, key = { it }) { id ->
-                if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), openQuiz)
-                else content.term(id)?.let { t -> PracticeTile(id, t.name) { open(t) } }
+                if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), id in done, false, openQuiz)
+                else content.term(id)?.let { t -> PracticeTile(id, t.name, id in done, SHOT + id in done) { open(t) } }
             }
         }
     }
 }
 
+/** [com.personal.photocoach.data.Prefs.practiced] 에서 카메라로 찍어 본 연습 앞에 붙는 말 */
+const val SHOT = "shot:"
+
+/** 한 번 연 작은 사진. 목록을 오갈 때 다시 열지 않는다 */
+private val samples = LruCache<String, ImageBitmap>(24)
+
+/**
+ * 연습에서 권하는 쪽 사진 한 장을 작게.
+ * 원래 크기로 열면 한 장에 3MB 라 목록을 밀 때 버벅인다. 쓸 만큼만 줄여서 뒤에서 연다.
+ */
 @Composable
-private fun PracticeTile(id: String, name: String, open: () -> Unit) {
-    Column(Modifier.width(112.dp).press(open)) {
-        val painter = when (id) {
-            QUIZ -> painterResource(R.drawable.quiz_seaside)
-            "backlight" -> painterResource(R.drawable.window_light)
-            "horizon" -> painterResource(R.drawable.horizon_lesson)
-            "wb" -> painterResource(R.drawable.wb_cake)
-            else -> half(id, true)
+fun PracticeSample(id: String, modifier: Modifier) {
+    val res = LocalContext.current.resources
+    val side = with(LocalDensity.current) { 116.dp.roundToPx() }
+    var image by remember(id) { mutableStateOf(samples.get(id)) }
+    LaunchedEffect(id, side) {
+        if (image == null) image = withContext(Dispatchers.IO) { runCatching { sampleOf(res, id, side) }.getOrNull() }?.also { samples.put(id, it) }
+    }
+    val shown by animateFloatAsState(if (image != null) 1f else 0f, tween(160), label = "sample")
+    Box(modifier.clip(tile).background(Ink.Secondary)) {
+        image?.let {
+            Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = shown,
+                alignment = when (id) {
+                    "horizon" -> Alignment.CenterEnd
+                    "low_angle", "joints", "headroom" -> Alignment.TopCenter
+                    // 사람이 아래쪽에 있는 사진
+                    "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
+                    else -> Alignment.Center
+                })
         }
-        Image(painter, null, Modifier.fillMaxWidth().aspectRatio(1.24f).clip(tile),
-            contentScale = ContentScale.Crop,
-            alignment = when (id) {
-                "horizon" -> Alignment.CenterEnd
-                "low_angle", "joints", "headroom" -> Alignment.TopCenter
-                // 사람이 아래쪽에 있는 사진
-                "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
-                else -> Alignment.Center
-            })
+    }
+}
+
+/** 짧은 변이 [side] 만큼 되게 줄인 사진. 두 장이 붙은 것은 권하는 오른쪽만 */
+private fun sampleOf(res: Resources, id: String, side: Int): ImageBitmap {
+    val alone = when (id) {
+        QUIZ -> R.drawable.quiz_seaside
+        "backlight" -> R.drawable.window_light
+        "horizon" -> R.drawable.horizon_lesson
+        "wb" -> R.drawable.wb_cake
+        else -> null
+    }
+    val source = ImageDecoder.createSource(res, alone ?: pairs.getValue(id).image)
+    return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        val part = if (alone == null) info.size.width / 2 else info.size.width
+        val scale = (side.toFloat() / minOf(part, info.size.height)).coerceAtMost(1f)
+        val w = (info.size.width * scale).roundToInt()
+        val h = (info.size.height * scale).roundToInt()
+        decoder.setTargetSize(w, h)
+        if (alone == null) decoder.crop = android.graphics.Rect(w / 2, 0, w, h)
+    }.asImageBitmap()
+}
+
+/** 카메라에 떠 있는 해 보기 카드. 권하는 사진과 몸을 어떻게 움직일지 한 줄 */
+@Composable
+fun MissionCard(term: Term, onStop: () -> Unit) {
+    val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
+    Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().glass(null, shape).padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        PracticeSample(term.id, Modifier.size(64.dp))
+        HGap(12.dp)
+        Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
+            Txt(term.name + " 해 보기", Type.Meta, color = Ink.Primary)
+            VGap(4.dp)
+            Txt(term.go, Type.Label)
+        }
+        Box(Modifier.semantics { contentDescription = "해 보기 그만두기" }.press(onStop).size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp)
+        }
+    }
+}
+
+@Composable
+private fun PracticeTile(id: String, name: String, done: Boolean, shot: Boolean, open: () -> Unit) {
+    Column(Modifier.width(112.dp).semantics { if (shot) stateDescription = "찍어 봤어요" else if (done) stateDescription = "해 봤어요" }.press(open)) {
+        Box {
+            PracticeSample(id, Modifier.fillMaxWidth().aspectRatio(1.24f))
+            if (done || shot) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(24.dp).background(Ink.Good, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(if (shot) Ic.PhotoCamera else Ic.Check, tint = Ink.Bg, size = 16.dp)
+            }
+        }
         VGap(8.dp)
         Txt(name, Type.Label)
     }
@@ -179,7 +270,7 @@ private fun PracticeTile(id: String, name: String, open: () -> Unit) {
 
 /** 한 장에서 구도 찾기. 이름을 누르면 사진에 자리를 그려 주거나, 없으면 없다고 알려 준다 */
 @Composable
-fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
+fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: () -> Unit) {
     val words = content.quiz
     var page by rememberSaveable { mutableIntStateOf(0) }
     val quiz = quizzes[page]
@@ -206,7 +297,10 @@ fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
                 Box(Modifier.semantics { stateDescription = if (id in got) "찾음" else "" }) {
                     Chip(term.name, picked == id) {
                         picked = id
-                        if (id in quiz.marks && id !in got) found = (got + id).joinToString(",")
+                        if (id in quiz.marks && id !in got) {
+                            found = (got + id).joinToString(",")
+                            if (got.size + 1 == quiz.marks.size) onDone()
+                        }
                     }
                 }
             }
@@ -231,7 +325,7 @@ fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
 }
 
 @Composable
-fun PairPractice(term: Term) {
+fun PairPractice(term: Term, onDone: () -> Unit) {
     val pair = pairs[term.id] ?: return
     var answer by rememberSaveable { mutableIntStateOf(-1) }
     if (term.ask.isNotBlank()) {
@@ -243,7 +337,7 @@ fun PairPractice(term: Term) {
         for ((at, i) in (if (pair.flip) listOf(1, 0) else listOf(0, 1)).withIndex()) {
             val chosen = answer == i
             val accent = if (i == 1) Ink.Good else Ink.Warn
-            Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i }) {
+            Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i; onDone() }) {
                 Box(Modifier.fillMaxWidth().aspectRatio(pair.ratio).clip(tile)
                     .then(if (chosen) Modifier.border(3.dp, accent, tile) else Modifier)) {
                     Image(half(term.id, i == 1), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -266,18 +360,20 @@ fun PairPractice(term: Term) {
 
 /** 한 장을 밝게 만들어 얼굴과 창밖 사이의 차이를 보여 주는 예시. 기기 EV와 독립적이다. */
 @Composable
-fun LightPractice(term: Term) {
+fun LightPractice(term: Term, onDone: () -> Unit) {
     var amount by rememberSaveable { mutableFloatStateOf(0f) }
     val stage = (amount * 2).roundToInt()
-    val gain = 1f + 0.72f * amount
+    // 이름을 눌러 옮길 때도 빛이 변하는 것이 보이게
+    val shown by animateFloatAsState(amount, spring(dampingRatio = 1f, stiffness = 260f), label = "light")
+    val gain = 1f + 0.72f * shown
     VGap(12.dp)
     Image(painterResource(R.drawable.window_light), "창가에 앉은 사람과 밝은 하늘",
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(tile),
         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(gain, gain, gain, 1f) }))
-    ValueSlider(amount, { amount = it }, Modifier.semantics { contentDescription = "예시 사진 밝기" })
+    ValueSlider(amount, { amount = it; onDone() }, Modifier.semantics { contentDescription = "예시 사진 밝기" })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("창밖", "중간", "얼굴").forEachIndexed { i, label ->
-            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f }
+            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f; onDone() }
         }
     }
     Txt(term.lesson[stage], Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Text)
@@ -285,20 +381,21 @@ fun LightPractice(term: Term) {
 
 /** 하얀 접시로 보는 빛의 색. 가운데가 맞는 색이고 양 끝은 카메라가 빛의 색을 잘못 읽은 모습 */
 @Composable
-fun WhitePractice(term: Term) {
+fun WhitePractice(term: Term, onDone: () -> Unit) {
     var amount by rememberSaveable { mutableFloatStateOf(0.08f) }
     val w = amount * 2f - 1f
     val stage = if (w < -0.25f) 0 else if (w > 0.25f) 2 else 1
+    val shown by animateFloatAsState(w, spring(dampingRatio = 1f, stiffness = 260f), label = "white")
     VGap(16.dp)
     Txt(term.ask, Type.Label)
     VGap(12.dp)
     Image(painterResource(R.drawable.wb_cake), "흰 접시에 놓인 딸기 케이크와 흰 컵",
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(tile), contentScale = ContentScale.Crop,
-        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.14f * w, 1f, 1f - 0.34f * w, 1f) }))
-    ValueSlider(amount, { amount = it }, Modifier.semantics { contentDescription = "예시 사진 빛의 색" })
+        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.14f * shown, 1f, 1f - 0.34f * shown, 1f) }))
+    ValueSlider(amount, { amount = it; onDone() }, Modifier.semantics { contentDescription = "예시 사진 빛의 색" })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         term.choices.forEachIndexed { i, label ->
-            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f }
+            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f; onDone() }
         }
     }
     Txt(term.lesson[stage], Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Text)

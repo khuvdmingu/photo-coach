@@ -34,6 +34,26 @@ class VlogTest {
         s.newFile(day, LocalTime.of(9, 0, 1)).writeText("a")
         s.delete(s.clips(day).single())
         assertTrue(s.days().isEmpty())
+        s.sweep()
+        assertTrue(!File(tmp.root, day.toString()).exists())
+    }
+
+    /** 잘못 지운 컷은 되돌릴 수 있고, 다음 것을 지우거나 화면에 다시 들어오면 정말로 없어진다 */
+    @Test fun deletedClipComesBack() {
+        val s = VlogStore(tmp.root)
+        s.newFile(day, LocalTime.of(9, 0, 1)).writeText("a")
+        s.newFile(day, LocalTime.of(9, 0, 5)).writeText("b")
+        val (a, b) = s.clips(day)
+        s.delete(a)
+        assertEquals(listOf(b), s.clips(day))
+        assertTrue(s.restore(a))
+        assertEquals(listOf(a, b), s.clips(day))
+        assertEquals("a", a.file.readText())
+        s.delete(a)
+        s.delete(b)
+        assertTrue(!s.restore(a))
+        VlogStore(tmp.root)
+        assertTrue(!s.restore(b))
         assertTrue(!File(tmp.root, day.toString()).exists())
     }
 

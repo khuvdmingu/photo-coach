@@ -504,9 +504,13 @@ fun ColumnScope.ShotCard(
     numbers: Boolean,
     close: () -> Unit,
     onTerm: (Term) -> Unit,
+    onZoom: () -> Unit,
     onSpotlight: () -> Unit,
     onSeries: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
+    /** 해 보기로 찍은 사진이면 그 용어 */
+    tried: Term? = null,
+    onAgain: (Term) -> Unit,
     /** 가로로 들면 시트가 낮아서 사진을 줄여야 글과 버튼이 보인다 */
     low: Boolean = false,
     gallery: () -> Unit,
@@ -523,14 +527,29 @@ fun ColumnScope.ShotCard(
     if (image == null) Box(Modifier.fillMaxWidth().height(tall).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))
     image?.let { bitmap ->
         Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = tall).aspectRatio(bitmap.width.toFloat() / bitmap.height)
-            .clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
+            .press(onZoom).clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
             Image(bitmap, "방금 찍은 사진", Modifier.fillMaxSize())
             if (lines && shot.guide != null) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)
         }
     }
     // 사진에 그린 선이라 사진 바로 밑에 둔다
-    if (shot.guide != null) Row(Modifier.offset(x = (-12).dp)) { LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines } }
-    else VGap(12.dp)
+    Row(Modifier.offset(x = (-12).dp)) {
+        LinkButton("크게 보기", onClick = onZoom)
+        if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
+    }
+    tried?.let { t ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PracticeSample(t.id, Modifier.size(96.dp))
+            HGap(16.dp)
+            Column(Modifier.weight(1f)) {
+                Txt(words.getValue("tried"), Type.Label)
+                VGap(4.dp)
+                Txt(t.go, Type.Soft)
+            }
+        }
+        Row(Modifier.offset(x = (-12).dp)) { LinkButton("한 번 더 해 보기", color = Ink.Primary) { onAgain(t) } }
+        VGap(8.dp)
+    }
     val l = shot.lesson
     if (l.good) {
         Txt(words.getValue("good"), Type.Body)

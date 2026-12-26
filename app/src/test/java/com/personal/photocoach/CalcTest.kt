@@ -1,7 +1,10 @@
 package com.personal.photocoach
 
+import android.view.KeyEvent
 import androidx.camera.core.CameraState
+import androidx.compose.ui.geometry.Offset
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.LayoutGuide
@@ -13,6 +16,12 @@ import com.personal.photocoach.data.Looks
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.phoneName
 import com.personal.photocoach.device.zoomLabel
+import com.personal.photocoach.ui.crossedStop
+import com.personal.photocoach.ui.panEnd
+import com.personal.photocoach.ui.pullCloses
+import com.personal.photocoach.ui.DragWay
+import com.personal.photocoach.ui.dragWay
+import com.personal.photocoach.ui.upward
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -129,6 +138,66 @@ class CalcTest {
         assertEquals(Trouble.BROKEN, Trouble.of(CameraState.ERROR_STREAM_CONFIG))
         assertNull(Trouble.of(CameraState.ERROR_OTHER_RECOVERABLE_ERROR))
         for (t in Trouble.entries) assertTrue(t.text.endsWith("요.") && "·" !in t.text)
+    }
+
+    /** 배율을 끌 때 칩 배율을 지나거나 닿을 때만 톡 알린다. 머물거나 사이에서 움직일 때는 조용하다 */
+    @Test fun zoomTicksOnlyAtStops() {
+        val stops = listOf(0.6f, 1f, 2f, 3f, 5f)
+        assertTrue(crossedStop(0.95f, 1f, stops))
+        assertTrue(crossedStop(1.9f, 2.1f, stops))
+        assertTrue(crossedStop(2.1f, 1.9f, stops))
+        assertFalse(crossedStop(1f, 1.2f, stops))
+        assertFalse(crossedStop(1.2f, 1.8f, stops))
+        assertFalse(crossedStop(2f, 2f, stops))
+    }
+
+    /** 시트는 넉넉히 끌어내렸거나 아래로 튕겼을 때만 닫힌다. 많이 내렸어도 위로 튕기면 되돌아간다 */
+    @Test fun sheetClosesOnlyWhenPulledDown() {
+        assertFalse(pullCloses(100f, 1000, 0f, 700f))
+        assertTrue(pullCloses(300f, 1000, 0f, 700f))
+        assertTrue(pullCloses(40f, 1000, 900f, 700f))
+        assertFalse(pullCloses(600f, 1000, -900f, 700f))
+        assertFalse(pullCloses(300f, 0, 0f, 700f))
+    }
+
+    /** 크게 본 사진은 화면을 넘친 만큼만 끌린다 */
+    @Test fun zoomedPhotoStaysOnScreen() {
+        assertEquals(0f, panEnd(1000f, 1000f, 1f), 0f)
+        assertEquals(1000f, panEnd(1000f, 1000f, 3f), 0.01f)
+        assertEquals(0f, panEnd(400f, 1000f, 2f), 0f)
+        assertEquals(100f, panEnd(400f, 1000f, 3f), 0.01f)
+    }
+
+    /** 초점을 잡은 동안만 위아래가 밝기이고, 폰을 가로로 들어도 사람 눈 기준이다 */
+    @Test fun dragMeansLightOrMode() {
+        val up = Offset(4f, -40f)
+        val left = Offset(-40f, 4f)
+        assertEquals(DragWay.LIGHT, dragWay(up, 0, lit = true))
+        assertEquals(DragWay.NONE, dragWay(up, 0, lit = false))
+        assertEquals(DragWay.MODE, dragWay(left, 0, lit = true))
+        assertEquals(DragWay.MODE, dragWay(left, 0, lit = false))
+        // 가로로 들면 사람에게 위는 화면의 옆이다
+        assertEquals(DragWay.LIGHT, dragWay(left, 3, lit = true))
+        assertEquals(DragWay.MODE, dragWay(left, 3, lit = false))
+        assertEquals(DragWay.NONE, dragWay(up, 1, lit = true))
+        assertEquals(40f, upward(up, 0), 0f)
+        assertEquals(40f, upward(left, 3), 0f)
+        assertEquals(-40f, upward(left, 1), 0f)
+        assertEquals(DragWay.NONE, dragWay(Offset(-30f, 30f), 0, lit = false))
+    }
+
+    /** 볼륨 버튼은 찍을 수 있을 때만 셔터가 되고, 꾹 눌러도 한 번만 찍는다 */
+    @Test fun volumeKeyShootsOnce() {
+        var shots = 0
+        ShutterKeys.onPress = null
+        assertFalse(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_UP, true, 0))
+        ShutterKeys.onPress = { shots++ }
+        assertTrue(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_DOWN, true, 0))
+        assertTrue(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_DOWN, true, 1))
+        assertTrue(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_DOWN, false, 0))
+        assertFalse(ShutterKeys.handle(KeyEvent.KEYCODE_BACK, true, 0))
+        assertEquals(1, shots)
+        ShutterKeys.onPress = null
     }
 
     @Test fun lensAndZoomNames() {

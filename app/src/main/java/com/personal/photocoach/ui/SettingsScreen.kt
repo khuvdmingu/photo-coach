@@ -81,6 +81,7 @@ fun SettingsScreen(
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
     var liveThumbs by remember { mutableStateOf(prefs.liveThumbs) }
     var stamp by remember { mutableStateOf(prefs.stamp) }
+    var volumeKeys by remember { mutableStateOf(prefs.volumeKeys) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
     var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
     // 소리 크기를 고르면 그 크기로 한 번 들려준다
@@ -202,6 +203,14 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+                ToggleRow(
+                    Ic.PhotoCamera, "볼륨 버튼으로 찍기",
+                    "볼륨 버튼이나 블루투스 리모컨을 누르면 찍어요. 폰을 세워 두거나 한 손으로 들 때 편해요. 끄면 볼륨 버튼은 소리 크기를 바꿔요.",
+                    volumeKeys,
+                ) {
+                    volumeKeys = it
+                    prefs.volumeKeys = it
                 }
                 VGap(8.dp)
                 Sub("저장")
