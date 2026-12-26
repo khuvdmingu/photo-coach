@@ -2,11 +2,13 @@ package com.personal.photocoach.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.view.TextureView
+import androidx.activity.compose.LocalActivity
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -478,6 +481,18 @@ fun rememberPhoto(uri: Uri, side: Int): State<ImageBitmap?> {
     }
 }
 
+/** Ultra HDR 사진을 보여 주는 동안만 창을 HDR 로 바꾼다. 카메라 화면까지 밝아지지 않게 나가면 되돌린다 */
+@Composable
+fun HdrWindow(photo: ImageBitmap?) {
+    val window = LocalActivity.current?.window ?: return
+    val on = Build.VERSION.SDK_INT >= 34 && photo?.asAndroidBitmap()?.hasGainmap() == true
+    DisposableEffect(window, on) {
+        val before = window.colorMode
+        if (on) window.colorMode = ActivityInfo.COLOR_MODE_HDR
+        onDispose { if (on) window.colorMode = before }
+    }
+}
+
 data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
 
 @Composable
@@ -498,6 +513,7 @@ fun ColumnScope.ShotCard(
 ) {
     var lines by remember { mutableStateOf(true) }
     val image by rememberPhoto(shot.uri, 1080)
+    HdrWindow(image)
     val tall = if (low) 144.dp else 240.dp
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("돌아보기", Type.Title, Modifier.weight(1f))

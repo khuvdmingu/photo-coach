@@ -34,6 +34,8 @@ import com.personal.photocoach.camera.BindConfig
 import com.personal.photocoach.camera.CLOSED_MS
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.camera.HdrLight
+import com.personal.photocoach.camera.HdrMath
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PostProcess
@@ -395,6 +397,124 @@ class SavedColorTest {
         drop(b, pb)
         assertTrue("P3", m1 < 3f && x1 < 12f)
         assertTrue("HDR", m2 < 3f && x2 < 12f)
+    }
+
+    /** 밝은 곳일수록 더 빛나는 시험용 Ultra HDR 사진. 색마다 다른 지도로 만들어 흑백에 색이 남는지도 본다 */
+    private fun hdrFile(photo: Bitmap, w: Int, h: Int, orientation: Int, f: File) {
+        val base = scaled(photo, w, h).copy(Bitmap.Config.ARGB_8888, true)
+        val map = scaled(photo, w / 4, h / 4).copy(Bitmap.Config.ARGB_8888, true)
+        val row = IntArray(map.width)
+        for (y in 0 until map.height) {
+            map.getPixels(row, 0, map.width, 0, y, map.width, 1)
+            for (x in row.indices) {
+                val p = row[x]
+                val l = (Color.red(p) * 0.3f + Color.green(p) * 0.59f + Color.blue(p) * 0.11f) / 255f
+                val v = (((l - 0.6f) / 0.35f).coerceIn(0f, 1f) * 255f).toInt()
+                row[x] = Color.rgb(v, v * 9 / 10, v * 7 / 10)
+            }
+            map.setPixels(row, 0, map.width, 0, y, map.width, 1)
+        }
+        base.gainmap = Gainmap(map).apply {
+            setRatioMax(4f, 4f, 4f)
+            displayRatioForFullHdr = 4f
+        }
+        val deg = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 270f
+            else -> 0f
+        }
+        val lying = if (deg == 0f) base else turned(base, deg)
+        f.outputStream().use { lying.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        ExifInterface(f.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+            saveAttributes()
+        }
+    }
+
+    /** 12 x 16 칸마다 몇 배 더 빛나는지 (로그) */
+    private fun boost(b: Bitmap): FloatArray {
+        val g = b.gainmap ?: return FloatArray(0)
+        val c = cells(g.gainmapContents.copy(Bitmap.Config.ARGB_8888, false))
+        return FloatArray(c.size) { i ->
+            (0..2).map { ch -> HdrMath.boostOf(c[i][ch].toInt().coerceIn(0, 255), g.ratioMin[ch], g.ratioMax[ch], g.gamma[ch]) }.average().toFloat()
+        }
+    }
+
+    private fun together(a: FloatArray, b: FloatArray): Float {
+        val ma = a.average()
+        val mb = b.average()
+        val ab = a.indices.sumOf { (a[it] - ma) * (b[it] - mb) }
+        return (ab / kotlin.math.sqrt(a.sumOf { (it - ma) * (it - ma) } * b.sumOf { (it - mb) * (it - mb) })).toFloat()
+    }
+
+    /** 색감, 날짜, 영화 비율, 주인공 살리기를 거쳐도 Ultra HDR 의 밝기 지도가 제자리에 남나 */
+    @Test fun hdrSurvivesEditing() {
+        val f = File(app.cacheDir, "hdr.jpg")
+        val bad = mutableListOf<String>()
+        val mono = content.looks.first { it.mono != null }
+        val looks = listOf(content.look("s_iphone")!!, mono, content.looks.maxBy { it.fade })
+        for ((name, photo) in photos.take(3)) {
+            for (o in listOf(ExifInterface.ORIENTATION_NORMAL, ExifInterface.ORIENTATION_ROTATE_90)) {
+                hdrFile(photo, W * 2, H * 2, o, f)
+                val src = insertFile(f, "qc_hdr_$name")
+                val want = open(src).let { if (o == ExifInterface.ORIENTATION_NORMAL) it else turned(it, 90f) }
+                val b0 = boost(want)
+                assertTrue("시험 사진이 Ultra HDR 이 아님", b0.isNotEmpty())
+                val done = looks.map { it.id to PostProcess.apply(app, src, LookParams(it, 1f, 0f), null, true, it.id, "qc_$name", if (o == 1) 0 else 90) } +
+                    ("date" to PostProcess.apply(app, src, LookParams(null, 0f, 0f), null, true, "", "qc_$name", 0, stamp = true)) +
+                    ("focus" to PostProcess.spotlight(app, src, Glow(0.5f, 0.6f, 0.2f, 0.25f), 1f, SpotMood.STAGE))
+                for ((what, uri) in done) {
+                    val got = open(uri!!)
+                    val b1 = boost(got)
+                    val same = if (b1.isEmpty()) 0f else together(b0, b1)
+                    val gray = got.gainmap?.gainmapContents?.copy(Bitmap.Config.ARGB_8888, false)?.let { m ->
+                        cells(m).maxOf { c -> maxOf(c[0], c[1], c[2]) - minOf(c[0], c[1], c[2]) }
+                    } ?: 0f
+                    val line = "HDR 남기기 $name 방향 $o $what: 가장 밝은 칸 %.2f 배 -> %.2f 배, 자리 맞음 %.2f, 지도의 색 %.1f".format(
+                        kotlin.math.exp(b0.max()), if (b1.isEmpty()) 0f else kotlin.math.exp(b1.max()), same, gray)
+                    log(line)
+                    // 주인공 살리기는 둘레를 일부러 줄이므로 자리가 덜 맞아도 된다
+                    if (b1.isEmpty() || same < (if (what == "focus") 0.3f else 0.85f) || gray > 4f || b1.max() > b0.max() + 0.05f) bad += line
+                    app.contentResolver.openInputStream(uri)!!.use { i ->
+                        if (o == 1) File(out, "hdr_${name}_$what.jpg").outputStream().use { i.copyTo(it) }
+                    }
+                    drop(uri)
+                }
+                if (o == 1) f.copyTo(File(out, "hdr_${name}_src.jpg"), true)
+                drop(src)
+            }
+        }
+        // 가로 사진을 영화 비율로 자를 때
+        hdrFile(scaled(photos[0].second, W, H), H, W, ExifInterface.ORIENTATION_NORMAL, f)
+        val wide = insertFile(f, "qc_hdr_wide")
+        val cut = PostProcess.apply(app, wide, LookParams(looks[0], 1f, 0f), 2.39f, true, "cut", "qc_wide", 90)!!
+        val c = open(cut)
+        val shape = c.gainmap?.gainmapContents?.let { it.width.toFloat() / it.height } ?: 0f
+        log("HDR 남기기 영화 비율: 사진 ${c.width}x${c.height}, 지도 비율 %.2f".format(shape))
+        if (abs(shape - c.width.toFloat() / c.height) > 0.05f) bad += "영화 비율 $shape"
+        drop(wide, cut)
+
+        // 1200만 화소에서 더 걸리는 시간과 커지는 파일
+        hdrFile(photos[0].second, 3024, 4032, ExifInterface.ORIENTATION_NORMAL, f)
+        val big = insertFile(f, "qc_hdr_big")
+        val b = open(big)
+        val t0 = System.nanoTime()
+        val light = HdrLight.of(b)!!
+        val t1 = System.nanoTime()
+        light.onto(b)
+        val t2 = System.nanoTime()
+        val p = LookParams(looks[0], 1f, 0f)
+        val t3 = System.nanoTime()
+        val saved = PostProcess.apply(app, big, p, null, true, "big", "qc_hdr_big", 0)!!
+        val t4 = System.nanoTime()
+        fun size(u: Uri) = app.contentResolver.openFileDescriptor(u, "r")!!.use { it.statSize / 1024 }
+        val with = size(saved)
+        val plain = open(saved).let { x ->
+            x.gainmap = null
+            File(app.cacheDir, "plain.jpg").apply { outputStream().use { x.compress(Bitmap.CompressFormat.JPEG, 95, it) } }.length() / 1024
+        }
+        log("HDR 남기기 1200만 화소: 집기 ${(t1 - t0) / 1_000_000}ms, 얹기 ${(t2 - t1) / 1_000_000}ms, 저장까지 모두 ${(t4 - t3) / 1_000_000}ms, 파일 ${with}KB (지도 없으면 ${plain}KB)")
+        drop(big, saved)
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
     /** 영상에 입히는 색 표가 같은 색감의 사진과 같은 색을 내나 */
