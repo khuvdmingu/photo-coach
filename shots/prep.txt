@@ -5,8 +5,8 @@ KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"
 + sudo udevadm trigger --name-match=kvm
 + mkdir -p /home/runner/avd
 ++ sort -V
-++ tail -1
 ++ ls -d /usr/local/lib/android/sdk/cmdline-tools/latest/bin
+++ tail -1
 + SDKM=/usr/local/lib/android/sdk/cmdline-tools/latest/bin
 + yes
 + /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses

@@ -1,8 +1,8 @@
 
-com.personal.photocoach.SavedColorTest:.......
+com.personal.photocoach.SavedColorTest:...........
 
-Time: 438.612
+Time: 514.876
 
-OK (7 tests)
+OK (11 tests)
 
 
