@@ -783,6 +783,14 @@ def motion():
     time.sleep(3)
     log("사진을 지운 뒤 (%d장에서 %d장): %s" % (before, photos(), "마지막 사진 남음 !!" if find("마지막에 찍은 사진 열기", exact=True) else "작은 사진 없음"))
     shot("deleted")
+    # 앱 아이콘을 길게 눌러 여는 바로 가기
+    log("바로 가기: " + " ".join(sorted(set(re.findall(r"id=(vlog|practice)", adb("shell", "dumpsys", "shortcut"))))))
+    for name, sign in (("practice", "용어 찾기"), ("vlog", "2초 찍기")):
+        adb("shell", "am", "start", "-n", APP + "/.MainActivity", "--es", "open", name)
+        time.sleep(5)
+        seen(sign, "바로 가기 " + name)
+    shot("shortcut_vlog")
+    tap("사진으로", exact=True, wait=5)
     # 필름 카메라: 인화지가 작은 사진 자리로
     style("필름 카메라")
     film("print", at("사진 찍기"), secs=12, fps=5, start=1.0, take=48)

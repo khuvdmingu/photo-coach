@@ -1,5 +1,8 @@
 package com.personal.photocoach
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -10,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,12 +43,21 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         ShutterKeys.handle(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount) || super.dispatchKeyEvent(event)
 
+    /** 앱 아이콘을 길게 눌러 고른 화면 (res/xml/shortcuts.xml). 열고 나면 비운다 */
+    private var asked by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        asked = intent.getStringExtra("open")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Ink.Bg.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(Ink.Bg.toArgb()),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) asked = intent.getStringExtra("open")
         val prefs = Prefs(this)
         val content = Content.load(this)
 
@@ -59,6 +72,17 @@ class MainActivity : ComponentActivity() {
             val learn: (String) -> Unit = { id ->
                 prefs.learn(id)
                 learned = prefs.learned
+            }
+
+            LaunchedEffect(asked) {
+                val to = asked ?: return@LaunchedEffect
+                asked = null
+                // 처음 안내를 마치지 않았거나 카메라를 허락하지 않았으면 하던 대로 연다
+                if (!prefs.onboarded) return@LaunchedEffect
+                if (to == "practice") {
+                    glossaryFromSettings = false
+                    route = Route.GLOSSARY
+                } else if (to == "vlog" && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) route = Route.VLOG
             }
 
             Box(Modifier.fillMaxSize().background(Ink.Bg)) {
