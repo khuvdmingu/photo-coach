@@ -1,40 +1,40 @@
-INFO         | removeView: view=0x5617dc3e5290
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617dcdb9550
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617e2af4370
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617bed40000
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617bed40000
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617bee1d130
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617bee1d130
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5617dc650f20
-INFO         | Initialized camera with name: environment
-INFO         | createView
-dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
-[h264 @ 0x5617e1717680] no frame!
-[h264 @ 0x5617e1717680] no frame!
-[h264 @ 0x5617e1717680] no frame!
-[h264 @ 0x5617d90c8d80] no frame!
-[h264 @ 0x5617d90c8d80] no frame!
-INFO         | removeView: view=0x5617dc650f20
+[h264 @ 0x55bda263bf80] no frame!
+[h264 @ 0x55bda263bf80] no frame!
+[h264 @ 0x55bdbbfe6880] no frame!
+[h264 @ 0x55bdbbfe6880] no frame!
+[h264 @ 0x55bdbbfe6880] no frame!
+[h264 @ 0x55bdbbfe6880] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb3ca7a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bdb51f5a80] no frame!
+[h264 @ 0x55bda9f98400] no frame!
+[h264 @ 0x55bda9f98400] no frame!
+[h264 @ 0x55bda9f98400] no frame!
+[h264 @ 0x55bda9f98400] no frame!
+[h264 @ 0x55bda2766900] no frame!
+[h264 @ 0x55bda2766900] no frame!
+[h264 @ 0x55bdbc9e8400] no frame!
+[h264 @ 0x55bdbc9e8400] no frame!
+INFO         | removeView: view=0x55bda753cb00
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5617dcd054a0
+INFO         | removeView: view=0x55bdb57d46e0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5617dcd054a0
+INFO         | removeView: view=0x55bdb57d46e0
