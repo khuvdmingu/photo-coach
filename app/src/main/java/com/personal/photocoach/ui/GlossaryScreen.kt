@@ -35,7 +35,10 @@ import androidx.compose.ui.unit.dp
 import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
+import com.personal.photocoach.data.TryNow
 import com.personal.photocoach.data.findTerms
+import com.personal.photocoach.data.tryNow
+import java.time.LocalDateTime
 
 /**
  * 용어 모음과 사진 실습. 읽기 여부는 점 색으로 구분한다.
@@ -55,6 +58,10 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
     val shownTerms = remember(query, kind, content) {
         if (finding) findTerms(content.terms, query)
         else content.terms.filter { kind.isEmpty() || if (kind == UNSEEN) it.id !in fresh else it.kind == kind }
+    }
+    // 화면을 연 때에 맞춰 하나만 권한다
+    val now = remember(practiced, content) {
+        tryNow(content, practiced.mapNotNullTo(HashSet()) { if (it.startsWith(SHOT)) it.removePrefix(SHOT) else null }, LocalDateTime.now())
     }
     val focus = LocalFocusManager.current
     val show = { t: Term -> focus.clearFocus(); open = t }
@@ -81,6 +88,10 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                 } else {
                     if (habit != null) item {
                         HabitCard(habit, content.term(habit.tip.term), onForget, show)
+                        VGap(24.dp)
+                    }
+                    if (now != null) item {
+                        TryNowCard(now) { show(now.term) }
                         VGap(24.dp)
                     }
                     practiceShelf(content, practiced, openQuiz = { focus.clearFocus(); quiz = true }, open = show)
@@ -137,6 +148,26 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
 
 /** 갈래 고르기에서 아직 안 본 용어 */
 private const val UNSEEN = "unseen"
+
+/** 때에 맞는 연습 하나. 누르면 그 용어 카드가 열린다 */
+@Composable
+private fun TryNowCard(now: TryNow, onOpen: () -> Unit) {
+    val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }
+    Row(
+        Modifier.padding(horizontal = 24.dp).fillMaxWidth().press(onOpen).clip(shape).background(Ink.Card).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PracticeSample(now.term.id, Modifier.size(80.dp))
+        HGap(16.dp)
+        Column(Modifier.weight(1f)) {
+            Txt(now.say, Type.Meta)
+            VGap(4.dp)
+            Txt(now.term.name, Type.Label)
+            VGap(4.dp)
+            Txt(now.term.go, Type.Soft)
+        }
+    }
+}
 
 /** 최근 사진에서 자주 떠 있던 안내 하나 */
 @Composable

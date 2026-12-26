@@ -123,7 +123,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 결과 카드의 문장 */
     val card: Map<String, String>,
     /** 용어 갈래의 이름. 순서도 이대로 보인다 */
-    val kinds: Map<String, String> = emptyMap()) {
+    val kinds: Map<String, String> = emptyMap(),
+    /** 때에 맞춰 권하는 연습 */
+    val now: Map<String, TryList> = emptyMap()) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -135,6 +137,11 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
         /** 장소 제안을 켰을 때만 읽는다 */
         fun placeBook(context: Context) =
             com.personal.photocoach.coach.PlaceBook(context.readAsset("coach/places.json"), context.readAsset("coach/nudges.json"))
+
+        fun parseNow(o: JSONObject): Map<String, TryList> = o.keys().asSequence().associateWith {
+            val one = o.getJSONObject(it)
+            TryList(one.getString("say"), one.getJSONArray("ids").strings())
+        }
 
         fun load(context: Context): Content {
             val root = JSONObject(context.readAsset("coach/tips.json"))
@@ -158,9 +165,11 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val spot = root.getJSONObject("spotlight")
             val spotlight = spot.keys().asSequence().associateWith { spot.getString(it) }
             fun words(name: String) = root.getJSONObject(name).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
-            val kinds = JSONObject(context.readAsset("coach/terms.json")).getJSONObject("kinds")
+            val termRoot = JSONObject(context.readAsset("coach/terms.json"))
+            val kinds = termRoot.getJSONObject("kinds")
             return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight,
-                words("quiz"), words("series"), words("card"), kinds.keys().asSequence().associateWith { kinds.getString(it) })
+                words("quiz"), words("series"), words("card"), kinds.keys().asSequence().associateWith { kinds.getString(it) },
+                parseNow(termRoot.getJSONObject("now")))
         }
 
         private fun Context.readAsset(path: String): String =

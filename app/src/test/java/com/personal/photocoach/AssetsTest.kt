@@ -1,11 +1,13 @@
 package com.personal.photocoach
 
 import com.personal.photocoach.camera.CaptureMode
+import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Looks
 import com.personal.photocoach.data.Scene
 import com.personal.photocoach.data.Term
 import com.personal.photocoach.data.TryKind
 import com.personal.photocoach.data.findTerms
+import com.personal.photocoach.data.partOfDay
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -85,6 +87,24 @@ class AssetsTest {
             assertTrue(id, !o.has("goMode") || o.getString("goMode") in modes)
             assertTrue(id, !o.has("goGuide") || o.getString("goGuide") in setOf("grid", "center", "level"))
         }
+    }
+
+    /** 때에 맞춰 권하는 연습은 모두 해 볼 수 있는 것이고, 남은 것 목록에는 빠짐없이 들어 있다 */
+    @Test fun tryNowKnowsEveryPractice() {
+        val root = json("terms.json")
+        val can = root.getJSONArray("terms").objects().filter { it.has("go") }.map { it.getString("id") }.toSet()
+        val now = Content.parseNow(root.getJSONObject("now"))
+        assertEquals(setOf("night", "low", "meal", "day", "next"), now.keys)
+        for ((key, list) in now) {
+            assertTrue(key, can.containsAll(list.ids))
+            assertEquals(key, list.ids.size, list.ids.toSet().size)
+        }
+        assertEquals(can, now.getValue("next").ids.toSet())
+        val day = java.time.LocalDateTime.of(2026, 12, 27, 0, 0)
+        for ((hour, part) in listOf(3 to "night", 9 to "day", 12 to "meal", 16 to "low", 17 to "low", 18 to "night"))
+            assertEquals(part, partOfDay(day.withHour(hour)))
+        assertEquals("day", partOfDay(day.withMonth(6).withHour(17)))
+        assertEquals("low", partOfDay(day.withMonth(6).withHour(19)))
     }
 
     /** 이름이 맞는 것이 앞에 오고, 덜 친 글자와 띄어쓰기가 있어도 찾는다 */

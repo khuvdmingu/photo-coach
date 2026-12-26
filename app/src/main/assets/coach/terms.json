@@ -7,6 +7,13 @@
   "lens": "흐림과 거리",
   "color": "색과 질감"
  },
+ "now": {
+  "night": { "say": "밤에 해 보기 좋은 연습", "ids": ["night", "flash", "wb"] },
+  "low": { "say": "해 질 무렵에 해 보기 좋은 연습", "ids": ["golden_hour", "backlight"] },
+  "meal": { "say": "밥 먹기 전에 해 보기 좋은 연습", "ids": ["flat_lay", "triangle", "side_light"] },
+  "day": { "say": "지금 해 보기 좋은 연습", "ids": ["thirds", "low_angle", "foreground", "clean_bg", "leading_lines", "side_light", "symmetry", "natural_frame", "scale", "negative_space", "horizon", "motion_blur"] },
+  "next": { "say": "다음에 해 볼 연습", "ids": ["thirds", "angle", "lens", "dof", "headroom", "low_angle", "distortion", "joints", "clean_bg", "keystone", "symmetry", "wb", "side_light", "foreground", "leading_lines", "natural_frame", "scale", "negative_space", "triangle", "flat_lay", "motion_blur", "horizon", "backlight", "flash", "golden_hour", "night"] }
+ },
  "terms": [
   {
    "id": "exposure",
