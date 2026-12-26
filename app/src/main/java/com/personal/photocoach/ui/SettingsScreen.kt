@@ -207,7 +207,7 @@ fun SettingsScreen(
                 Sub("저장")
                 ToggleRow(
                     Ic.HdrOn, "Ultra HDR",
-                    "밝은 곳이 더 밝게 빛나는 사진으로 저장해요. 색감을 입힌 사진은 이 정보가 빠져요.",
+                    "밝은 곳이 더 밝게 빛나는 사진으로 저장해요. 색감을 입혀도 남아요. HDR을 보여 주는 화면에서만 달라 보여요.",
                     ultraHdr,
                 ) {
                     ultraHdr = it
@@ -221,7 +221,7 @@ fun SettingsScreen(
                     raw = it
                     prefs.raw = it
                 }
-                ToggleRow(Ic.Timer, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. Ultra HDR 정보는 빠져요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
+                ToggleRow(Ic.Timer, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
                     stamp = it
                     prefs.stamp = it
                 }

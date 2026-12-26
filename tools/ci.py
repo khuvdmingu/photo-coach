@@ -11,6 +11,7 @@
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -41,7 +42,17 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+def _https() -> urllib.request.HTTPSHandler:
+    """인증서는 git 이 쓰는 인증 기관 목록으로 확인한다.
+
+    윈도우에 남은 만료된 중간 인증서 때문에, 파이썬 3.8 은 GitHub 의 멀쩡한 새 인증서(12-26)를 만료됐다고 한다.
+    """
+    ca = subprocess.run(["git", "config", "--get", "http.sslcainfo"], capture_output=True, text=True).stdout.strip()
+    return urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca if os.path.isfile(ca) else None))
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect, _https())
+_FILES = urllib.request.build_opener(_https())
 
 
 def get(url: str, raw: bool = False):
@@ -59,7 +70,7 @@ def get(url: str, raw: bool = False):
             raise
         # 로그 파일은 다른 저장소로 넘겨 준다. 거기에는 로그인 값을 보내지 않는다.
         loc = e.headers["Location"]
-        with urllib.request.urlopen(urllib.request.Request(loc, headers={"User-Agent": "ci-reader"}), timeout=120) as r:
+        with _FILES.open(urllib.request.Request(loc, headers={"User-Agent": "ci-reader"}), timeout=120) as r:
             body = r.read()
     return body.decode("utf-8", "replace") if raw else json.loads(body)
 

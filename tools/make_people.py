@@ -19,3 +19,11 @@ for k in ("sun", "back", "indoor", "group", "passerby", "rain", "far", "food"):
     p = os.path.join(out, k + ".webp")
     im.save(p, quality=80, method=6)
     print(k, im.size, os.path.getsize(p) // 1024, "KB")
+
+# 틀리기 쉬운 사진 백 장(hard-2026-12-26)에서 넷만. 나머지는 tools/subjects_pc.py 로 PC 에서 본다
+more = {"tiny": "far2_1", "mother": "duo_3", "hold": "hand_4", "stranger": "street2_2"}
+for k, f in more.items():
+    im = Image.open(os.path.join(src, "..", "hard-2026-12-26", "second", "cells", f + ".png")).convert("RGB")
+    p = os.path.join(out, k + ".webp")
+    im.save(p, quality=80, method=6)
+    print(k, im.size, os.path.getsize(p) // 1024, "KB")

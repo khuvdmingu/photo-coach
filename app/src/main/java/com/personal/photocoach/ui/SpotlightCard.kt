@@ -27,6 +27,7 @@ import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
 import com.personal.photocoach.coach.Subject
+import com.personal.photocoach.coach.SubjectDecoder
 import com.personal.photocoach.coach.Upright
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,15 +48,26 @@ private fun study(context: Context, uri: Uri, kinds: Set<Int>): Studied {
     return Studied(photo.asImageBitmap(), runCatching { subjectsIn(context, photo, kinds) }.getOrDefault(emptyList()))
 }
 
-/** 사진 한 장에서 찾은 것들 */
-internal fun subjectsIn(context: Context, photo: Bitmap, kinds: Set<Int>): List<Subject> {
-    val k = 320f / maxOf(photo.width, photo.height)
-    val w = (photo.width * k).roundToInt().coerceIn(1, 320)
-    val h = (photo.height * k).roundToInt().coerceIn(1, 320)
-    val small = Bitmap.createScaledBitmap(photo, w, h, true)
-    val px = IntArray(w * h)
-    small.getPixels(px, 0, w, 0, 0, w, h)
-    return SubjectModel(context, kinds).use { it.find(Upright(px, w, h)) }
+/** 사진 한 장에서 찾은 것들. 아무것도 없으면 아홉 칸으로 나눠 풍경 속의 작은 사람을 한 번 더 찾는다 */
+internal fun subjectsIn(context: Context, photo: Bitmap, kinds: Set<Int>): List<Subject> = SubjectModel(context, kinds).use { model ->
+    fun look(b: Bitmap): List<Subject> {
+        val k = 320f / maxOf(b.width, b.height)
+        val w = (b.width * k).roundToInt().coerceIn(1, 320)
+        val h = (b.height * k).roundToInt().coerceIn(1, 320)
+        val px = IntArray(w * h)
+        Bitmap.createScaledBitmap(b, w, h, true).getPixels(px, 0, w, 0, 0, w, h)
+        return model.find(Upright(px, w, h))
+    }
+    look(photo).ifEmpty {
+        if (minOf(photo.width, photo.height) < 32) return@ifEmpty emptyList()
+        SubjectDecoder.join(SubjectDecoder.parts.map { p ->
+            val x = (p.left * photo.width).toInt()
+            val y = (p.top * photo.height).toInt()
+            val w = (p.width * photo.width).toInt().coerceAtMost(photo.width - x)
+            val h = (p.height * photo.height).toInt().coerceAtMost(photo.height - y)
+            p to look(Bitmap.createBitmap(photo, x, y, w, h))
+        })
+    }
 }
 
 /** 찍은 뒤 눈길이 주인공에게 가게 밝기와 색을 바꾼다. 원본은 건드리지 않고 새 사진으로 저장한다 */

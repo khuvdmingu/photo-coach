@@ -134,6 +134,13 @@ enum class Trouble(val text: String) {
 /** 카메라가 까닭 없이 이만큼 닫혀 있으면 멈춘 것으로 본다. 여는 데는 보통 1초가 안 걸린다 */
 const val CLOSED_MS = 6000L
 
+/**
+ * 카메라 그림이 화면에 들어오고 있나. CameraState 는 이것과 함께 봐야 한다.
+ * 다시 묶는 동안 화면이 바쁘면 CameraX(1.5.3)가 마지막 '열림'을 빠뜨리고 '여는 중'만 남긴다:
+ * 아직 전달되지 않은 상태가 있는데도 먼저 전달된 '열림'과 같다고 보고 보내지 않는다.
+ */
+fun PreviewView.streaming(): Boolean = previewStreamState.value == PreviewView.StreamState.STREAMING
+
 /** 묶을 때 정하는 것. 바뀌면 다시 묶는다 */
 data class BindConfig(val mode: CaptureMode, val ratio: Ratio, val ultraHdr: Boolean, val raw: Boolean)
 
@@ -161,6 +168,7 @@ class CameraController(private val context: Context) {
     private var config: BindConfig? = null
     private var zoomLive: LiveData<ZoomState>? = null
     private var stateLive: LiveData<CameraState>? = null
+    private var streamLive: LiveData<PreviewView.StreamState>? = null
     private var sampling = false
     private var flashNow = ImageCapture.FLASH_MODE_OFF
     private var imageAnalysis: ImageAnalysis? = null
@@ -429,6 +437,16 @@ class CameraController(private val context: Context) {
                         else if (s.type == CameraState.Type.OPEN) _trouble.value = null
                         watchOpen(s.type == CameraState.Type.OPEN)
                     }
+                    // '열림'이 빠져도 그림이 들어오기 시작하면 열린 것이다
+                    streamLive?.removeObservers(own)
+                    streamLive = view.previewStreamState.also { live ->
+                        live.observe(own) {
+                            if (it == PreviewView.StreamState.STREAMING) {
+                                _trouble.value = null
+                                watchOpen(true)
+                            }
+                        }
+                    }
                 }
                 safe {
                     val ex = _exposure.value
@@ -679,7 +697,8 @@ class CameraController(private val context: Context) {
 
     /** 까닭을 알리지 않고 닫힌 채로 있을 때도 있다. 그대로 두면 화면만 멈춰 있고 다시 켤 버튼이 없다 */
     private val closedCheck = Runnable {
-        if (!released && !opened && _trouble.value == null) _trouble.value = Trouble.BROKEN
+        if (released || opened || _trouble.value != null) return@Runnable
+        if (previewView?.streaming() == true) opened = true else _trouble.value = Trouble.BROKEN
     }
     private var onScreen = false
 
