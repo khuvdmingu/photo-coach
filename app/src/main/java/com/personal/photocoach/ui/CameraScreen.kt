@@ -177,9 +177,9 @@ fun CameraScreen(
     prefs: Prefs,
     learned: Set<String>,
     onLearn: (String) -> Unit,
-    /** 용어 카드에서 카메라로 가져온 해 보기. 받으면 [onMission] 으로 알린다 */
+    /** 카메라에서 해 보는 중인 용어. 다른 화면에 다녀와도 이어지게 밖에서 들고 있다 */
     mission: Term?,
-    onMission: () -> Unit,
+    onMission: (Term?) -> Unit,
     onOpenGlossary: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenVlog: () -> Unit,
@@ -571,22 +571,21 @@ fun CameraScreen(
     }
 
     // 해 보기: 한 장 찍으면 끝난다
-    var trying by remember { mutableStateOf<Term?>(null) }
+    val trying by rememberUpdatedState(mission)
     val tries = remember { HashMap<Uri, Term>() }
     fun tryOut(t: Term) {
         if (framing.active) framing.toggle()
         series = null
-        t.goScene?.let { setScene(it) }
-        t.goMode?.let { CaptureMode.of(it) }?.let { if (mode != it) setMode(it) }
-        notice = null
-        trying = t
-    }
-    LaunchedEffect(Unit) {
-        mission?.let {
-            tryOut(it)
-            onMission()
+        // 해 보는 동안만 바꾸는 것이라 다음에 열 때 쓰는 값(prefs)은 건드리지 않는다
+        t.goScene?.let { scene = it }
+        t.goMode?.let { CaptureMode.of(it) }?.let {
+            if (mode == CaptureMode.PRO) controller.resetPro()
+            mode = it
         }
+        notice = null
+        onMission(t)
     }
+    LaunchedEffect(Unit) { mission?.let(::tryOut) }
 
     fun setRatio(r: Ratio) {
         ratio = r
@@ -770,7 +769,7 @@ fun CameraScreen(
                 val text = if (worn != null) "\"" + worn.title + "\" 색감으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
                 if (uri != null && did != null) {
-                    if (trying == did) trying = null
+                    if (trying == did) onMission(null)
                     tries[uri] = did
                     prefs.addPracticed(SHOT + did.id)
                 }
@@ -1138,7 +1137,7 @@ fun CameraScreen(
                         controller.setZoom(suggested)
                     }
                 }
-                learning != null -> Face("try " + learning.id) { MissionCard(learning) { trying = null } }
+                learning != null -> Face("try " + learning.id) { MissionCard(learning) { onMission(null) } }
                 coachOn && w != null -> Face("tip " + w.id) {
                     TipCard(
                         tip = available(w), term = content.term(w.term),
