@@ -92,8 +92,6 @@ import com.personal.photocoach.data.TipAction
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.voice.VoiceState
 import dev.chrisbanes.haze.HazeState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -512,21 +510,6 @@ fun Guides(
             val push = (fromFlatDeg / 35f).coerceIn(0f, 1f) * r * 1.6f
             drawCircle(col, 7.dp.toPx(), Offset(c.x, c.y + push))
         }
-    }
-}
-
-/** 누른 곳 초점 동그라미. 넓게 나타나 조여들었다가 옅어진다 */
-@Composable
-fun FocusRing(at: Offset) {
-    val wide = remember(at) { Animatable(1.5f) }
-    val fade = remember(at) { Animatable(0.9f) }
-    LaunchedEffect(at) {
-        launch { wide.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 380f)) }
-        delay(900)
-        fade.animateTo(0f, tween(260))
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        drawCircle(Color.White.copy(alpha = fade.value), 32.dp.toPx() * wide.value, at, style = Stroke(2.dp.toPx()))
     }
 }
 

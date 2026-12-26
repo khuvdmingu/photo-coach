@@ -19,6 +19,11 @@ class Prefs(context: Context) {
         get() = Scene.of(sp.getString("scene", null))
         set(v) = str("scene", v.id)
 
+    /** 초점을 잡고 위아래로 끌면 밝기가 바뀐다는 것을 한 번 알렸나 */
+    var lightTold: Boolean
+        get() = sp.getBoolean("lightTold", false)
+        set(v) = bool("lightTold", v)
+
     /** 볼륨 버튼으로 찍기. 끄면 볼륨 버튼은 소리 크기를 바꾼다 */
     var volumeKeys: Boolean
         get() = sp.getBoolean("volumeKeys", true)

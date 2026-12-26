@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import android.view.KeyEvent
 import androidx.camera.core.CameraState
+import androidx.compose.ui.geometry.Offset
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
@@ -18,6 +19,9 @@ import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.crossedStop
 import com.personal.photocoach.ui.panEnd
 import com.personal.photocoach.ui.pullCloses
+import com.personal.photocoach.ui.DragWay
+import com.personal.photocoach.ui.dragWay
+import com.personal.photocoach.ui.upward
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -162,6 +166,24 @@ class CalcTest {
         assertEquals(1000f, panEnd(1000f, 1000f, 3f), 0.01f)
         assertEquals(0f, panEnd(400f, 1000f, 2f), 0f)
         assertEquals(100f, panEnd(400f, 1000f, 3f), 0.01f)
+    }
+
+    /** 초점을 잡은 동안만 위아래가 밝기이고, 폰을 가로로 들어도 사람 눈 기준이다 */
+    @Test fun dragMeansLightOrMode() {
+        val up = Offset(4f, -40f)
+        val left = Offset(-40f, 4f)
+        assertEquals(DragWay.LIGHT, dragWay(up, 0, lit = true))
+        assertEquals(DragWay.NONE, dragWay(up, 0, lit = false))
+        assertEquals(DragWay.MODE, dragWay(left, 0, lit = true))
+        assertEquals(DragWay.MODE, dragWay(left, 0, lit = false))
+        // 가로로 들면 사람에게 위는 화면의 옆이다
+        assertEquals(DragWay.LIGHT, dragWay(left, 3, lit = true))
+        assertEquals(DragWay.MODE, dragWay(left, 3, lit = false))
+        assertEquals(DragWay.NONE, dragWay(up, 1, lit = true))
+        assertEquals(40f, upward(up, 0), 0f)
+        assertEquals(40f, upward(left, 3), 0f)
+        assertEquals(-40f, upward(left, 1), 0f)
+        assertEquals(DragWay.NONE, dragWay(Offset(-30f, 30f), 0, lit = false))
     }
 
     /** 볼륨 버튼은 찍을 수 있을 때만 셔터가 되고, 꾹 눌러도 한 번만 찍는다 */

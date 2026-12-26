@@ -40,6 +40,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +91,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -138,6 +142,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.abs
 
 private const val CLIP_MS = 2000L
 
@@ -406,6 +411,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         }
     }
     BackHandler { leave() }
+    val goBack by rememberUpdatedState { leave() }
     // 4K 는 만드는 데 오래 걸린다. 화면이 꺼지면 앱이 멈춰서 영상이 끊긴다
     KeepAwake(exporting != null)
 
@@ -428,7 +434,21 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         }
         VGap(8.dp)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)) {
+            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)
+                // 왼쪽으로 밀면 사진으로. 카메라 화면이 손가락을 먼저 받으니 지나가는 길에 보기만 한다
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var gone = Offset.Zero
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (e.changes.count { it.pressed } > 1) return@awaitEachGesture
+                            gone += e.changes[0].positionChangeIgnoreConsumed()
+                            if (e.changes.none { it.pressed }) break
+                        }
+                        if (gone.x < -64.dp.toPx() && -gone.x > abs(gone.y) * 1.5f) goBack()
+                    }
+                }) {
                 AndroidView(
                     factory = { ctx ->
                         PreviewView(ctx).apply {

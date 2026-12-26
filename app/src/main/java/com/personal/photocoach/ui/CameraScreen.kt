@@ -146,6 +146,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 /** [ms] 를 비우면 버튼이 있는 알림은 5.5초, 글만 있는 알림은 읽을 만큼(짧아도 2.4초) 띄운다 */
 private class Notice(val text: String, val label: String? = null, ms: Long? = null, val action: (() -> Unit)? = null) {
@@ -518,9 +519,11 @@ fun CameraScreen(
         delay(current.ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
         if (notice === current) notice = null
     }
-    LaunchedEffect(focusAt) {
-        if (focusAt != null) {
-            delay(1200)
+    // 초점을 잡은 동안 위아래로 끌면 밝기. 끄는 동안에는 동그라미를 거두지 않는다
+    var lightFrom by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(focusAt, lightFrom != null) {
+        if (focusAt != null && lightFrom == null) {
+            delay(FOCUS_MS)
             focusAt = null
         }
     }
@@ -1148,13 +1151,44 @@ fun CameraScreen(
         }
     }
 
+    /** 지금 밝기를 바꿀 수 있나. 프로에서 직접 맞췄으면 안 된다 */
+    fun canLight(): Boolean = !controller.manualOn.value && controller.exposure.value?.let { it.maxIndex > it.minIndex } == true
+
+    fun dragLight(up: Float?) {
+        val range = controller.exposure.value
+        if (up == null || range == null) {
+            lightFrom = null
+            return
+        }
+        val from = lightFrom ?: controller.exposureIndex.value.also { lightFrom = it }
+        val now = controller.exposureIndex.value
+        val next = (from + up / LIGHT_STEP / range.step).roundToInt().coerceIn(range.minIndex, range.maxIndex)
+        if (next == now) return
+        // 0 이나 끝에 닿으면 손끝에 알린다
+        if (next == 0 || next == range.minIndex || next == range.maxIndex || (now < 0) != (next < 0) && now != 0) shutterFx.step(feedback)
+        controller.setExposureIndex(next)
+    }
+
+    val modes = CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }
+    // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
+    val swipeMode by rememberUpdatedState { dir: Int ->
+        val i = modes.indexOf(mode) + dir
+        if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
+            if (i < 0) move(onOpenVlog)
+            else if (i in modes.indices) {
+                shutterFx.step(feedback)
+                setMode(modes[i])
+            }
+        }
+    }
+
     // 간단 화면은 아래 띠가 장면, 나머지는 촬영 모드. 말로 다른 모드를 켰으면 간단에서도 모드 띠를 보여 되돌리게 한다
     // 필름 카메라를 가로로 들면 바로 선 글자가 아래 띠를 높여 화면이 좁아진다. 그때는 아이콘만
     val bottomLabels = if (film && landscape) LabelStyle.ICON else labelStyle
     val strips: @Composable () -> Unit = {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
-            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::setMode)
+            ModeBar(modes, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::setMode)
         }
     }
 
@@ -1226,7 +1260,13 @@ fun CameraScreen(
                     detectTapGestures { o ->
                         controller.focusAt(o.x, o.y)
                         if (framing.active) framing.select(Spot(o.x / size.width, o.y / size.height))
-                        else focusAt = o
+                        else {
+                            focusAt = o
+                            if (!prefs.lightTold && canLight()) {
+                                prefs.lightTold = true
+                                notifyUser("위아래로 끌면 밝기를 바꿀 수 있어요")
+                            }
+                        }
                     }
                 }
                 .pointerInput(comparing) {
@@ -1239,6 +1279,10 @@ fun CameraScreen(
                         pinch.target = (pinch.target * zc).coerceIn(r.start, r.endInclusive)
                         controller.setZoom(pinch.target)
                     }
+                }
+                .pointerInput(comparing, quarter) {
+                    if (comparing) return@pointerInput
+                    previewDrag(quarter, lit = { focusAt != null && canLight() }, onLight = ::dragLight, onMode = { swipeMode(it) })
                 },
         ) {
             AndroidView(
@@ -1280,7 +1324,10 @@ fun CameraScreen(
                 radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) &&
                     motionState.value.elevDeg > Signals.RADIAL_DEG,
             )
-            if (!clear) focusAt?.let { FocusRing(it) }
+            if (!clear) focusAt?.let { at ->
+                val sun = exposure?.takeIf { !manualOn && it.maxIndex > it.minIndex }?.let { evIndex / (if (evIndex >= 0) it.maxIndex else -it.minIndex).coerceAtLeast(1).toFloat() }
+                FocusRing(at, sun, lightFrom != null, rot)
+            }
             ShutterBlink(shots)
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
             if (!clear && !landscape && !open) {
