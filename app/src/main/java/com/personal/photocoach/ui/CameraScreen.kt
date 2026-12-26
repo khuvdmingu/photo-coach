@@ -449,7 +449,7 @@ fun CameraScreen(
 
     // ---- 카메라 묶기: 모드, 비율, 저장 형식이 바뀌면 다시 ----
     val cfg = BindConfig(mode, ratio, ultraHdr, raw)
-    var veil by remember { mutableStateOf<ImageBitmap?>(null) }
+    var veil by remember { mutableStateOf(Parting.take()) }
     LaunchedEffect(previewView, cfg) {
         val view = previewView ?: return@LaunchedEffect
         // 찍는 중에 모드나 비율을 바꾸면 사진을 다 받은 뒤에 다시 묶는다 (야간은 몇 초 걸린다)
@@ -697,6 +697,12 @@ fun CameraScreen(
     /** 찍는 중에 화면을 떠나면 카메라가 꺼져 사진이나 색이 빠질 수 있다. 저장이 끝난 뒤에만 옮긴다 (갤러리나 사진 고르기도) */
     fun leave(go: () -> Unit) {
         if (busy) notifyUser("사진을 저장하고 있어요. 잠깐만요.") else go()
+    }
+
+    /** 앱 안의 다른 화면으로 간다. 돌아왔을 때 까만 화면 대신 지금 모습이 이어지게 떠 둔다 */
+    fun move(go: () -> Unit) = leave {
+        Parting.leave(previewView, params)
+        go()
     }
 
     fun openGallery(uri: Uri) = leave {
@@ -997,7 +1003,7 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconBtn(Ic.Settings, rot, "설정") { leave(onOpenSettings) }
+            IconBtn(Ic.Settings, rot, "설정") { move(onOpenSettings) }
             IconBtn(null, rot, "화면 단계 " + uiLevel.label + ". 누르면 " + uiLevel.next().label, text = uiLevel.label) { setLevel(uiLevel.next()) }
             IconBtn(
                 when (flash) {
@@ -1030,7 +1036,7 @@ fun CameraScreen(
                 notice = null
                 framing.toggle()
             }
-            if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { leave(onOpenGlossary) }
+            if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { move(onOpenGlossary) }
         }
     }
 
@@ -1148,7 +1154,7 @@ fun CameraScreen(
     val strips: @Composable () -> Unit = {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
-            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, bottomLabels, quarter, onVlog = { leave(onOpenVlog) }, onMode = ::setMode)
+            ModeBar(CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::setMode)
         }
     }
 

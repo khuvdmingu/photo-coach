@@ -154,6 +154,17 @@ fun Veil(image: ImageBitmap?) {
     }
 }
 
+/** 카메라 화면을 떠날 때 마지막 모습. 다음 카메라 화면(사진, 2초 영상)이 그림이 들어올 때까지 [Veil] 로 깔아 둔다 */
+object Parting {
+    private var frame: ImageBitmap? = null
+
+    fun leave(view: PreviewView?, params: LookParams) {
+        frame = view?.let { veilFrame(it, params) }
+    }
+
+    fun take(): ImageBitmap? = frame.also { frame = null }
+}
+
 /** [Veil] 에 쓸 지금 화면. 카메라 그림이 들어오고 있을 때만 */
 internal fun veilFrame(view: PreviewView, params: LookParams): ImageBitmap? {
     if (!view.streaming() || view.width <= 0) return null

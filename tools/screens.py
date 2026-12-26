@@ -791,6 +791,9 @@ def motion():
         seen(sign, "바로 가기 " + name)
     shot("shortcut_vlog")
     tap("사진으로", exact=True, wait=5)
+    # 다른 화면에서 돌아올 때 까만 화면 대신 앞 화면이 이어진다
+    if tap("설정", exact=True, wait=3):
+        film("return", lambda: adb("shell", "input", "keyevent", "4"), start=0.4, take=24)
     # 필름 카메라: 인화지가 작은 사진 자리로
     style("필름 카메라")
     film("print", at("사진 찍기"), secs=12, fps=5, start=1.0, take=48)

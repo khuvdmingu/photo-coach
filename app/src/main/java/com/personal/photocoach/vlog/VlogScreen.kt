@@ -98,6 +98,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -116,6 +117,7 @@ import com.personal.photocoach.ui.Chip
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
+import com.personal.photocoach.ui.Parting
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Sheet
@@ -125,6 +127,7 @@ import com.personal.photocoach.ui.Tone
 import com.personal.photocoach.ui.Txt
 import com.personal.photocoach.ui.Type
 import com.personal.photocoach.ui.VGap
+import com.personal.photocoach.ui.Veil
 import com.personal.photocoach.ui.press
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -239,11 +242,19 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         }
     }
 
+    // 사진 화면에서 넘어올 때 까만 화면 대신 앞 화면을 흐리게 이어 보인다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
+    var veil by remember { mutableStateOf(Parting.take()) }
+    LaunchedEffect(Unit) {
+        delay(4_000)
+        veil = null
+    }
+
     // '열림' 알림이 빠질 때가 있어 그림이 들어오는지도 본다 (PreviewView.streaming)
     DisposableEffect(owner, view) {
         val stream = view?.previewStreamState
         val seen = Observer<PreviewView.StreamState> {
             if (it == PreviewView.StreamState.STREAMING) {
+                veil = null
                 live = true
                 trouble = null
                 if (message == words["not_ready"]) message = null
@@ -388,7 +399,10 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         when {
             exporting != null -> message = words["busy"]
             recording != null -> Unit
-            else -> onBack()
+            else -> {
+                Parting.leave(view, if (tinted) color else LookParams(null, 0f, 0f))
+                onBack()
+            }
         }
     }
     BackHandler { leave() }
@@ -431,6 +445,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                         else LookShader.previewEffect(color, size.width, size.height, 0f).asComposeRenderEffect()
                     },
                 )
+                Veil(veil)
                 // 고른 컷은 카메라 자리에서 틀어 본다. 누르면 카메라로 돌아간다
                 val watching = chosen?.takeIf { recording == null && exporting == null }
                 if (watching != null) ClipPlayer(watching.file) { chosen = null }
@@ -659,7 +674,21 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
     androidx.compose.runtime.key(file.path) {
         val player = remember { MediaPlayer() }
         var ratio by remember { mutableFloatStateOf(9f / 16f) }
-        DisposableEffect(Unit) { onDispose { player.release() } }
+        var ready by remember { mutableStateOf(false) }
+        val owner = LocalLifecycleOwner.current
+        DisposableEffect(owner) {
+            // 앱을 내려 두면 멈추고, 돌아오면 이어서 튼다. 아직 준비되지 않았으면 거절하니 그대로 둔다
+            val watch = LifecycleEventObserver { _, e ->
+                if (e == Lifecycle.Event.ON_STOP) runCatching { if (player.isPlaying) player.pause() }
+                if (e == Lifecycle.Event.ON_START && ready) runCatching { player.start() }
+            }
+            owner.lifecycle.addObserver(watch)
+            onDispose {
+                owner.lifecycle.removeObserver(watch)
+                player.release()
+            }
+        }
+        BackHandler { onClose() }
         Box(
             Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
                 .pointerInput(Unit) { detectTapGestures { onClose() } },
@@ -681,7 +710,7 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
                                     player.isLooping = true
                                     player.setVolume(0f, 0f)
                                     player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) ratio = vw.toFloat() / vh }
-                                    player.setOnPreparedListener { it.start() }
+                                    player.setOnPreparedListener { ready = true; it.start() }
                                     player.prepareAsync()
                                 }
                             }
