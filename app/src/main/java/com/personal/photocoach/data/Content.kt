@@ -55,6 +55,19 @@ data class Tip(
 /** 직접 해 보기 종류 */
 enum class TryKind { EXPOSURE, ISO, SHUTTER, WB, ZOOM, NONE }
 
+/**
+ * 용어 찾기. 이름이나 영어가 맞는 것이 앞, 뜻풀이에만 있는 것이 뒤.
+ * 띄어쓰기와 대소문자는 가리지 않고, 아직 덜 친 글자(조리ㄱ)의 홀로 선 자음과 모음은 뺀다.
+ */
+fun findTerms(terms: List<Term>, query: String): List<Term> {
+    fun flat(s: String) = s.filterNot { it.isWhitespace() }.lowercase()
+    val q = flat(query).trimEnd { it in 'ㄱ'..'ㅣ' }
+    if (q.isEmpty()) return if (query.isBlank()) terms else emptyList()
+    val (named, rest) = terms.partition { q in flat(it.name) || q in flat(it.en) }
+    val (plain, others) = rest.partition { q in flat(it.plain) }
+    return named + plain + others.filter { q in flat(it.oneLine) || q in flat(it.whenToUse) }
+}
+
 /** 용어 카드. assets/coach/terms.json */
 data class Term(
     val id: String,
@@ -72,6 +85,8 @@ data class Term(
     val ask: String,
     /** 고른 뒤 사진 밑에 나오는 이름. 사진 둘이면 둘째가 권하는 쪽 */
     val choices: List<String>,
+    /** 용어 모음에서 묶는 갈래 (terms.json 의 kinds) */
+    val kind: String = "",
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
@@ -97,7 +112,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 자리를 바꿔 더 찍기의 문장 */
     val series: Map<String, String>,
     /** 결과 카드의 문장 */
-    val card: Map<String, String>) {
+    val card: Map<String, String>,
+    /** 용어 갈래의 이름. 순서도 이대로 보인다 */
+    val kinds: Map<String, String> = emptyMap()) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -130,8 +147,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val spot = root.getJSONObject("spotlight")
             val spotlight = spot.keys().asSequence().associateWith { spot.getString(it) }
             fun words(name: String) = root.getJSONObject(name).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+            val kinds = JSONObject(context.readAsset("coach/terms.json")).getJSONObject("kinds")
             return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight,
-                words("quiz"), words("series"), words("card"))
+                words("quiz"), words("series"), words("card"), kinds.keys().asSequence().associateWith { kinds.getString(it) })
         }
 
         private fun Context.readAsset(path: String): String =
@@ -179,6 +197,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
                     whenToUse = o.optString("when", ""),
                     lesson = o.optJSONArray("lesson").strings(),
                     ask = o.optString("ask", ""),
+                    kind = o.optString("kind", ""),
                     choices = o.optJSONArray("choices").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE

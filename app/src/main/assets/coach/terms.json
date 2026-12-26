@@ -1,9 +1,16 @@
 {
  "version": 1,
- "_설명": "용어 카드. 처음 나올 때 카드 한 장으로 보여 주고, 그다음부터는 (i)로만 연다. try 는 카메라에서 직접 만져 보는 종류: exposure, iso, shutter, wb, zoom, 없으면 빈칸. 문장은 해요체, 가운뎃점 없이.",
+ "_설명": "용어 카드. 처음 나올 때 카드 한 장으로 보여 주고, 그다음부터는 (i)로만 연다. try 는 카메라에서 직접 만져 보는 종류: exposure, iso, shutter, wb, zoom, 없으면 빈칸. 문장은 해요체, 가운뎃점 없이. kind 는 용어 모음에서 묶는 갈래이고 이름은 kinds 에 있다.",
+ "kinds": {
+  "light": "빛과 밝기",
+  "frame": "구도",
+  "lens": "흐림과 거리",
+  "color": "색과 질감"
+ },
  "terms": [
   {
    "id": "exposure",
+   "kind": "light",
    "name": "노출 보정",
    "en": "Exposure Compensation",
    "plain": "밝기",
@@ -15,6 +22,7 @@
   },
   {
    "id": "iso",
+   "kind": "light",
    "name": "ISO 감도",
    "en": "ISO Sensitivity",
    "plain": "빛을 받는 감도",
@@ -26,6 +34,7 @@
   },
   {
    "id": "shutter",
+   "kind": "light",
    "name": "셔터 속도",
    "en": "Shutter Speed",
    "plain": "빛을 받는 시간",
@@ -37,6 +46,7 @@
   },
   {
    "id": "wb",
+   "kind": "color",
    "name": "화이트밸런스",
    "en": "White Balance",
    "plain": "빛의 색 맞추기",
@@ -59,6 +69,7 @@
   },
   {
    "id": "dof",
+   "kind": "lens",
    "name": "심도",
    "en": "Depth of Field",
    "plain": "배경 흐림",
@@ -79,6 +90,7 @@
   },
   {
    "id": "contrast",
+   "kind": "light",
    "name": "대비",
    "en": "Contrast",
    "plain": "밝고 어두운 차이",
@@ -90,6 +102,7 @@
   },
   {
    "id": "backlight",
+   "kind": "light",
    "name": "역광",
    "en": "Backlight",
    "plain": "빛이 뒤에서 올 때",
@@ -106,6 +119,7 @@
   },
   {
    "id": "horizon",
+   "kind": "frame",
    "name": "수평",
    "en": "Horizon",
    "plain": "수평선 맞추기",
@@ -117,6 +131,7 @@
   },
   {
    "id": "thirds",
+   "kind": "frame",
    "name": "3분할",
    "en": "Rule of Thirds",
    "plain": "화면을 셋으로 나누기",
@@ -137,6 +152,7 @@
   },
   {
    "id": "lens",
+   "kind": "lens",
    "name": "광각과 망원",
    "en": "Wide and Telephoto",
    "plain": "넓게 담기와 당겨 담기",
@@ -157,6 +173,7 @@
   },
   {
    "id": "angle",
+   "kind": "frame",
    "name": "촬영 각도",
    "en": "Camera Angle",
    "plain": "어느 높이에서 찍을지",
@@ -177,6 +194,7 @@
   },
   {
    "id": "kelvin",
+   "kind": "color",
    "name": "색온도",
    "en": "Color Temperature",
    "plain": "빛의 따뜻함을 숫자로",
@@ -188,6 +206,7 @@
   },
   {
    "id": "hdr",
+   "kind": "light",
    "name": "HDR",
    "en": "High Dynamic Range",
    "plain": "밝은 곳과 어두운 곳 둘 다 살리기",
@@ -199,6 +218,7 @@
   },
   {
    "id": "night",
+   "kind": "light",
    "name": "야간 모드",
    "en": "Night Mode",
    "plain": "어두운 곳에서 여러 장 겹치기",
@@ -219,6 +239,7 @@
   },
   {
    "id": "portrait_mode",
+   "kind": "lens",
    "name": "인물 모드",
    "en": "Portrait Mode",
    "plain": "배경을 흐리게",
@@ -230,6 +251,7 @@
   },
   {
    "id": "aperture",
+   "kind": "lens",
    "name": "조리개",
    "en": "Aperture",
    "plain": "렌즈 구멍 크기",
@@ -241,6 +263,7 @@
   },
   {
    "id": "focus",
+   "kind": "lens",
    "name": "초점",
    "en": "Focus",
    "plain": "또렷하게 맞출 곳",
@@ -252,6 +275,7 @@
   },
   {
    "id": "flash",
+   "kind": "light",
    "name": "플래시",
    "en": "Flash",
    "plain": "찍는 순간 빛 더하기",
@@ -272,6 +296,7 @@
   },
   {
    "id": "low_angle",
+   "kind": "frame",
    "name": "로우 앵글",
    "en": "Low Angle",
    "plain": "아래에서 올려다보기",
@@ -292,6 +317,7 @@
   },
   {
    "id": "distortion",
+   "kind": "lens",
    "name": "인물 왜곡",
    "en": "Perspective",
    "plain": "거리에 따라 달라지는 얼굴 비율",
@@ -311,6 +337,7 @@
   },
   {
    "id": "headroom",
+   "kind": "frame",
    "name": "헤드룸",
    "en": "Headroom",
    "plain": "머리 위 빈 공간",
@@ -331,6 +358,7 @@
   },
   {
    "id": "joints",
+   "kind": "frame",
    "name": "관절 자르기",
    "en": "Cropping at Joints",
    "plain": "무릎, 발목에서 자르지 않기",
@@ -351,6 +379,7 @@
   },
   {
    "id": "foreground",
+   "kind": "frame",
    "name": "전경",
    "en": "Foreground",
    "plain": "앞쪽에 뭔가 두기",
@@ -371,6 +400,7 @@
   },
   {
    "id": "keystone",
+   "kind": "frame",
    "name": "세로선 기울어짐",
    "en": "Keystone",
    "plain": "건물이 뒤로 넘어가 보임",
@@ -391,6 +421,7 @@
   },
   {
    "id": "golden_hour",
+   "kind": "light",
    "name": "골든아워",
    "en": "Golden Hour",
    "plain": "해 뜬 뒤 한 시간, 해 지기 전 한 시간",
@@ -411,6 +442,7 @@
   },
   {
    "id": "ultra_hdr",
+   "kind": "light",
    "name": "울트라 HDR",
    "en": "Ultra HDR",
    "plain": "밝은 화면에서 더 밝게 보이는 사진",
@@ -422,6 +454,7 @@
   },
   {
    "id": "raw",
+   "kind": "color",
    "name": "RAW",
    "en": "RAW (DNG)",
    "plain": "손대지 않은 원본",
@@ -433,6 +466,7 @@
   },
   {
    "id": "grain",
+   "kind": "color",
    "name": "그레인",
    "en": "Film Grain",
    "plain": "필름 알갱이",
@@ -444,6 +478,7 @@
   },
   {
    "id": "vignette",
+   "kind": "color",
    "name": "비네팅",
    "en": "Vignetting",
    "plain": "모서리가 어두워짐",
@@ -455,6 +490,7 @@
   },
   {
    "id": "aspect",
+   "kind": "frame",
    "name": "화면비",
    "en": "Aspect Ratio",
    "plain": "사진의 가로세로 비율",
@@ -466,6 +502,7 @@
   },
   {
    "id": "grading",
+   "kind": "color",
    "name": "색감",
    "en": "Color Grading",
    "plain": "사진 전체 색 분위기",
@@ -477,6 +514,7 @@
   },
   {
    "id": "symmetry",
+   "kind": "frame",
    "name": "대칭 구도",
    "en": "Symmetrical Composition",
    "plain": "가운데 두고 좌우 맞추기",
@@ -497,6 +535,7 @@
   },
   {
    "id": "motion_blur",
+   "kind": "lens",
    "name": "움직임 흐림",
    "en": "Motion Blur",
    "plain": "움직임을 흐르게 남기기",
@@ -517,6 +556,7 @@
   },
   {
    "id": "flat_lay",
+   "kind": "frame",
    "name": "플랫레이",
    "en": "Flat Lay",
    "plain": "바로 위에서 내려다보고 찍기",
@@ -537,6 +577,7 @@
   },
   {
    "id": "side_light",
+   "kind": "light",
    "name": "옆빛",
    "en": "Side Light",
    "plain": "옆에서 들어오는 빛",
@@ -557,6 +598,7 @@
   },
   {
    "id": "clean_bg",
+   "kind": "frame",
    "name": "배경 정리",
    "en": "Clean Background",
    "plain": "뒤에 걸리는 것 치우기",
@@ -577,6 +619,7 @@
   },
   {
    "id": "histogram",
+   "kind": "light",
    "name": "밝기 그래프",
    "en": "Histogram",
    "plain": "밝기를 막대로 보기",
@@ -588,6 +631,7 @@
   },
   {
    "id": "leading_lines",
+   "kind": "frame",
    "name": "리딩라인",
    "en": "Leading Lines",
    "plain": "눈을 이끄는 선",
@@ -608,6 +652,7 @@
   },
   {
    "id": "natural_frame",
+   "kind": "frame",
    "name": "프레임 구도",
    "en": "Frame within a Frame",
    "plain": "주변을 액자로 쓰기",
@@ -628,6 +673,7 @@
   },
   {
    "id": "layers",
+   "kind": "frame",
    "name": "레이어",
    "en": "Layering",
    "plain": "앞, 중간, 뒤로 나누기",
@@ -639,6 +685,7 @@
   },
   {
    "id": "scale",
+   "kind": "frame",
    "name": "스케일",
    "en": "Scale",
    "plain": "크기를 견줄 것 넣기",
@@ -659,6 +706,7 @@
   },
   {
    "id": "pattern",
+   "kind": "frame",
    "name": "반복 무늬",
    "en": "Pattern",
    "plain": "같은 모양 모으기",
@@ -670,6 +718,7 @@
   },
   {
    "id": "orientation",
+   "kind": "frame",
    "name": "가로와 세로",
    "en": "Orientation",
    "plain": "폰을 눕힐지 세울지",
@@ -681,6 +730,7 @@
   },
   {
    "id": "negative_space",
+   "kind": "frame",
    "name": "여백 두기",
    "en": "Negative Space",
    "plain": "일부러 비워 두기",
@@ -701,6 +751,7 @@
   },
   {
    "id": "s_curve",
+   "kind": "frame",
    "name": "곡선 구도",
    "en": "S-Curve",
    "plain": "굽은 선으로 이끌기",
@@ -712,6 +763,7 @@
   },
   {
    "id": "triangle",
+   "kind": "frame",
    "name": "삼각형 구도",
    "en": "Triangle Composition",
    "plain": "셋을 세모로 놓기",
@@ -732,6 +784,7 @@
   },
   {
    "id": "dutch_angle",
+   "kind": "frame",
    "name": "기울여 찍기",
    "en": "Dutch Angle",
    "plain": "더치 앵글, 일부러 기울이기",
@@ -743,6 +796,7 @@
   },
   {
    "id": "radial",
+   "kind": "frame",
    "name": "방사형 구도",
    "en": "Radial Composition",
    "plain": "한 점에서 퍼지는 구도",

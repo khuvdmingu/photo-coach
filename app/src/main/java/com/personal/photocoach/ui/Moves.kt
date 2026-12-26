@@ -7,10 +7,13 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,7 +24,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -32,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -52,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
+import com.personal.photocoach.camera.streaming
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.min
@@ -134,6 +142,28 @@ fun PhotoFlight(image: ImageBitmap, from: Rect, to: Rect, rot: Float, onLand: ()
     }
 }
 
+/**
+ * 모드나 비율을 바꿔 카메라를 다시 묶는 동안 까만 화면 대신 보일 앞 화면. 아주 작게 떠서 늘리면 저절로 흐려진다.
+ * 새 그림이 들어오면 null 로 바꿔 걷는다.
+ */
+@Composable
+fun Veil(image: ImageBitmap?) {
+    val shown = keepLast(image)
+    AnimatedVisibility(image != null, Modifier.fillMaxSize(), enter = EnterTransition.None, exit = fadeOut(tween(280))) {
+        if (shown != null) Image(shown, null, Modifier.fillMaxSize().blur(16.dp, BlurredEdgeTreatment.Rectangle), contentScale = ContentScale.Crop)
+    }
+}
+
+/** [Veil] 에 쓸 지금 화면. 카메라 그림이 들어오고 있을 때만 */
+internal fun veilFrame(view: PreviewView, params: LookParams): ImageBitmap? {
+    if (!view.streaming() || view.width <= 0) return null
+    val w = 96
+    return runCatching {
+        val frame = view.smallFrame(w, (w * view.height.toFloat() / view.width).toInt().coerceAtLeast(1)) ?: return null
+        (if (params.isIdentity) frame else LookShader.render(frame, params)).asImageBitmap()
+    }.getOrNull()
+}
+
 /** 방금 찍은 화면을 작은 정사각형으로 뜬다. 색감도 같이 입힌다. [quarter] 만큼 거꾸로 돌려 바로 세워 둔다 */
 internal suspend fun shotFrame(view: PreviewView, params: LookParams, quarter: Int): ImageBitmap? {
     if (view.width <= 0 || view.height <= 0) return null
@@ -193,13 +223,17 @@ fun FaceSlot(face: Face?, modifier: Modifier = Modifier) {
         targetState = face?.key.orEmpty(),
         modifier = modifier,
         transitionSpec = {
-            (fadeIn(tween(200, delayMillis = 60)) + slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 5 })
-                .togetherWith(fadeOut(tween(110)))
-                .using(SizeTransform(clip = false))
+            // 새 카드가 앞 카드를 덮은 다음에 앞 카드를 치운다. 사이에 빈틈이 보이지 않는다. 카드가 없어질 때는 바로 옅어진다
+            val gone = if (targetState.isEmpty()) fadeOut(tween(120)) else fadeOut(tween(80, delayMillis = 160))
+            (fadeIn(tween(180)) + slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 6 })
+                .togetherWith(gone)
+                .using(SizeTransform(clip = false) { _, _ -> snap() })
         },
         contentAlignment = Alignment.BottomCenter,
         label = "face",
     ) { key ->
+        // 카드가 없을 때도 넓이는 차지한다. 그래야 다음 카드가 옆에서 밀려 들어오지 않는다
+        if (key.isEmpty()) Spacer(Modifier.fillMaxWidth())
         val f = now
         (if (f != null && f.key == key) f else old[key])?.content?.invoke()
     }

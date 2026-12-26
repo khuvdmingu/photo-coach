@@ -1,6 +1,9 @@
 package com.personal.photocoach.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,22 +16,26 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
+import com.personal.photocoach.data.findTerms
 
 /**
  * 용어 모음과 사진 실습. 읽기 여부는 점 색으로 구분한다.
@@ -39,6 +46,19 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
     var open by remember { mutableStateOf<Term?>(null) }
     var quiz by remember { mutableStateOf(false) }
     val seen = content.terms.count { it.id in learned }
+    var query by rememberSaveable { mutableStateOf("") }
+    // 빈칸은 모두, UNSEEN 은 아직 안 본 것, 나머지는 terms.json 의 갈래
+    var kind by rememberSaveable { mutableStateOf("") }
+    val finding = query.isNotBlank()
+    // 안 본 것은 고른 순간의 것으로 둔다. 카드를 열자마자 읽은 줄이 사라지면 헷갈린다
+    val fresh = remember(kind) { learned }
+    val shownTerms = remember(query, kind, content) {
+        if (finding) findTerms(content.terms, query)
+        else content.terms.filter { kind.isEmpty() || if (kind == UNSEEN) it.id !in fresh else it.kind == kind }
+    }
+    val focus = LocalFocusManager.current
+    val show = { t: Term -> focus.clearFocus(); open = t }
+    BackHandler(query.isNotEmpty()) { query = "" }
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -49,24 +69,40 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
                 Txt("용어 모음", Type.Display)
                 VGap(4.dp)
                 Txt(content.terms.size.toString() + "개 가운데 " + seen + "개를 봤어요", Type.Soft)
+                VGap(16.dp)
+                TextBox(query, { query = it.take(20) }, "용어 찾기", "용어나 궁금한 것 찾기", icon = Ic.Search)
             }
             VGap(16.dp)
             LazyColumn(Modifier.fillMaxSize()) {
-                if (habit != null) item {
-                    HabitCard(habit, content.term(habit.tip.term), onForget) { open = it }
-                    VGap(24.dp)
+                if (finding) {
+                    if (shownTerms.isEmpty()) item {
+                        Txt("맞는 용어가 없어요. 흐림, 밝기처럼 짧은 말로 찾아보세요.", Type.Soft, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                    }
+                } else {
+                    if (habit != null) item {
+                        HabitCard(habit, content.term(habit.tip.term), onForget, show)
+                        VGap(24.dp)
+                    }
+                    practiceShelf(content, openQuiz = { focus.clearFocus(); quiz = true }, open = show)
+                    item {
+                        VGap(24.dp)
+                        Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
+                        VGap(12.dp)
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip("모두", kind.isEmpty()) { kind = "" }
+                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { kind = UNSEEN }
+                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { kind = id }
+                        }
+                        VGap(4.dp)
+                    }
                 }
-                practiceShelf(content, openQuiz = { quiz = true }) { open = it }
-                item {
-                    VGap(24.dp)
-                    Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
-                }
-                items(content.terms, key = { it.id }) { t ->
+                items(shownTerms, key = { it.id }) { t ->
                     val got = t.id in learned
+                    Column(Modifier.animateItem()) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .press { open = t }
+                            .press { show(t) }
                             .padding(horizontal = 24.dp, vertical = 14.dp)
                             .semantics { stateDescription = if (got) "읽음" else "새 용어" },
                         verticalAlignment = Alignment.CenterVertically,
@@ -80,6 +116,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
                         }
                     }
                     Hairline(Modifier.padding(horizontal = 24.dp))
+                    }
                 }
                 item { Spacer(Modifier.padding(24.dp)) }
             }
@@ -97,6 +134,9 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
         }
     }
 }
+
+/** 갈래 고르기에서 아직 안 본 용어 */
+private const val UNSEEN = "unseen"
 
 /** 최근 사진에서 자주 떠 있던 안내 하나 */
 @Composable

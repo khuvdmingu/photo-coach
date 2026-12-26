@@ -2,6 +2,8 @@ package com.personal.photocoach.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -281,7 +283,9 @@ fun PairPractice(term: Term) {
 fun LightPractice(term: Term) {
     var amount by rememberSaveable { mutableFloatStateOf(0f) }
     val stage = (amount * 2).roundToInt()
-    val gain = 1f + 0.72f * amount
+    // 이름을 눌러 옮길 때도 빛이 변하는 것이 보이게
+    val shown by animateFloatAsState(amount, spring(dampingRatio = 1f, stiffness = 260f), label = "light")
+    val gain = 1f + 0.72f * shown
     VGap(12.dp)
     Image(painterResource(R.drawable.window_light), "창가에 앉은 사람과 밝은 하늘",
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(tile),
@@ -301,12 +305,13 @@ fun WhitePractice(term: Term) {
     var amount by rememberSaveable { mutableFloatStateOf(0.08f) }
     val w = amount * 2f - 1f
     val stage = if (w < -0.25f) 0 else if (w > 0.25f) 2 else 1
+    val shown by animateFloatAsState(w, spring(dampingRatio = 1f, stiffness = 260f), label = "white")
     VGap(16.dp)
     Txt(term.ask, Type.Label)
     VGap(12.dp)
     Image(painterResource(R.drawable.wb_cake), "흰 접시에 놓인 딸기 케이크와 흰 컵",
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(tile), contentScale = ContentScale.Crop,
-        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.14f * w, 1f, 1f - 0.34f * w, 1f) }))
+        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.14f * shown, 1f, 1f - 0.34f * shown, 1f) }))
     ValueSlider(amount, { amount = it }, Modifier.semantics { contentDescription = "예시 사진 빛의 색" })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         term.choices.forEachIndexed { i, label ->
