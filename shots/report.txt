@@ -12,6 +12,12 @@ Success
 누름: 마지막에 찍은 사진 열기
 찍음: last_photo_card
 보임: 돌아보기 = 돌아보기
+누름: 크게 보기
+찍음: zoom_open
+녹화: zoom_double
+찍음: zoom_in
+사진을 끌어내린 뒤: 닫힘
+보임: 닫은 뒤 돌아보기 = 돌아보기
 보임: 조금 끌었을 때 시트 = 닫기
 녹화: sheet_pull
 많이 끌었을 때 시트: 닫힘
@@ -47,11 +53,31 @@ Success
 못 찾음: 열린 화면
 누름: 열린 화면
 누름: 용어 모음
-못 찾음: 한 장에서 구도 찾기
+찍음: glossary
+누름: 용어 찾기
+찍음: glossary_find
+찍음: glossary_none
+누름: 지우기
+찍음: glossary_kinds
+누름: 구도
+찍음: glossary_frame
+누름: 안 본 것
+찍음: glossary_unseen
+누름: 2초 영상
+누름: 2초 찍기
+녹화: record
+누름: 잇기
+찍음: vlog_making
+찍음: vlog_made
+누름: 사진으로
+누름: 용어 모음
+누름: 구도 찾기
+녹화: marks
+찍음: marks_done
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-26 21:56:58.417   573   599 E TransitionController: Set visible without transition ActivityRecord{bc524c4 u0 com.personal.photocoach/.MainActivity t8} playing=false caller=com.android.server.wm.ActivityRecord.makeVisibleIfNeeded:6291 
-12-26 21:57:22.251  3915  4146 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-26 22:01:08.453   573  1696 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-26 22:01:17.124  5814  5847 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 22:11:55.647  3693  4082 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 22:16:23.486   556  1017 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-26 22:16:32.290  5909  5944 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-26 22:18:52.544  5909  5909 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
