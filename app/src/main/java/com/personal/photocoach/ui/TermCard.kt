@@ -69,7 +69,7 @@ class TryControls(
 
 /** 용어 카드 내용. 시트 안에서 부른다 */
 @Composable
-fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit) {
+fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>, onOther: (Term) -> Unit, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(term.title, Type.Display.copy(fontSize = 22.sp))
@@ -129,6 +129,21 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
                 VGap(12.dp)
             }
             TryArea(term.tryKind, controls)
+        }
+    }
+    if (beside.isNotEmpty()) {
+        VGap(20.dp)
+        Hairline()
+        VGap(16.dp)
+        Txt("같이 보면 좋은 용어", Type.Section)
+        VGap(4.dp)
+        for (t in beside) Row(Modifier.fillMaxWidth().press { onOther(t) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Txt(t.name, Type.Label)
+                Txt(t.plain, Type.Meta)
+            }
+            HGap(8.dp)
+            Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
         }
     }
 }

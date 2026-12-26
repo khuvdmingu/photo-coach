@@ -5,8 +5,12 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.SurfaceTexture
 import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.net.Uri
+import android.view.Surface
+import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +40,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,6 +88,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -415,6 +421,9 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                         else LookShader.previewEffect(color, size.width, size.height, 0f).asComposeRenderEffect()
                     },
                 )
+                // 고른 컷은 카메라 자리에서 틀어 본다. 누르면 카메라로 돌아간다
+                val watching = chosen?.takeIf { recording == null && exporting == null }
+                if (watching != null) ClipPlayer(watching.file) { chosen = null }
             }
         }
         VGap(8.dp)
@@ -630,6 +639,56 @@ private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Un
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         Box(Modifier.fillMaxWidth().background(Ink.Bg).padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
             Txt(c.label, Type.Meta, color = Ink.Text, maxLines = 1)
+        }
+    }
+}
+
+/** 컷 하나를 소리 없이 되풀이해 튼다. 첫 장면이 나오기 전에는 뒤의 카메라가 비쳐 까만 틈이 없다 */
+@Composable
+private fun ClipPlayer(file: File, onClose: () -> Unit) {
+    androidx.compose.runtime.key(file.path) {
+        val player = remember { MediaPlayer() }
+        var ratio by remember { mutableFloatStateOf(9f / 16f) }
+        DisposableEffect(Unit) { onDispose { player.release() } }
+        Box(
+            Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
+                .pointerInput(Unit) { detectTapGestures { onClose() } },
+            contentAlignment = Alignment.Center,
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    TextureView(ctx).apply {
+                        isOpaque = false
+                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                            var out: Surface? = null
+                            override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) {
+                                // 이미 틀고 있으면 새 자리만 알려 주고 나머지는 그대로 둔다 (setDataSource 가 거절한다)
+                                val s = Surface(t)
+                                out = s
+                                runCatching {
+                                    player.setSurface(s)
+                                    player.setDataSource(file.path)
+                                    player.isLooping = true
+                                    player.setVolume(0f, 0f)
+                                    player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) ratio = vw.toFloat() / vh }
+                                    player.setOnPreparedListener { it.start() }
+                                    player.prepareAsync()
+                                }
+                            }
+
+                            override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = Unit
+                            override fun onSurfaceTextureUpdated(t: SurfaceTexture) = Unit
+                            override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {
+                                runCatching { player.setSurface(null) }
+                                out?.release()
+                                return true
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.aspectRatio(ratio),
+            )
+            Txt("찍은 컷", Type.Label, Modifier.align(Alignment.TopStart).padding(12.dp).background(Ink.GlassSolid, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
 }

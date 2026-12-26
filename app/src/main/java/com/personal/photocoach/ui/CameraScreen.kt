@@ -1556,7 +1556,7 @@ fun CameraScreen(
                 openTerm = null
             }
             val shownTerm = keepLast(t)
-            Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide) {
+            Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide, page = shownTerm?.id) {
                 val t = shownTerm
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
@@ -1598,6 +1598,9 @@ fun CameraScreen(
                             kelvin = kelvin,
                             onKelvin = controller::setKelvin,
                         ),
+                        beside = content.beside(t),
+                        // 해 보기로 바꾼 값은 카드를 닫을 때처럼 돌려놓고 넘어간다
+                        onOther = { next -> closeTerm(); openTerm = next },
                         onClose = closeTerm,
                     )
                 }

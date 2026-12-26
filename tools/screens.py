@@ -782,6 +782,11 @@ def motion():
     if tap("2초 영상", wait=6):
         if tap("2초 찍기", exact=True, wait=5):
             film("record", at("2초 찍기"), start=1.0, take=40)
+            if tap("에 찍은 컷", wait=3, last=True):
+                shot("clip_play")
+                film("clip", lambda: None, start=1.0, take=16)
+                tap("고른 컷", wait=2)
+                shot("clip_closed")
             if tap("잇기", exact=True, wait=1):
                 shot("vlog_making")
                 until("영상 보기", "만들지 못했어요", seconds=240)
@@ -822,6 +827,15 @@ def glossary():
         shot("glossary_frame")
     if tap("안 본 것", exact=True, wait=3):
         shot("glossary_unseen")
+    if tap("모두", exact=True, wait=2) and tap("노출 보정(Exposure Compensation)", wait=4):
+        for _ in range(4):
+            if find("같이 보면 좋은 용어", exact=True) and find("밝기 그래프", exact=True):
+                break
+            swipe_up()
+        shot("term_beside")
+        if tap("셔터 속도", exact=True, wait=3, last=True):
+            shot("term_next")
+        back()
     back()
     time.sleep(2)
 

@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -297,6 +298,8 @@ fun BoxScope.Sheet(
     onDismiss: () -> Unit,
     haze: HazeState? = null,
     side: Int = 0,
+    /** 시트를 연 채로 다른 것을 보일 때 바꾼다. 바뀌면 맨 위부터 보인다 */
+    page: Any? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dismiss by rememberUpdatedState(onDismiss)
@@ -326,6 +329,7 @@ fun BoxScope.Sheet(
         enter = if (side == 0) slideInVertically(initialOffsetY = { it }) else slideInHorizontally(initialOffsetX = { if (side > 0) it else -it }),
         exit = if (side == 0) slideOutVertically(targetOffsetY = { it }) else slideOutHorizontally(targetOffsetX = { if (side > 0) it else -it }),
     ) {
+        val scroll = key(page) { rememberScrollState() }
         val shape = remember(side) { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
         if (side == 0) {
             DisposableEffect(Unit) { onDispose { pull.y = 0f } }
@@ -342,7 +346,7 @@ fun BoxScope.Sheet(
                     .navigationBarsPadding()
                     // 글을 쓰는 시트(2초 영상 제목)가 자판에 가리지 않게
                     .imePadding()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             ) {
                 // 끌어내릴 수 있다는 표시
@@ -363,7 +367,7 @@ fun BoxScope.Sheet(
                     .fillMaxWidth()
                     .glass(haze, shape, solid = haze == null)
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
                 content = content,
             )

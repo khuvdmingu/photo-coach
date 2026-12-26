@@ -125,11 +125,11 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
         Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content) { quiz = false } }
 
         val shown = keepLast(open)
-        Sheet(visible = open != null, onDismiss = { open = null }) {
+        Sheet(visible = open != null, onDismiss = { open = null }, page = shown?.id) {
             val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }
-                TermCard(term = t, controls = null, onClose = { open = null })
+                TermCard(term = t, controls = null, beside = content.beside(t), onOther = { open = it }, onClose = { open = null })
             }
         }
     }
