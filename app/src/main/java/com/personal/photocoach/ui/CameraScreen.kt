@@ -98,7 +98,9 @@ import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PhotoMetaReader
 import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.streaming
+import com.personal.photocoach.camera.untilNewPicture
 import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.color.ColorLabPanel
 import com.personal.photocoach.color.Grade
@@ -453,13 +455,9 @@ fun CameraScreen(
         // 찍는 중에 모드나 비율을 바꾸면 사진을 다 받은 뒤에 다시 묶는다 (야간은 몇 초 걸린다)
         withTimeoutOrNull(20_000) { controller.capturing.first { !it } }
         veilFrame(view, params)?.let { veil = it }
-        controller.bind(owner, view, cfg)
-        if (veil != null) {
-            // 앞 카메라가 닫히기를 기다렸다가 새 그림이 들어오면 걷는다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
-            withTimeoutOrNull(400) { while (view.streaming()) delay(16) }
-            withTimeoutOrNull(4_000) { while (!view.streaming()) delay(32) }
-            veil = null
-        }
+        // 새 그림이 들어오면 걷는다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
+        view.untilNewPicture(if (veil != null) 4_000 else 0) { controller.bind(owner, view, cfg) }
+        veil = null
     }
     LaunchedEffect(flash) {
         controller.setFlash(flash)
@@ -812,6 +810,14 @@ fun CameraScreen(
             countdown = 0
             takeNow()
         }
+    }
+
+    // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
+    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || zoomed != null
+    val pressed by rememberUpdatedState { shoot() }
+    DisposableEffect(covered) {
+        if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
+        onDispose { ShutterKeys.onPress = null }
     }
 
     fun runVoice(candidates: List<String>) {
@@ -1556,7 +1562,7 @@ fun CameraScreen(
                 openTerm = null
             }
             val shownTerm = keepLast(t)
-            Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide) {
+            Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide, page = shownTerm?.id) {
                 val t = shownTerm
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
@@ -1598,6 +1604,10 @@ fun CameraScreen(
                             kelvin = kelvin,
                             onKelvin = controller::setKelvin,
                         ),
+                        beside = content.beside(t),
+                        // 해 보기로 바꾼 값은 카드를 닫을 때처럼 돌려놓고 넘어간다
+                        onOther = { next -> closeTerm(); openTerm = next },
+                        onPractice = { prefs.addPracticed(t.id) },
                         onClose = closeTerm,
                     )
                 }

@@ -729,6 +729,18 @@ def motion():
         shot("looks_pull_small")
         back()
         time.sleep(1)
+    # 볼륨 버튼: 카메라에서는 찍고, 시트가 떠 있으면 찍지 않는다
+    n = photos()
+    adb("shell", "input", "keyevent", "24")
+    time.sleep(8)
+    log("볼륨 버튼으로 찍기: %d장에서 %d장" % (n, photos()))
+    if tap("색감 고르기", wait=4):
+        n = photos()
+        adb("shell", "input", "keyevent", "25")
+        time.sleep(6)
+        log("시트가 떠 있을 때 볼륨 버튼: %d장에서 %d장" % (n, photos()))
+        back()
+        time.sleep(1)
     # 고르기 띠
     food = at("음식")
     film("choice", food, start=1.0, take=24)
@@ -771,6 +783,14 @@ def motion():
     time.sleep(3)
     log("사진을 지운 뒤 (%d장에서 %d장): %s" % (before, photos(), "마지막 사진 남음 !!" if find("마지막에 찍은 사진 열기", exact=True) else "작은 사진 없음"))
     shot("deleted")
+    # 앱 아이콘을 길게 눌러 여는 바로 가기
+    log("바로 가기: " + " ".join(sorted(set(re.findall(r"id=(vlog|practice)", adb("shell", "dumpsys", "shortcut"))))))
+    for name, sign in (("practice", "용어 찾기"), ("vlog", "2초 찍기")):
+        adb("shell", "am", "start", "-n", APP + "/.MainActivity", "--es", "open", name)
+        time.sleep(5)
+        seen(sign, "바로 가기 " + name)
+    shot("shortcut_vlog")
+    tap("사진으로", exact=True, wait=5)
     # 필름 카메라: 인화지가 작은 사진 자리로
     style("필름 카메라")
     film("print", at("사진 찍기"), secs=12, fps=5, start=1.0, take=48)
@@ -782,6 +802,11 @@ def motion():
     if tap("2초 영상", wait=6):
         if tap("2초 찍기", exact=True, wait=5):
             film("record", at("2초 찍기"), start=1.0, take=40)
+            if tap("에 찍은 컷", wait=3, last=True):
+                shot("clip_play")
+                film("clip", lambda: None, start=1.0, take=16)
+                tap("고른 컷", wait=2)
+                shot("clip_closed")
             if tap("잇기", exact=True, wait=1):
                 shot("vlog_making")
                 until("영상 보기", "만들지 못했어요", seconds=240)
@@ -822,6 +847,15 @@ def glossary():
         shot("glossary_frame")
     if tap("안 본 것", exact=True, wait=3):
         shot("glossary_unseen")
+    if tap("모두", exact=True, wait=2) and tap("노출 보정(Exposure Compensation)", wait=4):
+        for _ in range(4):
+            if find("같이 보면 좋은 용어", exact=True) and find("밝기 그래프", exact=True):
+                break
+            swipe_up()
+        shot("term_beside")
+        if tap("셔터 속도", exact=True, wait=3, last=True):
+            shot("term_next")
+        back()
     back()
     time.sleep(2)
 

@@ -87,6 +87,8 @@ data class Term(
     val choices: List<String>,
     /** 용어 모음에서 묶는 갈래 (terms.json 의 kinds) */
     val kind: String = "",
+    /** 카드 맨 아래에서 이어 볼 용어 */
+    val see: List<String> = emptyList(),
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
@@ -118,6 +120,8 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
+    /** [t] 와 같이 보면 좋은 용어 */
+    fun beside(t: Term): List<Term> = t.see.mapNotNull { termById[it] }
     fun look(id: String?): Look? = id?.let { lookById[it] }
 
     companion object {
@@ -198,6 +202,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
                     lesson = o.optJSONArray("lesson").strings(),
                     ask = o.optString("ask", ""),
                     kind = o.optString("kind", ""),
+                    see = o.optJSONArray("see").strings(),
                     choices = o.optJSONArray("choices").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE

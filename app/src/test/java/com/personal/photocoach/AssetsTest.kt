@@ -62,6 +62,15 @@ class AssetsTest {
         assertEquals(root.getJSONObject("kinds").keyNames(), used)
     }
 
+    /** 같이 보면 좋은 용어는 셋이고, 자기 자신이 아닌 진짜 용어다 */
+    @Test fun everyTermLeadsToOthers() {
+        for (o in json("terms.json").getJSONArray("terms").objects()) {
+            val see = o.getJSONArray("see").texts()
+            assertEquals(o.getString("id"), 3, see.toSet().size)
+            assertTrue(o.getString("id"), terms.containsAll(see) && o.getString("id") !in see)
+        }
+    }
+
     /** 이름이 맞는 것이 앞에 오고, 덜 친 글자와 띄어쓰기가 있어도 찾는다 */
     @Test fun findsTermsByNameOrMeaning() {
         val all = json("terms.json").getJSONArray("terms").objects().map { o ->

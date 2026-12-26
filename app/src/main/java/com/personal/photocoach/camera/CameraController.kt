@@ -48,6 +48,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.Ratio
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
@@ -58,6 +59,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.min
+import androidx.lifecycle.Observer
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** 카메라가 장마다 알려 주는 값. 삼성 처리(확장 모드)에서는 안 들어올 수 있다 */
@@ -140,6 +143,24 @@ const val CLOSED_MS = 6000L
  * 아직 전달되지 않은 상태가 있는데도 먼저 전달된 '열림'과 같다고 보고 보내지 않는다.
  */
 fun PreviewView.streaming(): Boolean = previewStreamState.value == PreviewView.StreamState.STREAMING
+
+/**
+ * [rebind] 로 카메라를 다시 묶고, 새 카메라의 그림이 처음 들어올 때까지 기다린다 (길어도 [limit] 밀리초).
+ * 다시 묶은 직후에는 앞 카메라의 '그림 들어옴' 이 남아 있어, 지금 값이 아니라 새로 온 알림을 본다.
+ */
+suspend fun PreviewView.untilNewPicture(limit: Long, rebind: suspend () -> Unit) {
+    val fresh = CompletableDeferred<Unit>()
+    var old = true // 걸자마자 오는 지금 값은 앞 카메라의 것
+    val seen = Observer<PreviewView.StreamState> { if (!old && it == PreviewView.StreamState.STREAMING) fresh.complete(Unit) }
+    previewStreamState.observeForever(seen)
+    old = false
+    try {
+        rebind()
+        withTimeoutOrNull(limit) { fresh.await() }
+    } finally {
+        previewStreamState.removeObserver(seen)
+    }
+}
 
 /** 묶을 때 정하는 것. 바뀌면 다시 묶는다 */
 data class BindConfig(val mode: CaptureMode, val ratio: Ratio, val ultraHdr: Boolean, val raw: Boolean)

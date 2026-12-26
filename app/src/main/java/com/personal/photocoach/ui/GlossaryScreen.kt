@@ -42,7 +42,7 @@ import com.personal.photocoach.data.findTerms
  * 여기서는 카메라가 없어서 '직접 해 보기'는 빠진다.
  */
 @Composable
-fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, onForget: () -> Unit, onLearn: (String) -> Unit, onBack: () -> Unit) {
+fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String>, onPractice: (String) -> Unit, habit: Habits.Top?, onForget: () -> Unit, onLearn: (String) -> Unit, onBack: () -> Unit) {
     var open by remember { mutableStateOf<Term?>(null) }
     var quiz by remember { mutableStateOf(false) }
     val seen = content.terms.count { it.id in learned }
@@ -83,15 +83,15 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
                         HabitCard(habit, content.term(habit.tip.term), onForget, show)
                         VGap(24.dp)
                     }
-                    practiceShelf(content, openQuiz = { focus.clearFocus(); quiz = true }, open = show)
+                    practiceShelf(content, practiced, openQuiz = { focus.clearFocus(); quiz = true }, open = show)
                     item {
                         VGap(24.dp)
                         Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
                         VGap(12.dp)
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip("모두", kind.isEmpty()) { kind = "" }
-                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { kind = UNSEEN }
-                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { kind = id }
+                            Chip("모두", kind.isEmpty()) { focus.clearFocus(); kind = "" }
+                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { focus.clearFocus(); kind = UNSEEN }
+                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { focus.clearFocus(); kind = id }
                         }
                         VGap(4.dp)
                     }
@@ -122,14 +122,14 @@ fun GlossaryScreen(content: Content, learned: Set<String>, habit: Habits.Top?, o
             }
         }
 
-        Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content) { quiz = false } }
+        Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
 
         val shown = keepLast(open)
-        Sheet(visible = open != null, onDismiss = { open = null }) {
+        Sheet(visible = open != null, onDismiss = { open = null }, page = shown?.id) {
             val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }
-                TermCard(term = t, controls = null, onClose = { open = null })
+                TermCard(term = t, controls = null, beside = content.beside(t), onOther = { open = it }, onPractice = { onPractice(t.id) }, onClose = { open = null })
             }
         }
     }

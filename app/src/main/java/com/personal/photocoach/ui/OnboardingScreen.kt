@@ -107,9 +107,10 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
 
 /** 실제 촬영 화면과 같은 선과 같은 1도 기준을 쓴다. 연습은 기기 설정에 영향을 주지 않는다. */
 @Composable
-fun HorizonLesson() {
+fun HorizonLesson(onDone: () -> Unit = {}) {
     var angle by rememberSaveable { mutableFloatStateOf(6f) }
     val ok = abs(angle) < Signals.LEVEL_OK_DEG
+    LaunchedEffect(ok) { if (ok) onDone() }
     // 막대는 바로 따라오고, 버튼으로 맞추면 바다가 돌아가는 것이 보인다
     val shown by animateFloatAsState(angle, spring(dampingRatio = 0.9f, stiffness = 260f), label = "horizon")
     val shape = remember { SquircleShape(Radii.Card, Radii.SMOOTHING) }

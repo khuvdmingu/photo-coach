@@ -1,7 +1,9 @@
 package com.personal.photocoach
 
+import android.view.KeyEvent
 import androidx.camera.core.CameraState
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.LayoutGuide
@@ -160,6 +162,20 @@ class CalcTest {
         assertEquals(1000f, panEnd(1000f, 1000f, 3f), 0.01f)
         assertEquals(0f, panEnd(400f, 1000f, 2f), 0f)
         assertEquals(100f, panEnd(400f, 1000f, 3f), 0.01f)
+    }
+
+    /** 볼륨 버튼은 찍을 수 있을 때만 셔터가 되고, 꾹 눌러도 한 번만 찍는다 */
+    @Test fun volumeKeyShootsOnce() {
+        var shots = 0
+        ShutterKeys.onPress = null
+        assertFalse(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_UP, true, 0))
+        ShutterKeys.onPress = { shots++ }
+        assertTrue(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_DOWN, true, 0))
+        assertTrue(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_DOWN, true, 1))
+        assertTrue(ShutterKeys.handle(KeyEvent.KEYCODE_VOLUME_DOWN, false, 0))
+        assertFalse(ShutterKeys.handle(KeyEvent.KEYCODE_BACK, true, 0))
+        assertEquals(1, shots)
+        ShutterKeys.onPress = null
     }
 
     @Test fun lensAndZoomNames() {
