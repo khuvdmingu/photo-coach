@@ -16,7 +16,8 @@ fun partOfDay(at: LocalDateTime): String {
     val hour = at.hour + at.minute / 60f
     val sunset = SUNSET[at.monthValue - 1]
     return when {
-        hour < 5f || hour >= sunset + 0.7f -> "night"
+        // 해 뜨는 시각은 한낮(12시 반쯤)을 가운데 두고 해 지는 시각과 거의 마주 본다. 그 30분 전부터 밝다
+        hour < 25.1f - sunset - 0.5f || hour >= sunset + 0.7f -> "night"
         hour >= sunset - 1.5f -> "low"
         hour in 11.5f..13.5f -> "meal"
         else -> "day"

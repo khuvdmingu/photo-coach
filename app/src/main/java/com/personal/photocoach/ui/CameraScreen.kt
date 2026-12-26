@@ -317,8 +317,9 @@ fun CameraScreen(
     val fromFlat = remember { derivedStateOf { motionState.value.fromFlatDeg } }
     val lookingUp by remember { derivedStateOf { motionState.value.elevDeg > Signals.RADIAL_DEG } }
 
-    var scene by remember { mutableStateOf(prefs.scene) }
-    var mode by remember { mutableStateOf(CaptureMode.of(prefs.mode)) }
+    // 해 보는 중이면 처음부터 그 장면과 모드로 연다. 열고 나서 바꾸면 카메라를 두 번 켠다
+    var scene by remember { mutableStateOf(mission?.goScene ?: prefs.scene) }
+    var mode by remember { mutableStateOf(CaptureMode.of(mission?.goMode ?: prefs.mode)) }
     var ratio by remember { mutableStateOf(prefs.ratio) }
     var flash by remember { mutableStateOf(prefs.flash) }
     var timer by remember { mutableIntStateOf(prefs.timer) }
