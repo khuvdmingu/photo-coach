@@ -475,11 +475,11 @@ class SavedColorTest {
                     // 주인공 살리기는 둘레를 일부러 줄이므로 자리가 덜 맞아도 된다
                     if (b1.isEmpty() || same < (if (what == "focus") 0.3f else 0.85f) || gray > 4f || b1.max() > b0.max() + 0.05f) bad += line
                     app.contentResolver.openInputStream(uri)!!.use { i ->
-                        if (o == 1) File(out, "hdr_${name}_$what.jpg").outputStream().use { i.copyTo(it) }
+                        if (o == 1 && name == "backlight") File(out, "hdr_${name}_$what.jpg").outputStream().use { i.copyTo(it) }
                     }
                     drop(uri)
                 }
-                if (o == 1) f.copyTo(File(out, "hdr_${name}_src.jpg"), true)
+                if (o == 1 && name == "backlight") f.copyTo(File(out, "hdr_${name}_src.jpg"), true)
                 drop(src)
             }
         }
