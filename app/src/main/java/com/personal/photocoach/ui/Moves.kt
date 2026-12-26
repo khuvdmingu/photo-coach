@@ -235,8 +235,9 @@ fun FaceSlot(face: Face?, modifier: Modifier = Modifier) {
         modifier = modifier,
         transitionSpec = {
             // 새 카드가 앞 카드를 덮은 다음에 앞 카드를 치운다. 사이에 빈틈이 보이지 않는다. 카드가 없어질 때는 바로 옅어진다
-            val gone = if (targetState.isEmpty()) fadeOut(tween(120)) else fadeOut(tween(80, delayMillis = 160))
-            (fadeIn(tween(180)) + slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 6 })
+            val gone = if (targetState.isEmpty()) fadeOut(tween(120)) else fadeOut(tween(60, delayMillis = 90))
+            // 두 글이 겹쳐 보이는 동안은 읽히지 않으니 빨리 덮는다
+            (fadeIn(tween(100)) + slideInVertically(tween(260, easing = LinearOutSlowInEasing)) { it / 6 })
                 .togetherWith(gone)
                 .using(SizeTransform(clip = false) { _, _ -> snap() })
         },

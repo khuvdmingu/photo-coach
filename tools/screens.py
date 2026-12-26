@@ -144,6 +144,10 @@ def look_back(name):
     """한 장 찍고 돌아보기를 누른다 (개발용 판은 알림이 오래 떠 있다)"""
     tap("사진 찍기", exact=True, wait=2)
     if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12):
+        if not find("크게 보기", exact=True):
+            # 화면을 읽는 사이 알림이 사라지면 눌러도 빈 곳이다. 아래 작은 사진으로 연다
+            log("돌아보기가 안 열림. 마지막 사진으로 연다")
+            tap("마지막에 찍은 사진 열기", exact=True, wait=8)
         shot(name)
         if name == "look_back" and tap("주인공 살리기", exact=True, wait=6):
             until("새 사진으로 저장", seconds=60)
