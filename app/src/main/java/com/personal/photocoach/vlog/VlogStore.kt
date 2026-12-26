@@ -23,6 +23,7 @@ class VlogStore(private val root: File) {
     init {
         // 찍다가 앱이 죽어 남은 반쪽 컷(.part)은 열 수 없어 잇기를 막으니 지운다. 화면에 들어올 때라 찍는 중인 것은 없다
         root.walk().filter { it.isFile && it.name.endsWith(PART) }.forEach { it.delete() }
+        sweep()
     }
 
     /** 찍는 동안 쓸 자리. 2초를 다 찍으면 [newFile] 이름으로 바꾼다 (목록에는 .mp4 만 보인다) */
@@ -44,15 +45,28 @@ class VlogStore(private val root: File) {
         .mapNotNull { f -> runCatching { LocalTime.parse(f.nameWithoutExtension, NAME) }.getOrNull()?.let { Clip(f, day, it) } }
         .sortedBy { it.time }
 
+    /** 목록에서 빼되 [sweep] 하기 전에는 [restore] 로 되돌릴 수 있다. 지나간 순간은 다시 찍을 수 없어서 */
     fun delete(clip: Clip) {
-        clip.file.delete()
-        // 빈 날짜 폴더는 남기지 않는다 (비어 있지 않으면 지워지지 않는다)
-        clip.file.parentFile?.delete()
+        sweep()
+        clip.file.renameTo(File(clip.file.path + GONE))
+    }
+
+    /** 방금 지운 컷을 되돌린다. 이미 비웠으면 false */
+    fun restore(clip: Clip): Boolean = File(clip.file.path + GONE).renameTo(clip.file)
+
+    /** 지운 컷을 정말로 없앤다 */
+    fun sweep() {
+        for (f in root.walk().filter { it.isFile && it.name.endsWith(GONE) }.toList()) {
+            f.delete()
+            // 빈 날짜 폴더는 남기지 않는다 (비어 있지 않으면 지워지지 않는다). 오늘 폴더는 막 찍으려는 컷의 자리일 수 있어 둔다
+            f.parentFile?.takeIf { it.name != LocalDate.now().toString() }?.delete()
+        }
     }
 
     companion object {
         private val NAME: DateTimeFormatter = DateTimeFormatter.ofPattern("HHmmss")
         private const val PART = ".part"
+        private const val GONE = ".gone"
 
         /** 다음에 찍을 컷의 크기: 넓게, 중간, 가깝게를 차례로 */
         fun nextShot(count: Int): String = if (count > 0 && count % 3 == 0) "again" else listOf("wide", "middle", "close")[count % 3]

@@ -177,9 +177,9 @@ fun CameraScreen(
     prefs: Prefs,
     learned: Set<String>,
     onLearn: (String) -> Unit,
-    /** 용어 카드에서 카메라로 가져온 해 보기. 받으면 [onMission] 으로 알린다 */
+    /** 카메라에서 해 보는 중인 용어. 다른 화면에 다녀와도 이어지게 밖에서 들고 있다 */
     mission: Term?,
-    onMission: () -> Unit,
+    onMission: (Term?) -> Unit,
     onOpenGlossary: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenVlog: () -> Unit,
@@ -571,21 +571,21 @@ fun CameraScreen(
     }
 
     // 해 보기: 한 장 찍으면 끝난다
-    var trying by remember { mutableStateOf<Term?>(null) }
+    val trying by rememberUpdatedState(mission)
+    val tries = remember { HashMap<Uri, Term>() }
     fun tryOut(t: Term) {
         if (framing.active) framing.toggle()
         series = null
-        t.goScene?.let { setScene(it) }
-        t.goMode?.let { CaptureMode.of(it) }?.let { if (mode != it) setMode(it) }
-        notice = null
-        trying = t
-    }
-    LaunchedEffect(Unit) {
-        mission?.let {
-            tryOut(it)
-            onMission()
+        // 해 보는 동안만 바꾸는 것이라 다음에 열 때 쓰는 값(prefs)은 건드리지 않는다
+        t.goScene?.let { scene = it }
+        t.goMode?.let { CaptureMode.of(it) }?.let {
+            if (mode == CaptureMode.PRO) controller.resetPro()
+            mode = it
         }
+        notice = null
+        onMission(t)
     }
+    LaunchedEffect(Unit) { mission?.let(::tryOut) }
 
     fun setRatio(r: Ratio) {
         ratio = r
@@ -769,7 +769,8 @@ fun CameraScreen(
                 val text = if (worn != null) "\"" + worn.title + "\" 색감으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
                 if (uri != null && did != null) {
-                    if (trying == did) trying = null
+                    if (trying == did) onMission(null)
+                    tries[uri] = did
                     prefs.addPracticed(SHOT + did.id)
                 }
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
@@ -778,7 +779,7 @@ fun CameraScreen(
                     val image = uri?.let { smallPhoto(context, it) }
                     if (no != shots) return@launch
                     if (uri != null && image != null) {
-                        lastShot = LastShot(no, uri, image, ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did))
+                        lastShot = LastShot(no, uri, image, ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson))
                     } else {
                         flying = null
                         lastShot = null
@@ -796,13 +797,13 @@ fun CameraScreen(
                         null
                     }
                     did != null && uri != null -> Notice(content.review.getValue("tried_done"), "견주어 보기") {
-                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did)
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
                     }
                     prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
                     uri == null -> Notice(text)
                     guideAtShot != null || coachOn -> Notice(text, "돌아보기") {
-                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson, did)
+                        review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
                     }
                     else -> Notice(text, "사진 보기") { openGallery(uri) }
                 }
@@ -1136,7 +1137,7 @@ fun CameraScreen(
                         controller.setZoom(suggested)
                     }
                 }
-                learning != null -> Face("try " + learning.id) { MissionCard(learning) { trying = null } }
+                learning != null -> Face("try " + learning.id) { MissionCard(learning) { onMission(null) } }
                 coachOn && w != null -> Face("tip " + w.id) {
                     TipCard(
                         tip = available(w), term = content.term(w.term),
@@ -1347,9 +1348,14 @@ fun CameraScreen(
                 fromFlatDeg = motionState.value.fromFlatDeg,
                 holdDeg = hold,
                 good = good && coachOn,
-                grid = showGrid,
-                level = showLevel,
-                lookGuide = look?.guide?.takeIf { amount > 0f },
+                grid = showGrid || trying?.goGuide == "grid",
+                level = showLevel || trying?.goGuide == "level",
+                // 해 보는 동안은 색감이 권하는 선보다 해 보기의 선이 먼저다
+                lookGuide = when (trying?.goGuide) {
+                    null, "level" -> look?.guide?.takeIf { amount > 0f }
+                    "grid" -> null
+                    else -> trying?.goGuide
+                },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
                 radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) &&
                     motionState.value.elevDeg > Signals.RADIAL_DEG,
@@ -1589,6 +1595,7 @@ fun CameraScreen(
                     onSpotlight = { review = null; spot = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
+                    tried = tries[shot.uri],
                     onAgain = { review = null; tryOut(it) },
                     low = landscape,
                 ) {

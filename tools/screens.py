@@ -831,6 +831,11 @@ def motion():
                 film("clip", lambda: None, start=1.0, take=16)
                 tap("고른 컷", wait=2)
                 shot("clip_closed")
+            # 지운 컷 되돌리기
+            if tap("에 찍은 컷", wait=2, last=True) and tap("이 컷 지우기", exact=True, wait=2):
+                shot("clip_erased")
+                tap("되돌리기", exact=True, wait=2)
+                shot("clip_restored")
             if tap("잇기", exact=True, wait=1):
                 shot("vlog_making")
                 until("영상 보기", "만들지 못했어요", seconds=240)
@@ -857,6 +862,9 @@ def motion():
                     shot("mission_review")
                     if tap("한 번 더 해 보기", exact=True, wait=3):
                         shot("mission_again")
+                        hold("left")
+                        shot("mission_land")
+                        hold("up")
                         tap("해 보기 그만두기", exact=True, wait=2)
                 if tap("용어 모음", exact=True, wait=4):
                     shot("practice_marked")
@@ -978,7 +986,15 @@ def big_text():
         if tile("프레임 구도"):
             tap("사진 B", exact=True, wait=2)
             shot("big_stand")
-            back()
+            if tap("카메라에서 해 보기", exact=True, wait=6):
+                shot("big_mission")
+                tap("사진 찍기", exact=True, wait=0)
+                if until("견주어 보기", "저장하지 못했어요", seconds=60) and tap("견주어 보기", exact=True, wait=4):
+                    shot("big_mission_review")
+                    back()
+                tap("용어 모음", wait=3)
+            else:
+                back()
         if tile("구도 찾기"):
             tap("3분할", exact=True, last=True)
             shot("big_quiz")
