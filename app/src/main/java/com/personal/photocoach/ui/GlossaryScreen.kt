@@ -89,9 +89,9 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                         Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
                         VGap(12.dp)
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip("모두", kind.isEmpty()) { kind = "" }
-                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { kind = UNSEEN }
-                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { kind = id }
+                            Chip("모두", kind.isEmpty()) { focus.clearFocus(); kind = "" }
+                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { focus.clearFocus(); kind = UNSEEN }
+                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { focus.clearFocus(); kind = id }
                         }
                         VGap(4.dp)
                     }

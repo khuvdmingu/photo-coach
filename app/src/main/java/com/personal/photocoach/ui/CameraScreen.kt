@@ -100,6 +100,7 @@ import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.streaming
+import com.personal.photocoach.camera.untilNewPicture
 import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.color.ColorLabPanel
 import com.personal.photocoach.color.Grade
@@ -454,13 +455,9 @@ fun CameraScreen(
         // 찍는 중에 모드나 비율을 바꾸면 사진을 다 받은 뒤에 다시 묶는다 (야간은 몇 초 걸린다)
         withTimeoutOrNull(20_000) { controller.capturing.first { !it } }
         veilFrame(view, params)?.let { veil = it }
-        controller.bind(owner, view, cfg)
-        if (veil != null) {
-            // 앞 카메라가 닫히기를 기다렸다가 새 그림이 들어오면 걷는다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
-            withTimeoutOrNull(400) { while (view.streaming()) delay(16) }
-            withTimeoutOrNull(4_000) { while (!view.streaming()) delay(32) }
-            veil = null
-        }
+        // 새 그림이 들어오면 걷는다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
+        view.untilNewPicture(if (veil != null) 4_000 else 0) { controller.bind(owner, view, cfg) }
+        veil = null
     }
     LaunchedEffect(flash) {
         controller.setFlash(flash)
