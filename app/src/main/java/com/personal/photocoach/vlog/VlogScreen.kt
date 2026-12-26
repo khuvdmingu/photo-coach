@@ -94,6 +94,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.CLOSED_MS
+import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
@@ -186,6 +187,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     // 카메라가 아무 말 없이 닫힌 채로 있을 때도 있다. 그때도 까닭을 알리고 다시 켤 수 있게 한다
     var trouble by remember { mutableStateOf<Trouble?>(null) }
     var live by remember { mutableStateOf<Boolean?>(null) }
+    var view by remember { mutableStateOf<PreviewView?>(null) }
     DisposableEffect(Unit) { onDispose { fx.release() } }
     DisposableEffect(owner, camera) {
         val zoomBefore = zoom
@@ -226,11 +228,25 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         }
     }
 
+    // '열림' 알림이 빠질 때가 있어 그림이 들어오는지도 본다 (PreviewView.streaming)
+    DisposableEffect(owner, view) {
+        val stream = view?.previewStreamState
+        val seen = Observer<PreviewView.StreamState> {
+            if (it == PreviewView.StreamState.STREAMING) {
+                live = true
+                trouble = null
+                if (message == words["not_ready"]) message = null
+            }
+        }
+        stream?.observe(owner, seen)
+        onDispose { stream?.removeObserver(seen) }
+    }
+
     LaunchedEffect(live, trouble) {
         if (live != false || trouble != null) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             delay(CLOSED_MS)
-            trouble = Trouble.BROKEN
+            if (view?.streaming() == true) live = true else trouble = Trouble.BROKEN
         }
     }
 
@@ -244,7 +260,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         if (recording != null || exporting != null) return
         // 닫힌 카메라로 찍기 시작하면 다시 열리는 순간 끊겨서 컷을 잃는다
         if (trouble != null) return retry()
-        if (live == false) {
+        if (live == false && view?.streaming() != true) {
             message = words["not_ready"]
             return
         }
@@ -387,6 +403,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                             scaleType = PreviewView.ScaleType.FILL_CENTER
                             controller = camera
+                            view = this
                         }
                     },
                     update = { if (it.controller !== camera) it.controller = camera },

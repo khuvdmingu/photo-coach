@@ -1,5 +1,6 @@
 package com.personal.photocoach
 
+import android.Manifest
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
@@ -24,8 +25,15 @@ import android.provider.MediaStore
 import android.view.PixelCopy
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.camera.core.CameraSelector
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.personal.photocoach.camera.BindConfig
+import com.personal.photocoach.camera.CLOSED_MS
+import com.personal.photocoach.camera.CameraController
+import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PostProcess
@@ -35,7 +43,9 @@ import com.personal.photocoach.coach.Area
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
+import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.data.Content
+import com.personal.photocoach.data.Ratio
 import com.personal.photocoach.ui.subjectsIn
 import com.personal.photocoach.vlog.LookCube
 import org.junit.Assert.assertEquals
@@ -480,6 +490,55 @@ class SavedColorTest {
             val s = statsFromBitmap(turned(b, (360 - deg).toFloat()), deg)
             assertEquals("$deg", up.topMean, s.topMean, 0.06f)
             assertEquals("$deg", up.mean, s.mean, 0.03f)
+        }
+    }
+
+    /**
+     * 모드를 바꾸는 동안 화면이 바쁘면 CameraX 가 '열림'을 빠뜨린다. 그림이 들어오는데 카메라가 멈췄다고 하지 않아야 한다.
+     * 셔터도 이 안내가 떠 있으면 찍지 않는다.
+     */
+    @Test fun busyScreenIsNotABrokenCamera() {
+        inst.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.CAMERA)
+        val act = inst.startActivitySync(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        lateinit var cam: CameraController
+        lateinit var view: PreviewView
+        val photo = BindConfig(CaptureMode.PHOTO, Ratio.R3_4, ultraHdr = false, raw = false)
+        inst.runOnMainSync {
+            view = PreviewView(act).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE }
+            act.setContentView(view)
+            cam = CameraController(act)
+            cam.bind(act, view, photo)
+        }
+        fun state(): Pair<String, Boolean> {
+            var s = "" to false
+            inst.runOnMainSync {
+                val info = ProcessCameraProvider.getInstance(app).get().getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA)
+                s = "${info.cameraState.value?.type}" to view.streaming()
+            }
+            return s
+        }
+        fun waitStream() {
+            val end = System.currentTimeMillis() + 60_000
+            while (System.currentTimeMillis() < end) {
+                if (cam.bound.value.ready && state().second) return
+                Thread.sleep(300)
+            }
+        }
+        waitStream()
+        assertTrue("처음에 그림이 안 들어옴: ${state()}", state().second)
+        for ((i, mode) in listOf(CaptureMode.PRO, CaptureMode.PHOTO, CaptureMode.PRO, CaptureMode.PHOTO).withIndex()) {
+            inst.runOnMainSync {
+                cam.bind(act, view, photo.copy(mode = mode))
+                Thread.sleep(2500)
+            }
+            Thread.sleep(CLOSED_MS + 2500)
+            val (type, stream) = state()
+            log("화면이 바쁠 때 모드 바꾸기 ${i + 1}: CameraX 상태 $type, 그림 $stream, 안내 ${cam.trouble.value}")
+            if (stream) assertNull("그림이 들어오는데 안내가 뜸", cam.trouble.value)
+        }
+        inst.runOnMainSync {
+            cam.release()
+            act.finish()
         }
     }
 
