@@ -78,7 +78,7 @@ class AssetsTest {
         for (o in json("terms.json").getJSONArray("terms").objects()) {
             val id = o.getString("id")
             val go = o.optString("go")
-            assertEquals(id, o.has("ask") || id == "backlight" || id == "horizon", go.isNotEmpty())
+            assertEquals(id, o.has("lesson") || id == "horizon", go.isNotEmpty())
             if (go.isEmpty()) continue
             assertTrue(id, go.endsWith(".") && go.length in 20..56)
             assertTrue(id, !o.has("goScene") || o.getString("goScene") in scenes)
