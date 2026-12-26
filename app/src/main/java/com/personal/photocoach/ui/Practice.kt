@@ -158,6 +158,9 @@ private fun half(id: String, right: Boolean): BitmapPainter {
     }
 }
 
+/** [practiceShelf] 가 차지하는 칸 수 */
+val PRACTICE_ROWS = 1 + shelf.size
+
 /** 묶음마다 옆으로 미는 한 줄. 사진은 보이는 것만 연다 */
 fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: () -> Unit, open: (Term) -> Unit) {
     item { Txt("사진으로 연습하기", Type.Section, Modifier.padding(horizontal = 24.dp)) }
