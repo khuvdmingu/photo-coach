@@ -19,6 +19,14 @@ class Prefs(context: Context) {
         get() = Scene.of(sp.getString("scene", null))
         set(v) = str("scene", v.id)
 
+    /** 끝까지 해 본 사진 연습 (용어 id, 구도 찾기는 quiz) */
+    val practiced: Set<String>
+        get() = sp.getStringSet("practiced", emptySet())?.toSet() ?: emptySet()
+
+    fun addPracticed(id: String) {
+        if (id !in practiced) sp.edit().putStringSet("practiced", practiced + id).apply()
+    }
+
     /** 한 번이라도 카드를 본 용어 (배운 용어 모음) */
     val learned: Set<String>
         get() = sp.getStringSet("learned", emptySet())?.toSet() ?: emptySet()

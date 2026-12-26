@@ -7,11 +7,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -100,7 +102,7 @@ private val quizzes = listOf(
         "negative_space" to listOf(Mark(true, 0.02f, 0.02f, 0.98f, 0.52f)),
     )),
 )
-private const val QUIZ = "quiz"
+internal const val QUIZ = "quiz"
 
 /** 구도 찾기에서 고르는 이름 다섯 */
 private val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")
@@ -149,27 +151,32 @@ private fun half(id: String, right: Boolean): BitmapPainter {
 }
 
 /** 묶음마다 옆으로 미는 한 줄. 사진은 보이는 것만 연다 */
-fun LazyListScope.practiceShelf(content: Content, openQuiz: () -> Unit, open: (Term) -> Unit) {
+fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: () -> Unit, open: (Term) -> Unit) {
     item { Txt("사진으로 연습하기", Type.Section, Modifier.padding(horizontal = 24.dp)) }
     items(shelf, key = { it.first }) { (title, ids) ->
         VGap(16.dp)
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(title, Type.Label, Modifier.weight(1f))
-            Txt(ids.size.toString() + "가지", Type.Meta)
+            val tried = ids.count { it in done }
+            Txt(when (tried) {
+                0 -> ids.size.toString() + "가지"
+                ids.size -> "모두 해 봤어요"
+                else -> ids.size.toString() + "가지 가운데 " + tried + "가지 해 봤어요"
+            }, Type.Meta, color = if (tried == ids.size) Ink.Good else Ink.TextSoft)
         }
         VGap(12.dp)
         LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(ids, key = { it }) { id ->
-                if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), openQuiz)
-                else content.term(id)?.let { t -> PracticeTile(id, t.name) { open(t) } }
+                if (id == QUIZ) PracticeTile(id, content.quiz.getValue("tile"), id in done, openQuiz)
+                else content.term(id)?.let { t -> PracticeTile(id, t.name, id in done) { open(t) } }
             }
         }
     }
 }
 
 @Composable
-private fun PracticeTile(id: String, name: String, open: () -> Unit) {
-    Column(Modifier.width(112.dp).press(open)) {
+private fun PracticeTile(id: String, name: String, done: Boolean, open: () -> Unit) {
+    Column(Modifier.width(112.dp).semantics { if (done) stateDescription = "해 봤어요" }.press(open)) {
         val painter = when (id) {
             QUIZ -> painterResource(R.drawable.quiz_seaside)
             "backlight" -> painterResource(R.drawable.window_light)
@@ -177,6 +184,7 @@ private fun PracticeTile(id: String, name: String, open: () -> Unit) {
             "wb" -> painterResource(R.drawable.wb_cake)
             else -> half(id, true)
         }
+        Box {
         Image(painter, null, Modifier.fillMaxWidth().aspectRatio(1.24f).clip(tile),
             contentScale = ContentScale.Crop,
             alignment = when (id) {
@@ -186,6 +194,10 @@ private fun PracticeTile(id: String, name: String, open: () -> Unit) {
                 "thirds", "negative_space", "scale", "triangle", QUIZ -> Alignment.BottomCenter
                 else -> Alignment.Center
             })
+            if (done) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(24.dp).background(Ink.Good, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Ic.Check, tint = Ink.Bg, size = 16.dp)
+            }
+        }
         VGap(8.dp)
         Txt(name, Type.Label)
     }
@@ -193,7 +205,7 @@ private fun PracticeTile(id: String, name: String, open: () -> Unit) {
 
 /** 한 장에서 구도 찾기. 이름을 누르면 사진에 자리를 그려 주거나, 없으면 없다고 알려 준다 */
 @Composable
-fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
+fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: () -> Unit) {
     val words = content.quiz
     var page by rememberSaveable { mutableIntStateOf(0) }
     val quiz = quizzes[page]
@@ -220,7 +232,10 @@ fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
                 Box(Modifier.semantics { stateDescription = if (id in got) "찾음" else "" }) {
                     Chip(term.name, picked == id) {
                         picked = id
-                        if (id in quiz.marks && id !in got) found = (got + id).joinToString(",")
+                        if (id in quiz.marks && id !in got) {
+                            found = (got + id).joinToString(",")
+                            if (got.size + 1 == quiz.marks.size) onDone()
+                        }
                     }
                 }
             }
@@ -245,7 +260,7 @@ fun ColumnScope.CompositionQuiz(content: Content, onClose: () -> Unit) {
 }
 
 @Composable
-fun PairPractice(term: Term) {
+fun PairPractice(term: Term, onDone: () -> Unit) {
     val pair = pairs[term.id] ?: return
     var answer by rememberSaveable { mutableIntStateOf(-1) }
     if (term.ask.isNotBlank()) {
@@ -257,7 +272,7 @@ fun PairPractice(term: Term) {
         for ((at, i) in (if (pair.flip) listOf(1, 0) else listOf(0, 1)).withIndex()) {
             val chosen = answer == i
             val accent = if (i == 1) Ink.Good else Ink.Warn
-            Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i }) {
+            Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i; onDone() }) {
                 Box(Modifier.fillMaxWidth().aspectRatio(pair.ratio).clip(tile)
                     .then(if (chosen) Modifier.border(3.dp, accent, tile) else Modifier)) {
                     Image(half(term.id, i == 1), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -280,7 +295,7 @@ fun PairPractice(term: Term) {
 
 /** 한 장을 밝게 만들어 얼굴과 창밖 사이의 차이를 보여 주는 예시. 기기 EV와 독립적이다. */
 @Composable
-fun LightPractice(term: Term) {
+fun LightPractice(term: Term, onDone: () -> Unit) {
     var amount by rememberSaveable { mutableFloatStateOf(0f) }
     val stage = (amount * 2).roundToInt()
     // 이름을 눌러 옮길 때도 빛이 변하는 것이 보이게
@@ -290,10 +305,10 @@ fun LightPractice(term: Term) {
     Image(painterResource(R.drawable.window_light), "창가에 앉은 사람과 밝은 하늘",
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(tile),
         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(gain, gain, gain, 1f) }))
-    ValueSlider(amount, { amount = it }, Modifier.semantics { contentDescription = "예시 사진 밝기" })
+    ValueSlider(amount, { amount = it; onDone() }, Modifier.semantics { contentDescription = "예시 사진 밝기" })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         listOf("창밖", "중간", "얼굴").forEachIndexed { i, label ->
-            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f }
+            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f; onDone() }
         }
     }
     Txt(term.lesson[stage], Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Text)
@@ -301,7 +316,7 @@ fun LightPractice(term: Term) {
 
 /** 하얀 접시로 보는 빛의 색. 가운데가 맞는 색이고 양 끝은 카메라가 빛의 색을 잘못 읽은 모습 */
 @Composable
-fun WhitePractice(term: Term) {
+fun WhitePractice(term: Term, onDone: () -> Unit) {
     var amount by rememberSaveable { mutableFloatStateOf(0.08f) }
     val w = amount * 2f - 1f
     val stage = if (w < -0.25f) 0 else if (w > 0.25f) 2 else 1
@@ -312,10 +327,10 @@ fun WhitePractice(term: Term) {
     Image(painterResource(R.drawable.wb_cake), "흰 접시에 놓인 딸기 케이크와 흰 컵",
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(tile), contentScale = ContentScale.Crop,
         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(1f + 0.14f * shown, 1f, 1f - 0.34f * shown, 1f) }))
-    ValueSlider(amount, { amount = it }, Modifier.semantics { contentDescription = "예시 사진 빛의 색" })
+    ValueSlider(amount, { amount = it; onDone() }, Modifier.semantics { contentDescription = "예시 사진 빛의 색" })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         term.choices.forEachIndexed { i, label ->
-            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f }
+            LinkButton(label, color = if (stage == i) Ink.Primary else Ink.TextSoft) { amount = i / 2f; onDone() }
         }
     }
     Txt(term.lesson[stage], Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Text)

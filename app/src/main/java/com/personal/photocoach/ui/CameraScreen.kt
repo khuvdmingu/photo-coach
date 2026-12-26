@@ -1601,6 +1601,7 @@ fun CameraScreen(
                         beside = content.beside(t),
                         // 해 보기로 바꾼 값은 카드를 닫을 때처럼 돌려놓고 넘어간다
                         onOther = { next -> closeTerm(); openTerm = next },
+                        onPractice = { prefs.addPracticed(t.id) },
                         onClose = closeTerm,
                     )
                 }

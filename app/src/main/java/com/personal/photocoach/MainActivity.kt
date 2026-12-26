@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
             var replaying by remember { mutableStateOf(false) }
             // 배운 용어가 바뀌면 모음 화면이 다시 그려지게 상태로 들고 있는다
             var learned by remember { mutableStateOf(prefs.learned) }
+            var practiced by remember(route) { mutableStateOf(prefs.practiced) }
             val learn: (String) -> Unit = { id ->
                 prefs.learn(id)
                 learned = prefs.learned
@@ -93,6 +94,8 @@ class MainActivity : ComponentActivity() {
                             GlossaryScreen(
                                 content = content,
                                 learned = learned,
+                                practiced = practiced,
+                                onPractice = { prefs.addPracticed(it); practiced = prefs.practiced },
                                 habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
                                 onForget = { prefs.habits = ""; habitLog = "" },
                                 onLearn = learn,
