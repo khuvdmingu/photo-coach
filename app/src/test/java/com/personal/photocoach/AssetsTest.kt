@@ -101,8 +101,9 @@ class AssetsTest {
         }
         assertEquals(can, now.getValue("next").ids.toSet())
         val day = java.time.LocalDateTime.of(2026, 12, 27, 0, 0)
-        for ((hour, part) in listOf(3 to "night", 9 to "day", 12 to "meal", 16 to "low", 17 to "low", 18 to "night"))
+        for ((hour, part) in listOf(3 to "night", 6 to "night", 8 to "day", 12 to "meal", 16 to "low", 17 to "low", 18 to "night"))
             assertEquals(part, partOfDay(day.withHour(hour)))
+        assertEquals("day", partOfDay(day.withMonth(6).withHour(6)))
         assertEquals("day", partOfDay(day.withMonth(6).withHour(17)))
         assertEquals("low", partOfDay(day.withMonth(6).withHour(19)))
     }

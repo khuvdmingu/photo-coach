@@ -312,9 +312,14 @@ fun CameraScreen(
     val voiceState by voice.state.collectAsState()
     val motionState = motion.state.collectAsState()
     val hold by remember { derivedStateOf { motionState.value.holdDeg } }
+    // 기울기는 손떨림만으로도 쉬지 않고 바뀐다. 수평선을 그릴 때만 읽는다 (Guides)
+    val tilt = remember { derivedStateOf { motionState.value.tiltDeg } }
+    val fromFlat = remember { derivedStateOf { motionState.value.fromFlatDeg } }
+    val lookingUp by remember { derivedStateOf { motionState.value.elevDeg > Signals.RADIAL_DEG } }
 
-    var scene by remember { mutableStateOf(prefs.scene) }
-    var mode by remember { mutableStateOf(CaptureMode.of(prefs.mode)) }
+    // 해 보는 중이면 처음부터 그 장면과 모드로 연다. 열고 나서 바꾸면 카메라를 두 번 켠다
+    var scene by remember { mutableStateOf(mission?.goScene ?: prefs.scene) }
+    var mode by remember { mutableStateOf(CaptureMode.of(mission?.goMode ?: prefs.mode)) }
     var ratio by remember { mutableStateOf(prefs.ratio) }
     var flash by remember { mutableStateOf(prefs.flash) }
     var timer by remember { mutableIntStateOf(prefs.timer) }
@@ -1344,8 +1349,8 @@ fun CameraScreen(
                     hasRoad = !framing.applied && framing.road != null)
             } else Guides(
                 scene = scene,
-                tiltDeg = motionState.value.tiltDeg,
-                fromFlatDeg = motionState.value.fromFlatDeg,
+                tilt = { tilt.value },
+                fromFlat = { fromFlat.value },
                 holdDeg = hold,
                 good = good && coachOn,
                 grid = showGrid || trying?.goGuide == "grid",
@@ -1357,8 +1362,7 @@ fun CameraScreen(
                     else -> trying?.goGuide
                 },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
-                radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) &&
-                    motionState.value.elevDeg > Signals.RADIAL_DEG,
+                radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) && lookingUp,
             )
             if (!clear) focusAt?.let { at ->
                 val sun = exposure?.takeIf { !manualOn && it.maxIndex > it.minIndex }?.let { evIndex / (if (evIndex >= 0) it.maxIndex else -it.minIndex).coerceAtLeast(1).toFloat() }

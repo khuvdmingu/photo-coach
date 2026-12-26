@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +41,7 @@ import com.personal.photocoach.data.TryNow
 import com.personal.photocoach.data.findTerms
 import com.personal.photocoach.data.tryNow
 import java.time.LocalDateTime
+import kotlinx.coroutines.launch
 
 /**
  * 용어 모음과 사진 실습. 읽기 여부는 점 색으로 구분한다.
@@ -65,6 +68,15 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
     }
     val focus = LocalFocusManager.current
     val show = { t: Term -> focus.clearFocus(); open = t }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // 갈래를 고르면 목록을 위로 올린다. 그대로 두면 걸러진 것이 화면 아래에 가려 바뀐 줄 모른다
+    val choose = { id: String ->
+        focus.clearFocus()
+        kind = id
+        scope.launch { list.animateScrollToItem((if (habit != null) 1 else 0) + (if (now != null) 1 else 0) + PRACTICE_ROWS) }
+        Unit
+    }
     BackHandler(query.isNotEmpty()) { query = "" }
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
@@ -80,7 +92,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                 TextBox(query, { query = it.take(20) }, "용어 찾기", "용어나 궁금한 것 찾기", icon = Ic.Search)
             }
             VGap(16.dp)
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), state = list) {
                 if (finding) {
                     if (shownTerms.isEmpty()) item {
                         Txt("맞는 용어가 없어요. 흐림, 밝기처럼 짧은 말로 찾아보세요.", Type.Soft, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
@@ -100,9 +112,9 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                         Txt("전체 용어", Type.Section, Modifier.padding(horizontal = 24.dp))
                         VGap(12.dp)
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip("모두", kind.isEmpty()) { focus.clearFocus(); kind = "" }
-                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { focus.clearFocus(); kind = UNSEEN }
-                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { focus.clearFocus(); kind = id }
+                            Chip("모두", kind.isEmpty()) { choose("") }
+                            if (seen < content.terms.size || kind == UNSEEN) Chip("안 본 것", kind == UNSEEN) { choose(UNSEEN) }
+                            for ((id, name) in content.kinds) Chip(name, kind == id, Modifier.keepInView(kind == id)) { choose(id) }
                         }
                         VGap(4.dp)
                     }
