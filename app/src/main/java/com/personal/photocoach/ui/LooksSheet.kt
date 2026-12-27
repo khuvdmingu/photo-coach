@@ -78,6 +78,11 @@ fun ColumnScope.LooksContent(
     labOn: Boolean,
     /** 목록 높이 한도. 비우면 화면 높이의 반 (가로로 들었을 때는 화면이 낮아서 따로 준다) */
     maxListHeight: androidx.compose.ui.unit.Dp? = null,
+    /** 즐겨 쓰는 색감 id, 요즘 넣은 것부터 */
+    favorites: List<String>,
+    onFavorite: (Look) -> Unit,
+    /** 이미 찍은 사진을 골라 색감을 입히기 */
+    onRecolor: () -> Unit,
     /** null 이면 우표 그림 */
     thumbs: Map<String, ImageBitmap>? = null,
     /** 목록 대신 카메라 그림을 네 개씩 늘어놓는다 (화면 모양 필름 카메라) */
@@ -85,22 +90,27 @@ fun ColumnScope.LooksContent(
 ) {
     val per = if (cameras) 4 else 1
     // null 은 '추천': 지금 장면에 어울리는 몇 개만
+    var fav by remember { mutableStateOf(current != null && current.id !in picks && current.id in favorites) }
     var group by remember { mutableStateOf(current?.takeIf { it.id !in picks }?.group) }
-    val list = remember(group, looks, picks) {
-        if (group == null) picks.mapNotNull { id -> looks.firstOrNull { it.id == id } }
+    // 즐겨찾기를 보는 중에 별을 빼도 그 줄이 바로 사라지지 않게, 들어올 때의 목록을 쓴다
+    val kept = remember(fav) { favorites }
+    val list = remember(group, fav, kept, looks, picks) {
+        if (fav) kept.mapNotNull { id -> looks.firstOrNull { it.id == id } }
+        else if (group == null) picks.mapNotNull { id -> looks.firstOrNull { it.id == id } }
         else looks.filter { it.group == group }.sortedBy { it.year }
     }
-    val listState = androidx.compose.runtime.key(group) { rememberLazyListState() }
-    LaunchedEffect(group) {
+    val listState = androidx.compose.runtime.key(group, fav) { rememberLazyListState() }
+    val head = if (group == null && !fav) 1 else 0
+    LaunchedEffect(group, fav) {
         val i = list.indexOfFirst { it.id == current?.id }
-        if (i >= 0) listState.scrollToItem(i / per + if (group == null) 1 else 0)
+        if (i >= 0) listState.scrollToItem(i / per + head)
     }
     // 고를 때는 펼친 조절 막대가 아래로 잘릴 때만 움직인다 (손가락 밑 목록이 튀지 않게)
     LaunchedEffect(current?.id) {
         val at = list.indexOfFirst { it.id == current?.id }
         if (at < 0) return@LaunchedEffect
         // 추천 묶음은 맨 위에 "이 사진처럼 찍기" 줄이 하나 있다
-        val i = at / per + if (group == null) 1 else 0
+        val i = at / per + head
         androidx.compose.runtime.withFrameNanos { }
         androidx.compose.runtime.withFrameNanos { }
         val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i } ?: return@LaunchedEffect
@@ -119,10 +129,11 @@ fun ColumnScope.LooksContent(
     Txt(if (compareLater) "저장이 끝나면 원래 색과 비교할 수 있어요." else if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
     Spacer(Modifier.size(12.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Chip(scene + " 추천", group == null) { group = null }
+        Chip(scene + " 추천", group == null && !fav) { fav = false; group = null }
+        if (favorites.isNotEmpty() || fav) Chip("즐겨찾기", fav) { fav = true }
         // 뒤에 두면 잘려서 있는 줄 모른다
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
-        for (g in LookGroup.entries) Chip(g.label, g == group, Modifier.keepInView(g == group)) { group = g }
+        for (g in LookGroup.entries) Chip(g.label, g == group && !fav, Modifier.keepInView(g == group && !fav)) { fav = false; group = g }
         LinkButton("원래대로", color = if (current == null && warmth == 0f && !labOn) Ink.TextFaint else Ink.OnSecondary) {
             onPick(null)
             onWarmth(0f)
@@ -139,7 +150,8 @@ fun ColumnScope.LooksContent(
     }
 
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxH), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (group == null) item(key = "photo") {
+        if (group == null && !fav) item(key = "photo") {
+            Column {
             Row(Modifier.fillMaxWidth().press(onPhoto).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(56.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
                     Icon(Ic.PhotoLibrary, tint = Ink.Primary)
@@ -150,6 +162,18 @@ fun ColumnScope.LooksContent(
                     Txt("마음에 드는 사진의 촬영 값으로 맞춰요", Type.Meta, maxLines = 2)
                 }
                 Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
+            }
+            Row(Modifier.fillMaxWidth().press(onRecolor).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
+                    Icon(Ic.Palette, tint = Ink.Primary)
+                }
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Txt("찍은 사진에 입히기", Type.Label, maxLines = 1)
+                    Txt("이미 찍은 사진을 골라 색감을 바꿔 봐요", Type.Meta, maxLines = 2)
+                }
+                Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
+            }
             }
         }
         if (cameras) {
@@ -175,6 +199,8 @@ fun ColumnScope.LooksContent(
                             onTexture = onTexture,
                             onApplySetup = { onApplySetup(l) },
                             onTerm = onTerm,
+                            favorite = l.id in favorites,
+                            onFavorite = { onFavorite(l) },
                         )
                         }
                     }
@@ -194,8 +220,11 @@ fun ColumnScope.LooksContent(
                 onTexture = onTexture,
                 onApplySetup = { onApplySetup(l) },
                 onTerm = onTerm,
+                favorite = l.id in favorites,
+                onFavorite = { onFavorite(l) },
             )
         }
+        if (fav && list.isEmpty()) item { Txt("아직 없어요. 색감을 고르고 즐겨찾기에 넣으면 여기에 모여요.", Type.Soft, Modifier.padding(horizontal = 12.dp)) }
         item { Spacer(Modifier.size(8.dp)) }
         item {
             Txt(
@@ -221,6 +250,8 @@ private fun LookRow(
     onTexture: (Float) -> Unit,
     onApplySetup: () -> Unit,
     onTerm: (String) -> Unit,
+    favorite: Boolean,
+    onFavorite: () -> Unit,
 ) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     // 미니멀: 고르지 않은 줄은 상자 없이, 고른 줄만 옅은 바탕
@@ -279,7 +310,10 @@ private fun LookRow(
 
                 var expanded by remember(look.id) { mutableStateOf(false) }
                 // 위 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
-                Row(Modifier.offset(x = (-12).dp)) { LinkButton(if (expanded) "설명 접기" else "촬영 요령과 질감 보기") { expanded = !expanded } }
+                Row(Modifier.offset(x = (-12).dp)) {
+                    LinkButton(if (favorite) "즐겨찾기에서 빼기" else "즐겨찾기에 넣기", color = Ink.Primary, onClick = onFavorite)
+                    LinkButton(if (expanded) "설명 접기" else "촬영 요령 보기") { expanded = !expanded }
+                }
                 if (expanded) {
                     if (look.tips.isNotEmpty()) {
                         Spacer(Modifier.size(8.dp))
@@ -328,7 +362,7 @@ private fun hasTexture(l: Look): Boolean =
     l.grain + l.dust + l.scratch + l.paper + l.leak + l.chroma + l.sharp + l.plate > 0f
 
 @Composable
-private fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {
+internal fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {
     Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
     ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
     Row(Modifier.fillMaxWidth()) {

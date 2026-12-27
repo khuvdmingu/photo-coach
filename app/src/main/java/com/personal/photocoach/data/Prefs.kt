@@ -191,6 +191,25 @@ class Prefs(context: Context) {
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()
 
+    /** 즐겨 쓰는 색감과 색감마다의 세기 ([LookMemory]) */
+    var favoriteLooks: String
+        get() = sp.getString("favorite_looks", "") ?: ""
+        set(v) = str("favorite_looks", v)
+    var lookAmounts: String
+        get() = sp.getString("look_amounts", "") ?: ""
+        set(v) = str("look_amounts", v)
+
+    /** 한 줄 설명을 이미 보인 촬영 모드 */
+    val toldModes: Set<String>
+        get() = sp.getStringSet("told_modes", emptySet())?.toSet() ?: emptySet()
+
+    /** 처음 보이는 모드면 true 를 돌려주고 적어 둔다 */
+    fun tellMode(id: String): Boolean {
+        if (id in toldModes) return false
+        sp.edit().putStringSet("told_modes", toldModes + id).apply()
+        return true
+    }
+
     /** 색온도 느낌 -1(차갑게)..1(따뜻하게) */
     var lookWarmth: Float
         get() = sp.getFloat("look_warmth", 0f)

@@ -276,6 +276,14 @@ half4 main(float2 xy) {
         return RenderEffect.createRuntimeShaderEffect(s, "content")
     }
 
+    /** 사진 카드에서 입혀 볼 때. 카메라 미리보기와 번갈아 그려도 값이 섞이지 않게 셰이더를 따로 둔다. 메인에서만 부른다 */
+    private val onPhoto by lazy { newShader() }
+
+    fun photoEffect(p: LookParams, w: Float, h: Float): RenderEffect {
+        onPhoto.setParams(p, w, h, 0f)
+        return RenderEffect.createRuntimeShaderEffect(onPhoto, "content")
+    }
+
     /**
      * 저장할 사진에 같은 색을 입힌다. GPU 로 한 번 그린 뒤 보통 비트맵으로 돌려준다.
      * 사진 한 장(약 1200만 화소) 기준 1초 안팎.
