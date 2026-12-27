@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """가상 폰에서 앱을 눌러 보며 화면을 찍는다. GitHub Actions(screens.yml)에서만 돌린다.
 
-  python3 tools/screens.py app.apk shots [sturdy | polish | spot | practice | motion | feel | pairs | safe]
+  python3 tools/screens.py app.apk shots [sturdy | polish | spot | practice | motion | feel | pairs | safe | half]
 
 sturdy 를 붙이면 화면 훑기 대신 막히고 끊기는 때(권한 거절, 다른 앱이 카메라를 가져감, 찍자마자 홈, 저장 공간 없음)만 본다.
 polish 를 붙이면 바뀐 밝기 표시, 남는 색온도 느낌, 내 필터 되돌리기만 본다.
@@ -960,6 +960,34 @@ def fill(kb):
     adb("shell", "fallocate", "-l", str(left - int(kb)) + "K", "/data/local/tmp/fill", timeout=120)
 
 
+def half():
+    """임시 파일은 다 쓰고 갤러리로 옮기다가 자리가 떨어지는 좁은 틈을 찾는다. 남기는 자리를 조금씩 바꾸며 한 장씩 찍는다"""
+    until("사진 찍기", seconds=40)
+    before = saved()
+    tap("사진 찍기", exact=True, wait=15)
+    one = max([v for k, v in saved().items() if k not in before] or [600 * 1024]) // 1024
+    free = lambda: int(adb("shell", "df", "-k", "/data").split("\n")[1].split()[3])
+    total = 0
+    for step in range(16):
+        keep = one * (0.8 + step * 0.15)
+        p = find("사진 찍기", exact=True)
+        before = saved()
+        fill(keep)
+        room = free()
+        adb("shell", "input", "tap", str(p[0]), str(p[1]))
+        said = until("저장 공간", "저장했어요", "저장하지 못했어요", "찍지 못했어요", seconds=25)
+        time.sleep(1)
+        new = {k: v for k, v in saved().items() if k not in before}
+        bad = [k for k in new if not whole(k)]
+        total += len(bad)
+        log("남긴 자리 %d KB (사진 %.2f장, 찍기 직전 %d KB): %s, 새 사진 %s, 깨진 것 %d장" % (keep, keep / one, room, said, list(new.values()), len(bad)))
+        if bad:
+            shot("half_broken")
+        adb("shell", "rm", "-f", "/data/local/tmp/fill")
+        time.sleep(3)
+    log("깨진 채 남은 사진: 모두 %d장" % total)
+
+
 def safe():
     """12-27 저녁 검토: 찍은 것이 깨지거나 사라지는 때. 자리가 모자라게 이어 찍기, 색 입히다 꺼지기, 영상 만들다 바로 가기"""
     until("사진 찍기", seconds=40)
@@ -1391,6 +1419,9 @@ def main():
         return
     if "feel" in sys.argv[3:]:
         feel()
+        return
+    if "half" in sys.argv[3:]:
+        half()
         return
     if "safe" in sys.argv[3:]:
         safe()
