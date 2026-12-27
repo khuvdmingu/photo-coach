@@ -43,7 +43,7 @@ call_like_recents: 늘어난 사진 1장
 14초 나갔다 옴, 헛알림: None
 누름: 2초 영상
 누름: 2초 찍기
-영상 막히기 전: 1컷, 12초
+영상 막히기 전: 1컷, 13초
 카메라 set-uid-state com.personal.photocoach idle: 
 누름: 2초 찍기
 찍음: vlog_blocked
@@ -53,10 +53,10 @@ call_like_recents: 늘어난 사진 1장
 누름: 다시 시도
 찍음: vlog_retry
 누름: 2초 찍기
-영상 풀린 뒤: 2컷, 11초
+영상 풀린 뒤: 2컷, 14초
 찍음: vlog_unblocked
 누름: 2초 찍기
-영상 한 번 더: 3컷, 12초
+영상 한 번 더: 3컷, 14초
 찍음: vlog_third
 누름: 2초 찍기
 찍음: vlog_home
@@ -64,12 +64,12 @@ call_like_recents: 늘어난 사진 1장
 누름: 색감 고르기
 누름: 안개 낀 산
 누름: 닫기
-남은 자리 4749 MB
+남은 자리 4609 MB
 채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
 누름: 사진 찍기
 찍음: full_6mb
 자리 6MB: 늘어난 사진 1장
-남은 자리 4763 MB
+남은 자리 4624 MB
 채운 뒤: /dev/block/dm-46   6082144 5938916      1016 100% /data/user/0
 누름: 사진 찍기
 찍음: full_1mb
