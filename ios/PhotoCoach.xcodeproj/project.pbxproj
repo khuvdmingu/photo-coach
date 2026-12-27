@@ -1,0 +1,350 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		7E30B453F09E30C7C63A081E = {
+			isa = PBXBuildFile;
+			fileRef = F2AEE89F74488DB64EEF625E;
+		};
+		F772D1619DCFC3AE22448197 = {
+			isa = PBXBuildFile;
+			fileRef = E57B42DC7D9312C3D424CE64;
+		};
+		00907337773AFDCAFBDB6710 = {
+			isa = PBXBuildFile;
+			fileRef = C750EE4441A294AEF5FCB62A;
+		};
+		A4348C2E7F97833BB804AD3B = {
+			isa = PBXBuildFile;
+			fileRef = C158BD3462A2D296F8E09B18;
+		};
+		35D4B0CCA2DCCEBB266E8CA3 = {
+			isa = PBXBuildFile;
+			fileRef = 8F96244A624B3A303343F3DD;
+		};
+		1F0EEF3580A0ABADBBE04BDD = {
+			isa = PBXBuildFile;
+			fileRef = BE48EFFB614F992BB215217E;
+		};
+		FF75DEE6B34CDD4F55F4806A = {
+			isa = PBXBuildFile;
+			fileRef = 4D7AA7F381E3408F3DA37935;
+		};
+		A6889266D35EF1B667389CB5 = {
+			isa = PBXBuildFile;
+			fileRef = 920143A90B9403A62788D8C1;
+		};
+		82F1A8D1828F2E67313C8E36 = {
+			isa = PBXBuildFile;
+			fileRef = EC1C7D9EA9A1FFA25A23CEAE;
+		};
+		3846F5E0A97E198B944F393D = {
+			isa = PBXBuildFile;
+			fileRef = 88FBF0A4EDDB8458B8B9FFCB;
+		};
+		F2AEE89F74488DB64EEF625E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Darkroom.swift";
+			sourceTree = "<group>";
+		};
+		E57B42DC7D9312C3D424CE64 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "DemoCamera.swift";
+			sourceTree = "<group>";
+		};
+		C750EE4441A294AEF5FCB62A = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PhoneCamera.swift";
+			sourceTree = "<group>";
+		};
+		C158BD3462A2D296F8E09B18 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PhotoCoachApp.swift";
+			sourceTree = "<group>";
+		};
+		8F96244A624B3A303343F3DD = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "RootView.swift";
+			sourceTree = "<group>";
+		};
+		BE48EFFB614F992BB215217E = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Assets.xcassets";
+			sourceTree = "<group>";
+		};
+		4D7AA7F381E3408F3DA37935 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = "coach";
+			sourceTree = "<group>";
+		};
+		920143A90B9403A62788D8C1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = "drawable";
+			sourceTree = "<group>";
+		};
+		EC1C7D9EA9A1FFA25A23CEAE = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = "scenes";
+			sourceTree = "<group>";
+		};
+		88FBF0A4EDDB8458B8B9FFCB = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = "stamps";
+			sourceTree = "<group>";
+		};
+		1B9A56E8847967F831412CA1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		B9BE221D03B8CD7DD7A079AE = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = PhotoCoach.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		5CFDF5FD3E4A2FF3E3BDC3C2 = {
+			isa = PBXGroup;
+			children = (
+				843927F5A91FFDF7563A5A62,
+				8739C8ED88A24C08C52CA716,
+				17583383164EADE899157059,
+				5658F519A142601EAA8BF092,
+			);
+			sourceTree = "<group>";
+		};
+		843927F5A91FFDF7563A5A62 = {
+			isa = PBXGroup;
+			children = (
+				F2AEE89F74488DB64EEF625E,
+				E57B42DC7D9312C3D424CE64,
+				C750EE4441A294AEF5FCB62A,
+				C158BD3462A2D296F8E09B18,
+				8F96244A624B3A303343F3DD,
+				BE48EFFB614F992BB215217E,
+			);
+			path = "App";
+			sourceTree = "<group>";
+		};
+		8739C8ED88A24C08C52CA716 = {
+			isa = PBXGroup;
+			children = (
+				320C13BA4057DCD373E92D96,
+			);
+			path = "build";
+			sourceTree = "<group>";
+		};
+		320C13BA4057DCD373E92D96 = {
+			isa = PBXGroup;
+			children = (
+				EAE1BDEF74760E247BF64B98,
+			);
+			path = "shared";
+			sourceTree = "<group>";
+		};
+		EAE1BDEF74760E247BF64B98 = {
+			isa = PBXGroup;
+			children = (
+				4D7AA7F381E3408F3DA37935,
+				920143A90B9403A62788D8C1,
+				EC1C7D9EA9A1FFA25A23CEAE,
+				88FBF0A4EDDB8458B8B9FFCB,
+			);
+			path = "assets";
+			sourceTree = "<group>";
+		};
+		17583383164EADE899157059 = {
+			isa = PBXGroup;
+			children = (
+				1B9A56E8847967F831412CA1,
+			);
+			path = "Support";
+			sourceTree = "<group>";
+		};
+		5658F519A142601EAA8BF092 = {
+			isa = PBXGroup;
+			children = (
+				B9BE221D03B8CD7DD7A079AE,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		47F7426B17C95DA66FB66158 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E30B453F09E30C7C63A081E,
+				F772D1619DCFC3AE22448197,
+				00907337773AFDCAFBDB6710,
+				A4348C2E7F97833BB804AD3B,
+				35D4B0CCA2DCCEBB266E8CA3,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B6F99A4F07EAD0C2E814BD51 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CBE761763CA9C953EEEAA204 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1F0EEF3580A0ABADBBE04BDD,
+				FF75DEE6B34CDD4F55F4806A,
+				A6889266D35EF1B667389CB5,
+				82F1A8D1828F2E67313C8E36,
+				3846F5E0A97E198B944F393D,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B449643D834A502012F5E63 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FDA621C6F54FAC0867D24D81;
+			buildPhases = (
+				47F7426B17C95DA66FB66158,
+				B6F99A4F07EAD0C2E814BD51,
+				CBE761763CA9C953EEEAA204,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PhotoCoach;
+			productName = PhotoCoach;
+			productReference = B9BE221D03B8CD7DD7A079AE;
+			productType = "com.apple.product-type.application";
+		};
+		FA9DA86789D3A425CEDF58E8 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 3998E294C288446244FBAAE4;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ko;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ko,
+				Base,
+			);
+			mainGroup = 5CFDF5FD3E4A2FF3E3BDC3C2;
+			productRefGroup = 5658F519A142601EAA8BF092;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2B449643D834A502012F5E63,
+			);
+		};
+		73CD84E3A6A84BBC0FC833A1 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				ENABLE_TESTABILITY = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "NO";
+				GCC_OPTIMIZATION_LEVEL = "0";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				ONLY_ACTIVE_ARCH = "YES";
+				SDKROOT = "iphoneos";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = "5.0";
+			};
+			name = Debug;
+		};
+		EBAFB413BED5B40C46D08837 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "NO";
+				IPHONEOS_DEPLOYMENT_TARGET = "18.0";
+				SDKROOT = "iphoneos";
+				SWIFT_COMPILATION_MODE = "wholemodule";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = "5.0";
+				VALIDATE_PRODUCT = "YES";
+			};
+			name = Release;
+		};
+		3998E294C288446244FBAAE4 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				73CD84E3A6A84BBC0FC833A1,
+				EBAFB413BED5B40C46D08837,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0C2BA9FE01C543203CB847F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/build/bin/iosArm64/releaseFramework";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/build/bin/iosSimulatorArm64/debugFramework";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Support/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = "0.1.0";
+				OTHER_LDFLAGS = "$(inherited) -framework Shared -framework Metal -framework CoreText -lc++";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.khuvdmingu.photocoach";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Debug;
+		};
+		B739A521AB1C7F8D907D27FA = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/build/bin/iosArm64/releaseFramework";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/build/bin/iosSimulatorArm64/debugFramework";
+				GENERATE_INFOPLIST_FILE = "NO";
+				INFOPLIST_FILE = "Support/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = "0.1.0";
+				OTHER_LDFLAGS = "$(inherited) -framework Shared -framework Metal -framework CoreText -lc++";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.khuvdmingu.photocoach";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Release;
+		};
+		FDA621C6F54FAC0867D24D81 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0C2BA9FE01C543203CB847F,
+				B739A521AB1C7F8D907D27FA,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = FA9DA86789D3A425CEDF58E8;
+}

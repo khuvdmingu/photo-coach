@@ -1,0 +1,103 @@
+package com.personal.photocoach.iphone
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.window.ComposeUIViewController
+import com.personal.photocoach.coach.Habits
+import com.personal.photocoach.data.Content
+import com.personal.photocoach.data.Prefs
+import com.personal.photocoach.ios.Store
+import com.personal.photocoach.ui.GlossaryScreen
+import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.OnboardingScreen
+import com.personal.photocoach.ui.SettingsScreen
+import platform.Foundation.NSUserDefaults
+import platform.UIKit.UIViewController
+
+/** Swift 가 부르는 입구 (ios/App/Root.swift) */
+fun mainViewController(hub: Hub): UIViewController = ComposeUIViewController { App(hub) }
+
+private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS }
+
+/** 안드로이드판 MainActivity 와 같은 흐름. 2초 영상과 기기 점검은 첫 판에 없다 */
+@Composable
+private fun App(hub: Hub) {
+    val prefs = remember { Prefs(Store()) }
+    val content = remember { Content.load() }
+    // 화면 찍기에서 바로 열 화면 (-screen looks). 평소에는 없다
+    val start = remember { NSUserDefaults.standardUserDefaults.stringForKey("screen") }
+    var route by remember {
+        mutableStateOf(when {
+            start == "onboarding" -> Route.ONBOARDING
+            start == "glossary" -> Route.GLOSSARY
+            start == "settings" -> Route.SETTINGS
+            prefs.onboarded -> Route.CAMERA
+            else -> Route.ONBOARDING
+        })
+    }
+    var glossaryFromSettings by remember { mutableStateOf(false) }
+    var replaying by remember { mutableStateOf(false) }
+    var learned by remember { mutableStateOf(prefs.learned) }
+    val learn: (String) -> Unit = { id ->
+        prefs.learn(id)
+        learned = prefs.learned
+    }
+
+    Box(Modifier.fillMaxSize().background(Ink.Bg)) {
+        when (route) {
+            Route.ONBOARDING -> {
+                BackHandler(enabled = replaying) {
+                    prefs.onboarded = true
+                    replaying = false
+                    route = Route.SETTINGS
+                }
+                OnboardingScreen(initialScene = prefs.scene, onDone = { scene ->
+                    prefs.scene = scene
+                    prefs.onboarded = true
+                    replaying = false
+                    route = Route.CAMERA
+                })
+            }
+            Route.CAMERA -> CameraScreen(
+                hub = hub, content = content, prefs = prefs, learned = learned, start = start, onLearn = learn,
+                onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
+                onOpenSettings = { route = Route.SETTINGS },
+            )
+            Route.GLOSSARY -> {
+                val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
+                BackHandler(onBack = back)
+                var habitLog by remember { mutableStateOf(prefs.habits) }
+                GlossaryScreen(
+                    content = content,
+                    learned = learned,
+                    habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
+                    onForget = { prefs.habits = ""; habitLog = "" },
+                    onLearn = learn,
+                    onBack = back,
+                )
+            }
+            Route.SETTINGS -> {
+                BackHandler { route = Route.CAMERA }
+                SettingsScreen(
+                    prefs = prefs,
+                    onBack = { route = Route.CAMERA },
+                    onDeviceCheck = {},
+                    onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
+                    onReplayOnboarding = {
+                        prefs.onboarded = false
+                        replaying = true
+                        route = Route.ONBOARDING
+                    },
+                )
+            }
+        }
+    }
+}
