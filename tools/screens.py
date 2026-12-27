@@ -967,9 +967,12 @@ def half():
     tap("사진 찍기", exact=True, wait=15)
     one = max([v for k, v in saved().items() if k not in before] or [600 * 1024]) // 1024
     free = lambda: int(adb("shell", "df", "-k", "/data").split("\n")[1].split()[3])
+    # 갤러리에 보이지 않게 남은 것. 만들다 만 파일은 이름 앞에 .pending 이 붙는다
+    hidden = lambda: [r.split()[4] + " " + r.split()[-1] for r in adb("shell", "ls", "-la", "/sdcard/Pictures/PhotoCoach").splitlines() if ".pending" in r]
     total = 0
-    for step in range(16):
-        keep = one * (0.8 + step * 0.15)
+    for step in range(11):
+        keep = one * (1.1 + step * 0.13)
+        adb("logcat", "-c")
         p = find("사진 찍기", exact=True)
         before = saved()
         fill(keep)
@@ -981,6 +984,10 @@ def half():
         bad = [k for k in new if not whole(k)]
         total += len(bad)
         log("남긴 자리 %d KB (사진 %.2f장, 찍기 직전 %d KB): %s, 새 사진 %s, 깨진 것 %d장" % (keep, keep / one, room, said, list(new.values()), len(bad)))
+        log("    숨은 파일: %s" % hidden())
+        if said == "저장 공간":
+            rows = [r for r in adb("logcat", "-d", "-v", "time").splitlines() if any(k in r for k in ("ENOSPC", "No space", "SQLITE_FULL", "disk is full", "ImageCaptureException", "FileUtil"))]
+            log("\n".join("    " + r[:200] for r in rows[:8]))
         if bad:
             shot("half_broken")
         adb("shell", "rm", "-f", "/data/local/tmp/fill")
@@ -1055,6 +1062,7 @@ def safe():
         shot("safe_lost_second")
         adb("shell", "rm", "-f", "/data/local/tmp/fill")
         time.sleep(10)
+        seen("마지막에 찍은 사진 열기", "앞 사진을 여는 버튼")
 
     # 영상을 만드는 중에 홈으로 나가 아이콘 바로 가기로 다른 화면을 연다
     if tap("2초 영상", wait=6):
@@ -1078,6 +1086,8 @@ def safe():
         tap("2초 찍기", exact=True, wait=3)
         shot("safe_mic_off")
         time.sleep(6)
+        # 안드로이드가 마이크를 풀지 묻는 창을 띄운다. 닫아야 뒤의 글이 읽힌다
+        tap("Cancel", exact=True, wait=2)
         seen("소리 없이", "소리가 빠졌다는 말")
         shot("safe_mic_off_after")
         adb("shell", "cmd", "sensor_privacy", "disable", "0", "microphone")
