@@ -628,8 +628,10 @@ def looks():
 
     def dress(name):
         tap("사진 찍기", exact=True, wait=2)
-        if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12)):
-            return False
+        if not (until("돌아보기", seconds=25) and tap("돌아보기", exact=True, wait=12)):
+            # 석 장, 여섯 장째에는 다른 안내가 나온다. 아래 작은 사진으로 연다
+            if not tap("마지막에 찍은 사진 열기", exact=True, wait=10):
+                return False
         shot(name + "_review")
         return tap("색감 바꾸기", exact=True, wait=6)
 
@@ -667,6 +669,8 @@ def looks():
     hold("left")
     if dress("recolor_land"):
         shot("recolor_land")
+        tap("추천", exact=True, wait=8, last=True)
+        shot("recolor_land_pick")
         back()
     hold("up")
     tap("색감 고르기", wait=3)
