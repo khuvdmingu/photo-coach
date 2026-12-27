@@ -529,10 +529,12 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                             }
                         }
                     }
-                    gone != null && trouble == null && recording == null -> {
+                    // 지운 컷은 곧 정말 지워지니, 카메라가 막혀 있어도 되돌리기가 먼저다
+                    gone != null && recording == null -> {
                         Txt(gone.label + "에 찍은 컷을 지웠어요", Type.Meta, Modifier.weight(1f))
                         LinkButton("되돌리기", color = Ink.Primary) {
                             if (store.restore(gone)) {
+                                if (day != gone.day) title = ""
                                 day = gone.day
                                 version++
                             }
@@ -753,7 +755,11 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
                                     player.isLooping = true
                                     player.setVolume(0f, 0f)
                                     player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) ratio = vw.toFloat() / vh }
-                                    player.setOnPreparedListener { ready = true; it.start() }
+                                    player.setOnPreparedListener {
+                                        ready = true
+                                        // 준비하는 사이에 앱을 내렸으면 돌아올 때(ON_START) 튼다
+                                        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) it.start()
+                                    }
                                     player.prepareAsync()
                                 }
                             }

@@ -95,7 +95,11 @@ private fun Zoomed(uri: Uri, quarter: Int, hint: String, onClose: () -> Unit) {
     ) {
         Box(Modifier.fillMaxSize().then(if (quarter % 2 != 0) Modifier.rotateLayout(quarter) else Modifier)) {
             Box(
-                Modifier.fillMaxSize().onSizeChanged { box = it }
+                Modifier.fillMaxSize().onSizeChanged {
+                    box = it
+                    // 폰을 돌리면 밀 수 있는 끝도 달라진다
+                    off = inside(off, scale)
+                }
                     .pointerInput(uri) {
                         detectTapGestures(onDoubleTap = { p ->
                             val at = p - Offset(size.width / 2f, size.height / 2f)

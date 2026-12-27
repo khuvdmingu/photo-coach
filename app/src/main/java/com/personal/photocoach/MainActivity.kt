@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.coach.Habits
@@ -35,6 +36,8 @@ import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
 import com.personal.photocoach.vlog.VlogScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
 private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
@@ -79,6 +82,8 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(asked) {
                 val to = asked ?: return@LaunchedEffect
+                // 찍자마자 나갔다가 바로 가기로 들어오면, 사진을 다 받은 뒤에 옮긴다. 먼저 옮기면 카메라가 꺼져 사진을 잃는다
+                withTimeoutOrNull(10_000) { CameraController.receiving.first { !it } }
                 asked = null
                 // 처음 안내를 마치지 않았거나 카메라를 허락하지 않았으면 하던 대로 연다
                 if (!prefs.onboarded) return@LaunchedEffect

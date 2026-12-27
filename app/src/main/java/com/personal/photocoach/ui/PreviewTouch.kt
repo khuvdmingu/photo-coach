@@ -65,8 +65,8 @@ suspend fun PointerInputScope.previewDrag(quarter: Int, lit: () -> Boolean, onLi
         while (true) {
             val e = awaitPointerEvent()
             val finger = e.changes.firstOrNull { it.pressed } ?: break
-            // 정하기 전에 두 번째 손가락이 닿으면 배율이다
-            if (way == null && e.changes.count { it.pressed } > 1) return@awaitEachGesture
+            // 두 번째 손가락이 닿으면 배율을 바꾸려는 것이다. 한 손가락으로 하던 일은 그만둔다
+            if (e.changes.count { it.pressed } > 1) return@awaitEachGesture
             gone += finger.positionChange()
             if (way == null) {
                 if (gone.getDistance() <= viewConfiguration.touchSlop) continue

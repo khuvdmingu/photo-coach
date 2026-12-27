@@ -744,7 +744,11 @@ class CameraController(private val context: Context) {
         countClosed()
     }
 
-    private fun received() {
+    /** 찍은 차례. 포기한 사진의 대답이 늦게 와도 지금 찍는 사진을 건드리지 않게 견준다 */
+    private var shotNo = 0
+
+    private fun received(no: Int) {
+        if (no != shotNo) return settle()
         main.removeCallbacks(giveUp)
         _capturing.value = false
         settle()
@@ -752,6 +756,7 @@ class CameraController(private val context: Context) {
     }
 
     private fun settle() {
+        _receiving.value = _capturing.value
         _busy.value = _capturing.value || waiting > 0
         _ready.value = !_capturing.value && waiting < MAX_WAITING
     }
@@ -770,8 +775,9 @@ class CameraController(private val context: Context) {
      */
     private val giveUp = Runnable {
         if (!_capturing.value) return@Runnable
+        val no = shotNo
         doBind()
-        received()
+        received(no)
     }
 
     /**
@@ -804,6 +810,8 @@ class CameraController(private val context: Context) {
             else -> 0
         }
 
+        shotNo += 1
+        val no = shotNo
         _capturing.value = true
         settle()
         main.postDelayed(giveUp, GIVE_UP_MS + (manualExposureNs ?: 0L) / 1_000_000)
@@ -816,7 +824,7 @@ class CameraController(private val context: Context) {
                 val isRaw = outputFileResults.imageFormat == ImageFormat.RAW_SENSOR
                 val post = !isRaw && needPost && uri != null
                 if (post) waiting += 1
-                if (--files <= 0) received()
+                if (--files <= 0) received(no)
                 if (isRaw) return
                 if (!post || uri == null) {
                     if (!released) onSaved(uri)
@@ -841,7 +849,7 @@ class CameraController(private val context: Context) {
             }
 
             override fun onError(exception: ImageCaptureException) {
-                received()
+                received(no)
                 if (!released) onFail(
                     if (exception.imageCaptureError == ImageCapture.ERROR_FILE_IO) "저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요." else "저장하지 못했어요",
                 )
@@ -858,13 +866,14 @@ class CameraController(private val context: Context) {
                 capture.takePicture(jpeg, mainExecutor, callback)
             }
         } catch (_: Exception) {
-            received()
+            received(no)
             onFail("찍지 못했어요")
         }
     }
 
     fun release() {
         released = true
+        _receiving.value = false
         previewView = null
         main.removeCallbacks(giveUp)
         main.removeCallbacks(closedCheck)
@@ -879,16 +888,21 @@ class CameraController(private val context: Context) {
         // ioExecutor(POST) 는 끄지 않는다: 남은 색 입히기를 마저 한다
     }
 
-    private companion object {
-        val POST: ExecutorService = Executors.newSingleThreadExecutor()
+    companion object {
+        private val _receiving = MutableStateFlow(false)
+
+        /** 카메라가 사진을 넘겨주는 중인가. 카메라 화면 밖(아이콘 바로 가기)에서 화면을 옮겨도 되는지 볼 때 쓴다 */
+        val receiving: StateFlow<Boolean> = _receiving
+
+        private val POST: ExecutorService = Executors.newSingleThreadExecutor()
 
         /** 야간 처리도 이 안에는 끝난다. 셔터를 길게 열었으면 그만큼 더 기다린다 */
-        const val GIVE_UP_MS = 40_000L
+        private const val GIVE_UP_MS = 40_000L
 
         /** 색 입히기를 기다리는 사진이 이만큼 쌓이면 다음 사진은 잠깐 쉰다. 한 장에 1~3초 걸린다 */
-        const val MAX_WAITING = 3
+        private const val MAX_WAITING = 3
 
         /** 남은 자리가 이보다 적으면 다시 저장하지 못한 까닭을 저장 공간으로 본다 */
-        const val LOW_SPACE = 100L * 1024 * 1024
+        private const val LOW_SPACE = 100L * 1024 * 1024
     }
 }
