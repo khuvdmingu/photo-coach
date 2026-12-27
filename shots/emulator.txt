@@ -1,6 +1,3 @@
-INFO         | Scanning /run/user/1001/avd/running/2670/jwks/50930136-7a72-48ce-9bb3-dd901f1124a9 for jwk keys.
-INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2670.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1440x3120, dpi: 560x560 
@@ -12,29 +9,32 @@ INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 32467 ms
+INFO         | Boot completed in 29109 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 INFO         | Initialized camera with name: environment
 INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
 INFO         | createView
-INFO         | removeView: view=0x5623ea9e86e0
+INFO         | removeView: view=0x55ce60bf4c60
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5623f29a1080
+INFO         | removeView: view=0x55ce58656580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5623e699dc30
+INFO         | removeView: view=0x55ce58656580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5623e699dc30
+INFO         | removeView: view=0x55ce58656580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5623e699dc30
+INFO         | removeView: view=0x55ce58656580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5623e699dc30
+INFO         | removeView: view=0x55ce58656580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5623e699c8f0
+INFO         | removeView: view=0x55ce5c6fdce0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55ce586578c0
 INFO         | Initialized camera with name: environment
 INFO         | createView
