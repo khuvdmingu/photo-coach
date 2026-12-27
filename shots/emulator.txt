@@ -1,0 +1,40 @@
+INFO         | removeView: view=0x559f3e19e210
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f3e19e210
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f3e19e210
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f512d3600
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f1f07fe40
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f1f07e210
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f46f16580
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f46f16580
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f419d1b80
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f652efd90
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559f652efd90
+INFO         | Initialized camera with name: environment
+INFO         | createView
+[h264 @ 0x559f438c8480] no frame!
+[h264 @ 0x559f438c8480] no frame!
+[h264 @ 0x559f438c8480] no frame!
+[h264 @ 0x559f53136880] no frame!
+[h264 @ 0x559f53136880] no frame!
+[h264 @ 0x559f24687b00] no frame!
+[h264 @ 0x559f24687b00] no frame!
