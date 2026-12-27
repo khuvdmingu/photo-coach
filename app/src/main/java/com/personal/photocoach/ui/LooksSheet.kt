@@ -4,9 +4,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -133,21 +130,22 @@ fun ColumnScope.LooksContent(
         if (onCompare != null) LinkButton("전후 비교", color = Ink.Primary, onClick = onCompare)
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
-    Spacer(Modifier.size(4.dp))
-    Txt(if (compareLater) "저장이 끝나면 원래 색과 비교할 수 있어요." else if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
-    Spacer(Modifier.size(12.dp))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Chip(scene + " 추천", group == null && !fav) { fav = false; group = null }
-        if (favorites.isNotEmpty() || fav) Chip("즐겨찾기", fav) { fav = true }
-        // 뒤에 두면 잘려서 있는 줄 모른다
+    if (compareLater) Txt("저장이 끝나면 원래 색과 비교할 수 있어요.", Type.Meta)
+    // 묶음 고르기와 섞어 두면 시대, 필름, 영화가 화면 밖으로 밀려서 줄을 나눈다. 안쪽 여백만큼 당겨 제목과 줄을 맞춘다
+    Row(Modifier.offset(x = (-12).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
-        for (g in LookGroup.entries) Chip(g.label, g == group && !fav, Modifier.keepInView(g == group && !fav)) { fav = false; group = g }
-        LinkButton("원래대로", color = if (current == null && warmth == 0f && !labOn) Ink.TextFaint else Ink.OnSecondary) {
+        if (current != null || warmth != 0f || labOn) LinkButton("원래대로") {
             onPick(null)
             onWarmth(0f)
             onLabReset()
         }
+    }
+    Spacer(Modifier.size(4.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Chip(scene + " 추천", group == null && !fav) { fav = false; group = null }
+        if (favorites.isNotEmpty() || fav) Chip("즐겨찾기", fav) { fav = true }
+        for (g in LookGroup.entries) Chip(g.label, g == group && !fav, Modifier.keepInView(g == group && !fav)) { fav = false; group = g }
     }
     Spacer(Modifier.size(12.dp))
     // 색감 없이 색온도만 남아 있으면 막대를 따로 보인다 (막대가 고른 색감 안에만 있어서 고칠 곳이 없다).
@@ -299,31 +297,7 @@ private fun LookRow(
         if (selected) {
             Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
                 Txt(look.desc, Type.Soft, color = Ink.Text)
-                Spacer(Modifier.size(12.dp))
-                Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
-                ValueSlider(fraction = amount, onFraction = onAmount, modifier = Modifier.semantics { contentDescription = "색감 세기" })
-                Spacer(Modifier.size(4.dp))
-                if (hasTexture(look)) {
-                    Txt("질감 " + (texture * 100).roundToInt() + "%", Type.Label)
-                    ValueSlider(fraction = texture, onFraction = onTexture, modifier = Modifier.semantics { contentDescription = "질감 세기" })
-                    Spacer(Modifier.size(4.dp))
-                }
-                WarmthSlider(warmth, onWarmth)
-                if (look.colorful) SkinRow(keepSkin, onKeepSkin)
-                val setup = setupLabel(look)
-                if (setup != null) {
-                    Spacer(Modifier.size(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
-                        Spacer(Modifier.size(8.dp))
-                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
-                    }
-                }
-                if (look.cinemaRatio != null) {
-                    Spacer(Modifier.size(6.dp))
-                    Txt("폰을 가로로 들고 찍으면 " + look.ratio + " 영화 비율로 잘라 저장해요.", Type.Meta)
-                }
-
+                // 막대 아래에 두면 목록 끝에 가려 있는 줄 모른다
                 var expanded by remember(look.id) { mutableStateOf(false) }
                 // 위 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
                 Row(Modifier.offset(x = (-12).dp)) {
@@ -358,6 +332,32 @@ private fun LookRow(
                         Txt(look.aperture, Type.Soft)
                     }
                 }
+                Spacer(Modifier.size(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label, Modifier.weight(1f))
+                    if (look.colorful) Chip("피부색 지키기", keepSkin) { onKeepSkin(!keepSkin) }
+                }
+                ValueSlider(fraction = amount, onFraction = onAmount, modifier = Modifier.semantics { contentDescription = "색감 세기" })
+                Spacer(Modifier.size(4.dp))
+                if (hasTexture(look)) {
+                    Txt("질감 " + (texture * 100).roundToInt() + "%", Type.Label)
+                    ValueSlider(fraction = texture, onFraction = onTexture, modifier = Modifier.semantics { contentDescription = "질감 세기" })
+                    Spacer(Modifier.size(4.dp))
+                }
+                WarmthSlider(warmth, onWarmth)
+                val setup = setupLabel(look)
+                if (setup != null) {
+                    Spacer(Modifier.size(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.size(8.dp))
+                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
+                    }
+                }
+                if (look.cinemaRatio != null) {
+                    Spacer(Modifier.size(6.dp))
+                    Txt("폰을 가로로 들고 찍으면 " + look.ratio + " 영화 비율로 잘라 저장해요.", Type.Meta)
+                }
             }
         }
     }
@@ -376,25 +376,6 @@ private fun Swatch(colors: List<Long>) {
 /** 알갱이나 먼지처럼 질감 세기로 줄일 것이 있나 */
 private fun hasTexture(l: Look): Boolean =
     l.grain + l.dust + l.scratch + l.paper + l.leak + l.chroma + l.sharp + l.plate > 0f
-
-/** 색감을 입혀도 얼굴과 손은 원래 색에 가깝게 둘지 */
-@Composable
-internal fun SkinRow(on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(
-            value = on, role = Role.Switch, indication = null,
-            interactionSource = remember { MutableInteractionSource() }, onValueChange = onChange,
-        ).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Txt("피부색 지키기", Type.Label)
-            Txt("얼굴과 손은 원래 색에 가깝게 남겨요", Type.Meta)
-        }
-        Spacer(Modifier.size(12.dp))
-        Switch(on)
-    }
-}
 
 @Composable
 internal fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {
