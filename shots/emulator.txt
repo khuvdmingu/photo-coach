@@ -1,40 +1,40 @@
-INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
-INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
-INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
-USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 37573 ms
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-INFO         | Initialized camera with name: environment
 INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
 INFO         | createView
-INFO         | removeView: view=0x5591febbac60
+INFO         | removeView: view=0x5612ac41cb00
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559225bb8370
+INFO         | removeView: view=0x5612a5e5fd90
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559209d03c30
+INFO         | removeView: view=0x5612a2022370
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x559209d03c30
+INFO         | removeView: view=0x5612a5e5f3f0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x5591febbbd90
+INFO         | removeView: view=0x5612a5d53970
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5612957ed290
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5612957ed290
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x561290a6d1e0
 INFO         | Initialized camera with name: environment
 INFO         | createView
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
-[h264 @ 0x5592217d4000] no frame!
-[h264 @ 0x5592217d4000] no frame!
-[h264 @ 0x5592217d4000] no frame!
-[h264 @ 0x559228243b00] no frame!
-[h264 @ 0x559228243b00] no frame!
-[h264 @ 0x55922df11680] no frame!
-[h264 @ 0x55922df11680] no frame!
-INFO         | removeView: view=0x5591febbbd90
+[h264 @ 0x5612b6c67680] no frame!
+[h264 @ 0x5612b6c67680] no frame!
+[h264 @ 0x5612b6c67680] no frame!
+[h264 @ 0x5612b6a93f80] no frame!
+[h264 @ 0x5612b6a93f80] no frame!
+[h264 @ 0x56128b784480] no frame!
+[h264 @ 0x56128b784480] no frame!
+INFO         | removeView: view=0x561290a6d1e0
 INFO         | Initialized camera with name: environment
 INFO         | createView
