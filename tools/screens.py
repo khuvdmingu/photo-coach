@@ -581,6 +581,8 @@ def looks():
     tap(a, exact=True, wait=3)
     slide("색감 세기", 0.5)
     seen("세기 5", "반으로 내린 세기")
+    tap("피부색 지키기", wait=2)
+    shot("looks_skin")
     tap("즐겨찾기에 넣기", exact=True, wait=2)
     seen("즐겨찾기에서 빼기")
     shot("looks_favorite")
@@ -640,6 +642,19 @@ def looks():
             shot("recolor_photo")
             back()
             time.sleep(3)
+    # 사람 사진에서 피부색 지키기를 켜고 끈 모습. 카메라에서 켜 두었으니 켜진 채로 열려야 한다
+    if dress("recolor_person") and person("mother"):
+        shot("person_open")
+        tap("시대", exact=True, wait=15, last=True)
+        shot("person_shelf")
+        tap("즐겨찾기", exact=True, wait=4, last=True)
+        tap(a, exact=True, wait=3, last=True)
+        slide("색감 세기", 0.97)
+        shot("person_skin_on")
+        tap("피부색 지키기", exact=True, wait=4, last=True)
+        shot("person_skin_off")
+        back()
+        time.sleep(3)
     hold("left")
     if dress("recolor_land"):
         shot("recolor_land")

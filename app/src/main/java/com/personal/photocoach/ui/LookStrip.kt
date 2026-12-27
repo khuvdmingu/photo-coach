@@ -1,5 +1,6 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -13,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,9 +67,9 @@ fun LookStrip(
     }
 }
 
-/** 옆으로 미는 줄의 한 칸: 장면 우표와 이름. [look] 이 null 이면 원래 색 */
+/** 옆으로 미는 줄의 한 칸: 장면 우표와 이름. [look] 이 null 이면 원래 색. [thumb] 가 있으면 우표 대신 그것 */
 @Composable
-internal fun LookCell(look: Look?, on: Boolean, modifier: Modifier = Modifier, lines: Int = 2, onPick: () -> Unit) {
+internal fun LookCell(look: Look?, on: Boolean, modifier: Modifier = Modifier, lines: Int = 2, thumb: ImageBitmap? = null, onPick: () -> Unit) {
     val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
     Column(
         modifier.semantics {
@@ -79,7 +82,8 @@ internal fun LookCell(look: Look?, on: Boolean, modifier: Modifier = Modifier, l
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val size = Modifier.size(width = 68.dp, height = 52.dp)
-        if (look != null) Stamp(look, size, scene = true)
+        if (thumb != null) Image(thumb, null, size.clip(shape), contentScale = ContentScale.Crop)
+        else if (look != null) Stamp(look, size, scene = true)
         else Box(size.clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) { Icon(Ic.PhotoCamera, tint = Ink.TextSoft) }
         VGap(4.dp)
         Txt(look?.shortTitle ?: "원래 색", Type.Meta.copy(fontSize = 12.sp, lineHeight = 16.sp), Modifier.heightIn(min = (16 * lines).dp),

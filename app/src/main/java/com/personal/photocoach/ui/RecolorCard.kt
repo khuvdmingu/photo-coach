@@ -1,5 +1,6 @@
 package com.personal.photocoach.ui
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -13,7 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +69,25 @@ fun ColumnScope.RecolorCard(
         }
     }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
+    // 색감마다 이 사진에 입힌 작은 모습. 보고 있는 묶음부터 하나씩 만들고, 만들기 전에는 우표가 보인다
+    val thumbs = remember(uri) { mutableStateMapOf<String, ImageBitmap>() }
+    // 피부색 지키기를 바꾸면 다시 만들되, 우표로 돌아가 깜박이지 않게 덮어쓴다
+    val made = remember(uri, skin) { mutableSetOf<String>() }
+    LaunchedEffect(image, list, made) {
+        val full = image?.asAndroidBitmap() ?: return@LaunchedEffect
+        val small = withContext(Dispatchers.Default) {
+            runCatching {
+                val soft = full.copy(Bitmap.Config.ARGB_8888, false)
+                squareOf(soft, 160, 0f).also { if (it !== soft) soft.recycle() }
+            }.getOrNull()
+        } ?: return@LaunchedEffect
+        val batch = LookShader.Batch()
+        for (l in list) if (l.id !in made) {
+            val b = withContext(Dispatchers.Default) { runCatching { batch.render(small, LookParams(l, 1f, 0f, skin = skin)) }.getOrNull() } ?: continue
+            thumbs[l.id] = b.asImageBitmap()
+            made += l.id
+        }
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
@@ -95,7 +118,7 @@ fun ColumnScope.RecolorCard(
     VGap(8.dp)
     LazyRow(Modifier.fillMaxWidth(), state = key(shelf) { rememberLazyListState() }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items(list, key = { it.id }) { l ->
-            LookCell(l, l.id == look?.id, lines = 1) {
+            LookCell(l, l.id == look?.id, lines = 1, thumb = thumbs[l.id]) {
                 if (l.id == look?.id) look = null
                 else {
                     look = l
@@ -107,11 +130,14 @@ fun ColumnScope.RecolorCard(
     }
     VGap(12.dp)
     if (look != null) {
-        Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label)
+        // 저장 버튼이 밀려나지 않게 스위치 줄 대신 한 줄에 같이 둔다
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Label, Modifier.weight(1f))
+            if (look?.colorful == true) Chip("피부색 지키기", skin) { skin = !skin; before = false }
+        }
         ValueSlider(amount, { amount = it; before = false }, Modifier.semantics { contentDescription = "색감 세기" })
     }
     WarmthSlider(warmth) { warmth = it; before = false }
-    if (look?.colorful == true) SkinRow(skin) { skin = it; before = false }
     VGap(12.dp)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(
