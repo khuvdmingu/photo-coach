@@ -83,6 +83,9 @@ FILES = {
         drop("android.content.Context"),
         rep("class Prefs(context: Context)", "class Prefs(private val sp: com.personal.photocoach.ios.Store)"),
         cut("    private val sp = context", "    private fun str("),
+        # 주인공 살리기는 아이폰판에 없다
+        drop("com.personal.photocoach.coach.SpotMood"),
+        rep('    /** 주인공 살리기에서 마지막으로 고른 분위기 */\n    var spotMood: SpotMood\n        get() = SpotMood.of(sp.getString("spot_mood", null))\n        set(v) = sp.edit().putString("spot_mood", v.key).apply()\n'),
     ],
     "data/Settings.kt": [
         rep("촬영 모드, 타이머, 비율, 구도 버튼과 용어 모음까지 보여요.", "타이머, 비율 버튼과 용어 모음까지 보여요."),
