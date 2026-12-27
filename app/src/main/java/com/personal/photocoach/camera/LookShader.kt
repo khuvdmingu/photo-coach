@@ -14,8 +14,13 @@ import com.personal.photocoach.color.LutBaker
 import com.personal.photocoach.color.LutShader
 import com.personal.photocoach.data.Look
 
-/** 지금 입힐 색: 색감 + 세기 + 따뜻하게/차갑게 + 질감 세기(알갱이, 먼지, 긁힘, 종이 결 같은 것만 줄인다) */
-data class LookParams(val look: Look?, val amount: Float, val warmth: Float, val texture: Float = 1f, val grade: Grade = Grade.NONE) {
+/**
+ * 지금 입힐 색: 색감 + 세기 + 따뜻하게/차갑게 + 질감 세기(알갱이, 먼지, 긁힘, 종이 결 같은 것만 줄인다).
+ * [skin] 이면 사람 피부 같은 색은 색감에 덜 물들인다
+ */
+data class LookParams(
+    val look: Look?, val amount: Float, val warmth: Float, val texture: Float = 1f, val grade: Grade = Grade.NONE, val skin: Boolean = false,
+) {
     /** 아무것도 안 바꾸면 셰이더를 끈다 */
     val isIdentity: Boolean get() = (look == null || amount <= 0.001f) && kotlin.math.abs(warmth) < 0.001f && grade.isIdentity
 }
@@ -26,8 +31,8 @@ data class LookParams(val look: Look?, val amount: Float, val warmth: Float, val
  * 그래서 화면에서 본 색과 저장된 색이 같다. 크기에 따라 달라지는 값(알갱이, 흐림)은 높이 1000 픽셀 기준으로 맞춘다.
  *
  * 순서: 색 번짐 → 부드럽게(흐림) → 또렷하게 → 붉은 번짐 → 색 행렬(채도, 흑백, 색 씌우기) → 빨강만 남기기
- *       → 따뜻하게 → 대비 → 밝은 곳, 어두운 곳 색 → 바랜 검정, 눌린 흰색 → 종이 결 → 새어 든 빛
- *       → 비네팅(색 있는) → 판 가장자리 → 먼지 → 긁힘 → 알갱이 → 세기만큼 섞기 → 색 만들기(색 표)
+ *       → 대비 → 밝은 곳, 어두운 곳 색 → 바랜 검정, 눌린 흰색 → 피부색 지키기 → 종이 결 → 새어 든 빛
+ *       → 비네팅(색 있는) → 판 가장자리 → 먼지 → 긁힘 → 알갱이 → 세기만큼 섞기 → 따뜻하게 → 색 만들기(색 표)
  * 질감(먼지, 긁힘, 종이, 빛, 판)은 그림 없이 숫자로 만든다. 위치는 높이 1000 기준 좌표(u)라 미리보기와 저장이 같다.
  */
 object LookShader {
@@ -67,6 +72,21 @@ float hash(float2 p) {
 
 float luma(float3 c) {
     return dot(c, float3(0.299, 0.587, 0.114));
+}
+
+// 피부로 볼 만한 색인가 0..1. 붉은색과 노란색 사이의 옅은 색이고, 아주 어두운 곳은 뺀다 (밝기로 나눠 어두운 피부도 같게 본다)
+float skinness(float3 b) {
+    float y = luma(b);
+    float k = 1.0 / max(y, 0.12);
+    float u = (y - b.b) * 0.564 * k;
+    float v = (b.r - y) * 0.713 * k;
+    float r = length(float2(u, v));
+    if (r < 0.001) {
+        return 0.0;
+    }
+    float a = atan(v, u);
+    return smoothstep(0.45, 0.75, a) * (1.0 - smoothstep(1.35, 1.75, a))
+        * smoothstep(0.0, 0.09, r) * (1.0 - smoothstep(0.34, 0.48, r)) * smoothstep(0.08, 0.2, y);
 }
 
 float vnoise(float2 p) {
@@ -154,6 +174,14 @@ half4 main(float2 xy) {
     c += shadowT.rgb * (1.0 - l) * shadowT.a + highT.rgb * l * shadowT.a;
     c = mix(float3(tone.y), float3(1.0 - tone.z), clamp(c, 0.0, 1.0));
 
+    if (tex2.w > 0.001) {
+        // 밝기와 대비는 색감의 것을 쓰고 색기만 원래 쪽으로 돌린다
+        float was = luma(base);
+        float now = luma(c);
+        float3 kept = float3(now) + (base - was) * clamp(now / max(was, 0.05), 0.4, 1.4);
+        c = mix(c, kept, skinness(base) * tex2.w);
+    }
+
     if (tex.z > 0.001) {
         float pm = vnoise(u / 70.0) * 0.5 + vnoise(u / 16.0) * 0.3 + vnoise(u / 2.5) * 0.2 - 0.5;
         float fiber = vnoise(float2(u.x / 1.2, u.y / 30.0)) - 0.5;
@@ -228,6 +256,9 @@ half4 main(float2 xy) {
 }
 """
 
+    /** 피부색을 원래 색 쪽으로 돌리는 정도. 끝까지 돌리면 얼굴만 오려 붙인 것처럼 보인다 */
+    private const val SKIN = 0.7f
+
     private fun newShader() = RuntimeShader(SRC)
 
     /** 미리보기에서 매번 새로 만들지 않게 하나를 다시 쓴다 (값만 바꿔 새 RenderEffect 를 만든다) */
@@ -260,7 +291,7 @@ half4 main(float2 xy) {
         )
         setFloatUniform("fx2", (look?.soft ?: 0f) * unit, look?.halation ?: 0f, look?.keepRed ?: 0f, seed)
         setFloatUniform("tex", (look?.dust ?: 0f) * t, (look?.scratch ?: 0f) * t, (look?.paper ?: 0f) * t, (look?.leak ?: 0f) * t)
-        setFloatUniform("tex2", (look?.chroma ?: 0f) * t, (look?.sharp ?: 0f) * t, (look?.plate ?: 0f) * t, 0f)
+        setFloatUniform("tex2", (look?.chroma ?: 0f) * t, (look?.sharp ?: 0f) * t, (look?.plate ?: 0f) * t, if (p.skin && look?.colorful == true) SKIN else 0f)
         val e = look?.edge ?: listOf(0f, 0f, 0f)
         setFloatUniform("edgeC", e[0], e[1], e[2], 0f)
         // 색 만들기(color/Grade.kt)는 색 표 한 장으로 맨 끝에 얹는다. 색이 아니라 값이라 색 공간을 바꾸지 않는 입력으로 넣는다
@@ -274,6 +305,14 @@ half4 main(float2 xy) {
         val s = preview
         s.setParams(p, w, h, seed, comparison)
         return RenderEffect.createRuntimeShaderEffect(s, "content")
+    }
+
+    /** 사진 카드에서 입혀 볼 때. 카메라 미리보기와 번갈아 그려도 값이 섞이지 않게 셰이더를 따로 둔다. 메인에서만 부른다 */
+    private val onPhoto by lazy { newShader() }
+
+    fun photoEffect(p: LookParams, w: Float, h: Float): RenderEffect {
+        onPhoto.setParams(p, w, h, 0f)
+        return RenderEffect.createRuntimeShaderEffect(onPhoto, "content")
     }
 
     /**
