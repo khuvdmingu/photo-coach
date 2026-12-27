@@ -893,6 +893,46 @@ def buzz(name, n=8):
         log("  " + l[:330])
 
 
+def race():
+    """12-27 검토에서 나온 짧은 틈: 찍는 중에 모드를 바꾸고 또 누르기, 찍자마자 나가서 아이콘 바로 가기로 들어오기, 타이머를 세는 중의 뒤로 가기"""
+    until("사진 찍기", seconds=40)
+    shutter, night, photo = find("사진 찍기", exact=True), find("야간", exact=True), find("사진", exact=True)
+    if shutter and night and photo:
+        before = photos()
+        adb("shell", "input tap %d %d; input tap %d %d; input tap %d %d" % (*shutter, *night, *shutter))
+        time.sleep(2)
+        shot("race_mode")
+        time.sleep(18)
+        log("찍고, 야간, 또 찍고: 늘어난 사진 %d장 (잃은 것이 없으면 1이나 2)" % (photos() - before))
+        seen("저장하지 못했어요", "잃은 사진")
+        tap("사진", exact=True, wait=5)
+    until("사진 찍기", seconds=40)
+    at = find("사진 찍기", exact=True)
+    if at:
+        before = photos()
+        adb("shell", "input tap %d %d; input keyevent HOME; am start -n %s/.MainActivity --es open practice" % (*at, APP))
+        time.sleep(12)
+        log("찍자마자 나가서 바로 가기: 늘어난 사진 %d장" % (photos() - before))
+        shot("race_shortcut")
+        back()
+        time.sleep(3)
+    # 타이머를 세는 중에 뒤로 가면 앱이 닫히지 않고 타이머만 멈춘다
+    until("사진 찍기", seconds=40)
+    if tap("타이머 꺼짐", exact=True, wait=2):
+        shot("race_timer_on")
+        at = find("사진 찍기", exact=True)
+        if at:
+            before = photos()
+            adb("shell", "input tap %d %d; sleep 0.8; input keyevent BACK" % at)
+            time.sleep(12)
+            log("타이머를 세다가 뒤로: 늘어난 사진 %d장 (0이어야 한다)" % (photos() - before))
+            shot("race_timer_off")
+        for _ in range(4):
+            if find("타이머 꺼짐", exact=True):
+                break
+            tap("타이머", wait=2)
+
+
 def feel():
     """12-27 셔터 손맛: 막, 눌리는 버튼, 두 박자 진동, 이어 찍기, 야간의 여닫기"""
     names = lambda: sorted(n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith(".jpg"))
@@ -943,6 +983,7 @@ def feel():
             shot("feel_burst_last")
             back()
             time.sleep(2)
+    race()
     # 야간: 다 찍을 때까지 눌린 채로 있고, 다 찍으면 닫힌다
     if tap("야간", exact=True, wait=6):
         film("feel_night", at("사진 찍기"), secs=8, fps=10, start=0.9, take=56)
