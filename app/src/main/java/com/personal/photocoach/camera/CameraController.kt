@@ -26,6 +26,7 @@ import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
@@ -47,6 +48,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.Ratio
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
@@ -57,6 +59,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.min
+import androidx.lifecycle.Observer
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** 카메라가 장마다 알려 주는 값. 삼성 처리(확장 모드)에서는 안 들어올 수 있다 */
@@ -89,6 +93,9 @@ enum class WbPreset(val label: String, val mode: Int, val kelvin: Int) {
 /** 수동으로 바꿀 수 있는 ISO, 셔터 범위 (기기가 MANUAL_SENSOR 를 지원할 때만) */
 data class ManualRange(val iso: Range<Int>, val exposureNs: Range<Long>)
 
+/** 프로 모드에서 직접 정해 둔 값. null 이면 자동. 모드를 바꿨다가 되돌릴 때 쓴다 */
+class ProSettings(val iso: Int?, val exposureNs: Long?, val wb: WbPreset, val kelvin: Int?, val focus: Float?)
+
 /** 프로 모드에서 더 바꿀 수 있는 것 */
 data class ProCaps(
     /** 켈빈 직접 지정 범위 (안드로이드 16 의 CCT 모드). null 이면 프리셋만 */
@@ -109,6 +116,51 @@ data class BoundState(
     /** 한 번이라도 묶였나 */
     val ready: Boolean = false,
 )
+
+/** 묶기는 했는데 카메라를 쓸 수 없는 까닭. 풀리면 저절로 다시 켜지고, 버튼으로 다시 시도할 수도 있다 */
+enum class Trouble(val text: String) {
+    IN_USE("다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫으면 다시 켜져요."),
+    BLOCKED("지금은 폰이 카메라를 막고 있어요. 회사나 학교에서 관리하는 폰이면 막아 두었을 수 있어요."),
+    BROKEN("카메라가 멈췄어요. 다시 시도해도 안 되면 폰을 껐다가 켜 주세요.");
+
+    companion object {
+        /** 잠깐 뒤에 저절로 풀리는 것(ERROR_OTHER_RECOVERABLE_ERROR)은 알리지 않는다 */
+        fun of(code: Int): Trouble? = when (code) {
+            CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE -> IN_USE
+            CameraState.ERROR_CAMERA_DISABLED -> BLOCKED
+            CameraState.ERROR_OTHER_RECOVERABLE_ERROR -> null
+            else -> BROKEN
+        }
+    }
+}
+
+/** 카메라가 까닭 없이 이만큼 닫혀 있으면 멈춘 것으로 본다. 여는 데는 보통 1초가 안 걸린다 */
+const val CLOSED_MS = 6000L
+
+/**
+ * 카메라 그림이 화면에 들어오고 있나. CameraState 는 이것과 함께 봐야 한다.
+ * 다시 묶는 동안 화면이 바쁘면 CameraX(1.5.3)가 마지막 '열림'을 빠뜨리고 '여는 중'만 남긴다:
+ * 아직 전달되지 않은 상태가 있는데도 먼저 전달된 '열림'과 같다고 보고 보내지 않는다.
+ */
+fun PreviewView.streaming(): Boolean = previewStreamState.value == PreviewView.StreamState.STREAMING
+
+/**
+ * [rebind] 로 카메라를 다시 묶고, 새 카메라의 그림이 처음 들어올 때까지 기다린다 (길어도 [limit] 밀리초).
+ * 다시 묶은 직후에는 앞 카메라의 '그림 들어옴' 이 남아 있어, 지금 값이 아니라 새로 온 알림을 본다.
+ */
+suspend fun PreviewView.untilNewPicture(limit: Long, rebind: suspend () -> Unit) {
+    val fresh = CompletableDeferred<Unit>()
+    var old = true // 걸자마자 오는 지금 값은 앞 카메라의 것
+    val seen = Observer<PreviewView.StreamState> { if (!old && it == PreviewView.StreamState.STREAMING) fresh.complete(Unit) }
+    previewStreamState.observeForever(seen)
+    old = false
+    try {
+        rebind()
+        withTimeoutOrNull(limit) { fresh.await() }
+    } finally {
+        previewStreamState.removeObserver(seen)
+    }
+}
 
 /** 묶을 때 정하는 것. 바뀌면 다시 묶는다 */
 data class BindConfig(val mode: CaptureMode, val ratio: Ratio, val ultraHdr: Boolean, val raw: Boolean)
@@ -131,10 +183,13 @@ class CameraController(private val context: Context) {
     private var starting = false
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
-    private var owner: LifecycleOwner? = null
+    /** 카메라는 화면이 아니라 이것을 따라간다 (찍는 중에 화면을 떠나도 그 사진은 받는다) */
+    private var life: CameraLife? = null
     private var previewView: PreviewView? = null
     private var config: BindConfig? = null
     private var zoomLive: LiveData<ZoomState>? = null
+    private var stateLive: LiveData<CameraState>? = null
+    private var streamLive: LiveData<PreviewView.StreamState>? = null
     private var sampling = false
     private var flashNow = ImageCapture.FLASH_MODE_OFF
     private var imageAnalysis: ImageAnalysis? = null
@@ -180,9 +235,17 @@ class CameraController(private val context: Context) {
     private val _bound = MutableStateFlow(BoundState())
     val bound: StateFlow<BoundState> = _bound
 
+    private val _trouble = MutableStateFlow<Trouble?>(null)
+    /** null 이 아니면 카메라가 막혀 있어 찍을 수 없다 */
+    val trouble: StateFlow<Trouble?> = _trouble
+
     private val _busy = MutableStateFlow(false)
     /** 셔터를 누른 때부터 JPEG 저장과 색 처리까지 */
     val busy: StateFlow<Boolean> = _busy
+
+    private val _capturing = MutableStateFlow(false)
+    /** 셔터를 누른 때부터 카메라가 사진을 다 넘겨줄 때까지. 이동안 다시 묶으면 찍던 사진을 잃는다 */
+    val capturing: StateFlow<Boolean> = _capturing
 
     private val _manualOn = MutableStateFlow(false)
     /** ISO, 셔터를 직접 정해 둔 상태인가 (자동 노출 꺼짐) */
@@ -209,7 +272,14 @@ class CameraController(private val context: Context) {
     /** 처음 한 번, 그리고 설정이 바뀔 때마다 부른다 */
     fun bind(owner: LifecycleOwner, previewView: PreviewView, cfg: BindConfig) {
         val viewChanged = previewView !== this.previewView
-        this.owner = owner
+        if (life?.screen !== owner.lifecycle) {
+            life?.end()
+            onScreen = false
+            life = CameraLife(owner.lifecycle, { _capturing.value }) {
+                onScreen = it
+                countClosed()
+            }
+        }
         this.previewView = previewView
         val changed = cfg != config || viewChanged
         config = cfg
@@ -252,6 +322,9 @@ class CameraController(private val context: Context) {
         }, mainExecutor)
     }
 
+    /** 막혔던 카메라를 다시 켜 본다 */
+    fun retry() = doBind()
+
     private inline fun <T> safe(block: () -> T): T? = try {
         block()
     } catch (_: Exception) {
@@ -275,7 +348,7 @@ class CameraController(private val context: Context) {
     private fun doBind() {
         if (released) return
         val prov = provider ?: return
-        val own = owner ?: return
+        val own = life ?: return
         val view = previewView ?: return
         val cfg = config ?: return
         val base = CameraSelector.DEFAULT_BACK_CAMERA
@@ -301,6 +374,9 @@ class CameraController(private val context: Context) {
         _stats.value = null
         setSampling(false)
         _info.value = CaptureInfo(null, null, null)
+        _trouble.value = null
+        // 다시 시도한 뒤에는 처음부터 다시 기다린다
+        countClosed()
 
         for (plan in plans) {
             val formats = safe { ImageCapture.getImageCaptureCapabilities(prov.getCameraInfo(plan.selector)).supportedOutputFormats }
@@ -372,6 +448,28 @@ class CameraController(private val context: Context) {
                     cam.cameraControl.setZoomRatio(wantZoom)
                 }
                 safe {
+                    // 다른 앱이 카메라를 가져가거나 폰이 막으면 화면이 멈춘 까닭을 알린다. 다시 열리면 지운다
+                    stateLive?.removeObservers(own)
+                    val sl = cam.cameraInfo.cameraState
+                    stateLive = sl
+                    sl.observe(own) { s ->
+                        val error = s.error
+                        if (error != null) Trouble.of(error.code)?.let { _trouble.value = it }
+                        else if (s.type == CameraState.Type.OPEN) _trouble.value = null
+                        watchOpen(s.type == CameraState.Type.OPEN)
+                    }
+                    // '열림'이 빠져도 그림이 들어오기 시작하면 열린 것이다
+                    streamLive?.removeObservers(own)
+                    streamLive = view.previewStreamState.also { live ->
+                        live.observe(own) {
+                            if (it == PreviewView.StreamState.STREAMING) {
+                                _trouble.value = null
+                                watchOpen(true)
+                            }
+                        }
+                    }
+                }
+                safe {
                     val ex = _exposure.value
                     if (ex == null) _exposureIndex.value = 0
                     else if (_exposureIndex.value != 0) setExposureIndex(_exposureIndex.value)
@@ -417,7 +515,7 @@ class CameraController(private val context: Context) {
     private val sampler = object : Runnable {
         override fun run() {
             if (!sampling) return
-            if (owner?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != true) {
+            if (life?.lifecycle?.currentState?.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) != true) {
                 main.postDelayed(this, 500)
                 return
             }
@@ -538,6 +636,18 @@ class CameraController(private val context: Context) {
         applyCamera2()
     }
 
+    fun proSettings() = ProSettings(manualIso, manualExposureNs, _wb.value, _kelvin.value, _focus.value)
+
+    /** [proSettings] 로 적어 둔 값으로 되돌린다. 프로 모드로 묶인 뒤에 부른다 */
+    fun restorePro(s: ProSettings) {
+        manualIso = s.iso
+        manualExposureNs = s.exposureNs
+        _wb.value = s.wb
+        _kelvin.value = s.kelvin
+        _focus.value = s.focus
+        applyCamera2()
+    }
+
     private fun applyCamera2() {
         val cam = camera ?: return
         val b = CaptureRequestOptions.Builder()
@@ -603,6 +713,45 @@ class CameraController(private val context: Context) {
         put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/PhotoCoach")
     }
 
+    /** 카메라가 열려 있나. 묶기 전에는 기다릴 것이 없으니 true */
+    private var opened = true
+
+    /** 까닭을 알리지 않고 닫힌 채로 있을 때도 있다. 그대로 두면 화면만 멈춰 있고 다시 켤 버튼이 없다 */
+    private val closedCheck = Runnable {
+        if (released || opened || _trouble.value != null) return@Runnable
+        if (previewView?.streaming() == true) opened = true else _trouble.value = Trouble.BROKEN
+    }
+    private var onScreen = false
+
+    /** 화면이 앞에 있는 동안만 처음부터 센다. 나가 있던 시간까지 세면 돌아오자마자 멀쩡한 카메라를 멈췄다고 한다 */
+    private fun countClosed() {
+        main.removeCallbacks(closedCheck)
+        if (onScreen && !opened) main.postDelayed(closedCheck, CLOSED_MS)
+    }
+
+    private fun watchOpen(now: Boolean) {
+        if (now == opened) return
+        opened = now
+        countClosed()
+    }
+
+    private fun received() {
+        main.removeCallbacks(giveUp)
+        _capturing.value = false
+        life?.received()
+    }
+
+    /**
+     * 카메라가 끝내 답하지 않으면(다른 앱이 가져갔거나 멈췄으면) 기다리던 사진을 놓는다.
+     * 그대로 두면 셔터와 뒤로 가기가 계속 막힌다. 다시 묶으면 기다리던 사진은 onError 로 끝난다.
+     */
+    private val giveUp = Runnable {
+        if (!_capturing.value) return@Runnable
+        doBind()
+        received()
+        _busy.value = false
+    }
+
     /**
      * 사진을 찍어 갤러리의 Pictures/PhotoCoach 에 저장한다.
      * 색감이 있으면 저장된 JPEG 에 같은 색을 입혀 다시 쓴다 (RAW 는 손대지 않음).
@@ -618,6 +767,7 @@ class CameraController(private val context: Context) {
     ) {
         if (_busy.value) return
         val capture = imageCapture ?: return onFail("카메라가 아직 준비 중이에요")
+        _trouble.value?.let { return onFail(it.text) }
         val name = "PhotoCoach_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val resolver = context.contentResolver
         val jpeg = ImageCapture.OutputFileOptions.Builder(
@@ -633,9 +783,14 @@ class CameraController(private val context: Context) {
         }
 
         _busy.value = true
+        _capturing.value = true
+        main.postDelayed(giveUp, GIVE_UP_MS + (manualExposureNs ?: 0L) / 1_000_000)
+        // RAW 를 같이 남기면 파일이 둘이라 저장 알림도 두 번 온다
+        var files = if (_bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG) 2 else 1
         var processing = false
         val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                if (--files <= 0) received()
                 val uri = outputFileResults.savedUri
                 // RAW 는 따로 저장만 하고 알림은 JPEG 쪽에서
                 if (outputFileResults.imageFormat == ImageFormat.RAW_SENSOR) return
@@ -654,14 +809,20 @@ class CameraController(private val context: Context) {
                     main.post {
                         _busy.value = false
                         if (released) return@post
-                        if (out != null) onSaved(out) else onFail(if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요" else "색을 입히지 못했어요. 원래 사진은 저장했어요")
+                        if (out != null) onSaved(out) else onFail(
+                            (if (context.filesDir.usableSpace < LOW_SPACE) "폰 저장 공간이 부족해서 " else "") +
+                                (if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요." else "색을 입히지 못했어요. 원래 사진은 저장했어요."),
+                        )
                     }
                 }
             }
 
             override fun onError(exception: ImageCaptureException) {
+                received()
                 if (!processing) _busy.value = false
-                if (!released) onFail("저장하지 못했어요")
+                if (!released) onFail(
+                    if (exception.imageCaptureError == ImageCapture.ERROR_FILE_IO) "저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요." else "저장하지 못했어요",
+                )
             }
         }
 
@@ -676,17 +837,20 @@ class CameraController(private val context: Context) {
             }
         } catch (_: Exception) {
             _busy.value = false
+            received()
             onFail("찍지 못했어요")
         }
     }
 
     fun release() {
         released = true
-        owner?.let { zoomLive?.removeObservers(it) }
-        owner = null
         previewView = null
+        main.removeCallbacks(giveUp)
+        main.removeCallbacks(closedCheck)
         // 다른 화면(설정, 용어 모음)으로 가면 카메라를 끈다
         safe { provider?.unbindAll() }
+        life?.end()
+        life = null
         camera = null
         sampling = false
         main.removeCallbacks(sampler)
@@ -696,5 +860,11 @@ class CameraController(private val context: Context) {
 
     private companion object {
         val POST: ExecutorService = Executors.newSingleThreadExecutor()
+
+        /** 야간 처리도 이 안에는 끝난다. 셔터를 길게 열었으면 그만큼 더 기다린다 */
+        const val GIVE_UP_MS = 40_000L
+
+        /** 남은 자리가 이보다 적으면 다시 저장하지 못한 까닭을 저장 공간으로 본다 */
+        const val LOW_SPACE = 100L * 1024 * 1024
     }
 }

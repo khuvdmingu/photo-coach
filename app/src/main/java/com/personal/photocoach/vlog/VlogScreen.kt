@@ -5,11 +5,16 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.SurfaceTexture
 import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.net.Uri
+import android.view.Surface
+import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraState
 import androidx.camera.core.DynamicRange
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -23,13 +28,21 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.camera.view.video.AudioConfig
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +52,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -49,9 +63,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,60 +74,85 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.personal.photocoach.camera.CLOSED_MS
+import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.ShutterKeys
+import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.Chip
 import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
+import com.personal.photocoach.ui.Parting
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Sheet
 import com.personal.photocoach.ui.SquircleShape
+import com.personal.photocoach.ui.TextBox
 import com.personal.photocoach.ui.Tone
 import com.personal.photocoach.ui.Txt
 import com.personal.photocoach.ui.Type
 import com.personal.photocoach.ui.VGap
+import com.personal.photocoach.ui.Veil
 import com.personal.photocoach.ui.press
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.abs
 
 private const val CLIP_MS = 2000L
+
+/** 처음 찍을 때는 준비가 길어질 수 있어 넉넉히 둔다 */
+private const val STALL_MS = 8000L
+
+/** 남은 자리가 이보다 적으면 영상을 못 만든 까닭을 저장 공간으로 본다 */
+private const val LOW_SPACE = 500L * 1024 * 1024
+/** 지운 컷을 되돌릴 수 있는 시간 */
+private const val UNDO_MS = 8000L
 
 private typealias ViewController = androidx.camera.view.CameraController
 
@@ -125,7 +162,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -137,6 +174,15 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     val clips = remember(day, version) { store.clips(day) }
     val days = remember(version) { (store.days() + LocalDate.now()).distinct().sortedDescending() }
     var chosen by remember { mutableStateOf<Clip?>(null) }
+    // 방금 지운 컷. 잠깐 동안 되돌릴 수 있다
+    var erased by remember { mutableStateOf<Clip?>(null) }
+    LaunchedEffect(erased) {
+        if (erased != null) {
+            delay(UNDO_MS)
+            erased = null
+            store.sweep()
+        }
+    }
 
     var recording by remember { mutableStateOf<Recording?>(null) }
     var filled by remember { mutableFloatStateOf(0f) }
@@ -154,38 +200,108 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
     var exporting by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableIntStateOf(0) }
 
-    val camera = remember {
+    // 다시 켤 때는 통째로 새로 만든다. 막혔던 것을 다시 묶으면 화면은 나와도 녹화에는 그림이 들어오지 않는다
+    var round by remember { mutableIntStateOf(0) }
+    val camera = remember(round) {
         LifecycleCameraController(context).apply {
             setEnabledUseCases(ViewController.VIDEO_CAPTURE)
             // 미리보기도 영상과 같은 16:9 로 받아야 보이는 만큼 찍힌다
             previewResolutionSelector = ResolutionSelector.Builder()
                 .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY).build()
-            videoCaptureQualitySelector = qualityOf(sharpAtFirst)
+            videoCaptureQualitySelector = qualityOf(sharp)
         }
     }
     var zoom by remember { mutableFloatStateOf(1f) }
     var zooms by remember { mutableStateOf(1f..1f) }
-    DisposableEffect(owner) {
+    // 카메라를 못 쓰는 까닭과, 지금 열려 있는지 (아직 모르면 null)
+    // 카메라가 아무 말 없이 닫힌 채로 있을 때도 있다. 그때도 까닭을 알리고 다시 켤 수 있게 한다
+    var trouble by remember { mutableStateOf<Trouble?>(null) }
+    var live by remember { mutableStateOf<Boolean?>(null) }
+    var view by remember { mutableStateOf<PreviewView?>(null) }
+    DisposableEffect(Unit) { onDispose { fx.release() } }
+    DisposableEffect(owner, camera) {
+        val zoomBefore = zoom
+        var states: LiveData<CameraState>? = null
+        val state = Observer<CameraState> { s ->
+            live = s.type == CameraState.Type.OPEN
+            val error = s.error
+            if (error != null) Trouble.of(error.code)?.let { trouble = it }
+            else if (live == true) {
+                trouble = null
+                if (message == words["not_ready"]) message = null
+            }
+        }
         val watch = Observer<androidx.camera.core.ZoomState?> { z ->
             if (z != null) {
                 zoom = z.zoomRatio
                 zooms = z.minZoomRatio..z.maxZoomRatio
+                // 배율을 알려 줄 때면 카메라가 묶인 뒤라 상태도 볼 수 있다
+                camera.cameraInfo?.cameraState?.let {
+                    if (it !== states) {
+                        states?.removeObserver(state)
+                        states = it
+                        it.observe(owner, state)
+                    }
+                }
                 // 배율을 바꿀 때마다 불리므로 한 번 알아냈으면 다시 묻지 않는다
                 if (!canSharp) canSharp = camera.cameraInfo?.let { Recorder.getVideoCapabilities(it).isQualitySupported(Quality.UHD, DynamicRange.SDR) } == true
             }
         }
         camera.zoomState.observe(owner, watch)
         camera.bindToLifecycle(owner)
+        if (zoomBefore != 1f) camera.setZoomRatio(zoomBefore)
         onDispose {
             recording?.stop()
             camera.zoomState.removeObserver(watch)
+            states?.removeObserver(state)
             camera.unbind()
-            fx.release()
         }
+    }
+
+    // 사진 화면에서 넘어올 때 까만 화면 대신 앞 화면을 흐리게 이어 보인다. 못 열면 까닭이 보이게 4초 뒤에는 걷는다
+    var veil by remember { mutableStateOf(Parting.take()) }
+    LaunchedEffect(Unit) {
+        delay(4_000)
+        veil = null
+    }
+
+    // '열림' 알림이 빠질 때가 있어 그림이 들어오는지도 본다 (PreviewView.streaming)
+    DisposableEffect(owner, view) {
+        val stream = view?.previewStreamState
+        val seen = Observer<PreviewView.StreamState> {
+            if (it == PreviewView.StreamState.STREAMING) {
+                veil = null
+                live = true
+                trouble = null
+                if (message == words["not_ready"]) message = null
+            }
+        }
+        stream?.observe(owner, seen)
+        onDispose { stream?.removeObserver(seen) }
+    }
+
+    LaunchedEffect(live, trouble) {
+        if (live != false || trouble != null) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(CLOSED_MS)
+            if (view?.streaming() == true) live = true else trouble = Trouble.BROKEN
+        }
+    }
+
+    fun retry() {
+        trouble = null
+        live = null
+        round++
     }
 
     fun start() {
         if (recording != null || exporting != null) return
+        // 닫힌 카메라로 찍기 시작하면 다시 열리는 순간 끊겨서 컷을 잃는다
+        if (trouble != null) return retry()
+        if (live == false && view?.streaming() != true) {
+            message = words["not_ready"]
+            return
+        }
         val now = LocalTime.now()
         val today = LocalDate.now()
         val file = store.newFile(today, now)
@@ -194,35 +310,61 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         message = null
         saved = null
         chosen = null
+        // 지난 날 영상에 쓴 제목이 오늘 영상에 들어가지 않게
+        if (day != today) title = ""
         day = today
         filled = 0f
+        var mine: Recording? = null
         try {
-            recording = camera.startRecording(
+            mine = camera.startRecording(
                 FileOutputOptions.Builder(part).setDurationLimitMillis(CLIP_MS).build(),
                 if (mic) AudioConfig.create(true) else AudioConfig.AUDIO_DISABLED,
                 context.mainExecutor,
             ) { e ->
                 when (e) {
-                    is VideoRecordEvent.Status -> filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
+                    is VideoRecordEvent.Status -> if (recording === mine) filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
                     is VideoRecordEvent.Finalize -> {
-                        recording = null
-                        filled = 0f
+                        // 놓아준 컷이 늦게 끝나면서 그사이 새로 찍기 시작한 컷을 건드리지 않게
+                        val gaveUp = recording !== mine
+                        if (!gaveUp) {
+                            recording = null
+                            filled = 0f
+                        }
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
                             fx.good(feedback)
                         } else {
                             part.delete()
-                            message = words["cut"]
+                            // 놓아준 컷은 까닭을 이미 알렸다
+                            if (!gaveUp) message = words[if (e.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) "full" else "cut"]
                         }
                         version++
                     }
                     else -> Unit
                 }
             }
+            recording = mine
         } catch (_: RuntimeException) {
             part.delete()
             message = words["not_ready"]
         }
+    }
+
+    // 다른 앱이 카메라를 가져가면 2초가 끝내 차지 않아 버튼과 뒤로 가기가 막힌다. 한참 동안 조금도 차지 않으면 놓아준다
+    LaunchedEffect(recording, trouble) {
+        val r = recording ?: return@LaunchedEffect
+        val known = trouble != null
+        var seen = -1f
+        while (!known && filled > seen) {
+            seen = filled
+            delay(STALL_MS)
+        }
+        recording = null
+        filled = 0f
+        r.stop()
+        // 까닭을 알면 그 글이 떠 있다가, 풀린 뒤에 다시 찍으라는 말이 나온다
+        message = words[if (known) "cut" else "stuck"]
+        if (!known) retry()
     }
 
     var micAsked by remember { mutableStateOf(false) }
@@ -236,6 +378,14 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         } else {
             start()
         }
+    }
+
+    // 볼륨 버튼과 리모컨으로도 찍는다
+    val pressed by rememberUpdatedState { onShutter() }
+    val covered = options || exporting != null
+    DisposableEffect(covered) {
+        if (!covered && volumeKeys) ShutterKeys.onPress = { pressed() }
+        onDispose { ShutterKeys.onPress = null }
     }
 
     fun export() {
@@ -253,7 +403,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                message = words["failed"]
+                // 만든 영상과 갤러리로 옮길 자리가 둘 다 있어야 한다
+                message = words[if (context.cacheDir.usableSpace < LOW_SPACE) "full" else "failed"]
             } finally {
                 exporting = null
             }
@@ -264,10 +415,16 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         when {
             exporting != null -> message = words["busy"]
             recording != null -> Unit
-            else -> onBack()
+            else -> {
+                Parting.leave(view, if (tinted) color else LookParams(null, 0f, 0f))
+                onBack()
+            }
         }
     }
     BackHandler { leave() }
+    val goBack by rememberUpdatedState { leave() }
+    // 4K 는 만드는 데 오래 걸린다. 화면이 꺼지면 앱이 멈춰서 영상이 끊긴다
+    KeepAwake(exporting != null)
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
     // 제목을 쓸 때 자판이 올라와도 카메라 화면이 줄지 않게 자판 자리는 빼고 비운다
@@ -288,7 +445,21 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         }
         VGap(8.dp)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)) {
+            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)
+                // 왼쪽으로 밀면 사진으로. 카메라 화면이 손가락을 먼저 받으니 지나가는 길에 보기만 한다
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var gone = Offset.Zero
+                        while (true) {
+                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                            if (e.changes.count { it.pressed } > 1) return@awaitEachGesture
+                            gone += e.changes[0].positionChangeIgnoreConsumed()
+                            if (e.changes.none { it.pressed }) break
+                        }
+                        if (gone.x < -64.dp.toPx() && -gone.x > abs(gone.y) * 1.5f) goBack()
+                    }
+                }) {
                 AndroidView(
                     factory = { ctx ->
                         PreviewView(ctx).apply {
@@ -296,32 +467,46 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                             scaleType = PreviewView.ScaleType.FILL_CENTER
                             controller = camera
+                            view = this
                         }
                     },
+                    update = { if (it.controller !== camera) it.controller = camera },
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         renderEffect = if (!tinted || color.isIdentity || size.width < 1f) null
                         else LookShader.previewEffect(color, size.width, size.height, 0f).asComposeRenderEffect()
                     },
                 )
+                Veil(veil)
+                // 고른 컷은 카메라 자리에서 틀어 본다. 누르면 카메라로 돌아간다
+                val watching = chosen?.takeIf { recording == null && exporting == null }
+                if (watching != null) ClipPlayer(watching.file) { chosen = null }
             }
         }
         VGap(8.dp)
         Column(Modifier.padding(horizontal = 20.dp)) {
             Txt(
-                message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
+                trouble?.text ?: message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
                 Type.Label,
             )
             VGap(4.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sel = chosen
                 val done = saved
+                val gone = erased
                 when {
                     exporting != null -> {
-                        Txt("만드는 중 $progress%", Type.Meta, Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Txt("만드는 중 $progress%", Type.Meta)
+                            VGap(8.dp)
+                            val part by animateFloatAsState(progress / 100f, label = "export")
+                            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Muted)
+                                .drawBehind { drawRect(Ink.Primary, size = Size(size.width * part.coerceIn(0f, 1f), size.height)) })
+                        }
                         LinkButton("그만두기") { exporting?.cancel() }
                     }
                     done != null -> {
-                        Txt("갤러리의 PhotoCoach 폴더에 저장했어요.", Type.Meta, Modifier.weight(1f))
+                        // 제목이나 색을 바꿔 바로 다시 만들 수 있게. 왼쪽 글자 줄에 맞춰 버튼 안쪽 여백만큼 당긴다
+                        Box(Modifier.weight(1f).offset(x = (-12).dp)) { LinkButton("영상 설정") { options = true } }
                         LinkButton("영상 보기", color = Ink.Primary) {
                             runCatching {
                                 context.startActivity(
@@ -335,12 +520,29 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
                         LinkButton("이 컷 지우기", color = Ink.Danger) {
                             store.delete(sel)
                             chosen = null
+                            erased = sel
                             version++
+                            // 지난 날의 컷을 다 지우면 그 날짜도 목록에서 사라지므로 오늘로 돌아간다
+                            if (clips.size == 1 && day != LocalDate.now()) {
+                                day = LocalDate.now()
+                                title = ""
+                            }
+                        }
+                    }
+                    gone != null && trouble == null && recording == null -> {
+                        Txt(gone.label + "에 찍은 컷을 지웠어요", Type.Meta, Modifier.weight(1f))
+                        LinkButton("되돌리기", color = Ink.Primary) {
+                            if (store.restore(gone)) {
+                                day = gone.day
+                                version++
+                            }
+                            erased = null
                         }
                     }
                     else -> {
                         Txt(if (clips.isEmpty()) words["empty"].orEmpty() else clips.size.toString() + "컷, 이어 붙이면 " + clips.size * 2 + "초", Type.Meta, Modifier.weight(1f))
-                        LinkButton("영상 설정", color = Ink.Primary) { if (recording == null) options = true }
+                        if (trouble != null) LinkButton("다시 시도", color = Ink.Primary) { retry() }
+                        else LinkButton("영상 설정", color = Ink.Primary) { if (recording == null) options = true }
                     }
                 }
             }
@@ -356,7 +558,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
         ) {
             items(clips, key = { it.file.path }) { c ->
                 // 찍는 중에는 컷을 고르거나 지우지 않는다
-                ClipCell(c, c == chosen) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
+                ClipCell(c, c == chosen, Modifier.animateItem()) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -367,7 +569,9 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, look: LookParams,
             }
             RecordButton(recording != null, filled, enabled = exporting == null) { onShutter() }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                if (clips.isNotEmpty() && exporting == null && recording == null) PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
+                androidx.compose.animation.AnimatedVisibility(clips.isNotEmpty() && exporting == null && recording == null, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut()) {
+                    PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
+                }
             }
         }
     }
@@ -426,20 +630,7 @@ private fun Options(
     VGap(8.dp)
     Txt("제목", Type.Label)
     VGap(8.dp)
-    BasicTextField(
-        title, { onTitle(it.take(VlogExport.TITLE_MAX)) },
-        Modifier.fillMaxWidth().semantics { contentDescription = "영상 제목" },
-        textStyle = Type.Body,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        cursorBrush = SolidColor(Ink.Primary),
-        decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                if (title.isEmpty()) Txt(words["title_hint"].orEmpty(), Type.Body, color = Ink.TextFaint)
-                inner()
-            }
-        },
-    )
+    TextBox(title, { onTitle(it.take(VlogExport.TITLE_MAX)) }, "영상 제목", words["title_hint"].orEmpty())
     VGap(8.dp)
     Txt(words["title_note"].orEmpty(), Type.Meta)
     Pick("찍은 시각", stamp, "넣기", "빼기", onStamp)
@@ -489,15 +680,18 @@ private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onClick: 
             drawArc(if (enabled) Ink.Text else Ink.Line, 0f, 360f, false, at, box, style = Stroke(w))
             if (on) drawArc(Ink.Danger, -90f, 360f * f, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
         }
+        // 동그라미가 네모로 오므라든다
+        val side by animateDpAsState(if (on) 28.dp else 56.dp, spring(dampingRatio = 0.7f, stiffness = 420f), label = "record side")
+        val corner by animateDpAsState(if (on) 8.dp else 28.dp, label = "record corner")
         Box(
-            Modifier.size(if (on) 28.dp else 56.dp).clip(if (on) SquircleShape(8.dp, Radii.SMOOTHING) else CircleShape)
+            Modifier.size(side).clip(RoundedCornerShape(corner))
                 .background(if (enabled) Ink.Danger else Ink.Muted),
         )
     }
 }
 
 @Composable
-private fun ClipCell(c: Clip, on: Boolean, onClick: () -> Unit) {
+private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
     val image by produceState<ImageBitmap?>(null, c.file.path) {
         value = withContext(Dispatchers.IO) { frameOf(c.file)?.asImageBitmap() }
@@ -505,7 +699,7 @@ private fun ClipCell(c: Clip, on: Boolean, onClick: () -> Unit) {
     // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
     val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     Box(
-        Modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
+        modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
             .width(wide).height(72.dp).clip(shape).background(Ink.Muted)
             .then(if (on) Modifier.border(2.dp, Ink.Primary, shape) else Modifier),
         contentAlignment = Alignment.BottomCenter,
@@ -513,6 +707,70 @@ private fun ClipCell(c: Clip, on: Boolean, onClick: () -> Unit) {
         image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         Box(Modifier.fillMaxWidth().background(Ink.Bg).padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
             Txt(c.label, Type.Meta, color = Ink.Text, maxLines = 1)
+        }
+    }
+}
+
+/** 컷 하나를 소리 없이 되풀이해 튼다. 첫 장면이 나오기 전에는 뒤의 카메라가 비쳐 까만 틈이 없다 */
+@Composable
+private fun ClipPlayer(file: File, onClose: () -> Unit) {
+    androidx.compose.runtime.key(file.path) {
+        val player = remember { MediaPlayer() }
+        var ratio by remember { mutableFloatStateOf(9f / 16f) }
+        var ready by remember { mutableStateOf(false) }
+        val owner = LocalLifecycleOwner.current
+        DisposableEffect(owner) {
+            // 앱을 내려 두면 멈추고, 돌아오면 이어서 튼다. 아직 준비되지 않았으면 거절하니 그대로 둔다
+            val watch = LifecycleEventObserver { _, e ->
+                if (e == Lifecycle.Event.ON_STOP) runCatching { if (player.isPlaying) player.pause() }
+                if (e == Lifecycle.Event.ON_START && ready) runCatching { player.start() }
+            }
+            owner.lifecycle.addObserver(watch)
+            onDispose {
+                owner.lifecycle.removeObserver(watch)
+                player.release()
+            }
+        }
+        BackHandler { onClose() }
+        Box(
+            Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
+                .pointerInput(Unit) { detectTapGestures { onClose() } },
+            contentAlignment = Alignment.Center,
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    TextureView(ctx).apply {
+                        isOpaque = false
+                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                            var out: Surface? = null
+                            override fun onSurfaceTextureAvailable(t: SurfaceTexture, w: Int, h: Int) {
+                                // 이미 틀고 있으면 새 자리만 알려 주고 나머지는 그대로 둔다 (setDataSource 가 거절한다)
+                                val s = Surface(t)
+                                out = s
+                                runCatching {
+                                    player.setSurface(s)
+                                    player.setDataSource(file.path)
+                                    player.isLooping = true
+                                    player.setVolume(0f, 0f)
+                                    player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) ratio = vw.toFloat() / vh }
+                                    player.setOnPreparedListener { ready = true; it.start() }
+                                    player.prepareAsync()
+                                }
+                            }
+
+                            override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = Unit
+                            override fun onSurfaceTextureUpdated(t: SurfaceTexture) = Unit
+                            override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {
+                                runCatching { player.setSurface(null) }
+                                out?.release()
+                                return true
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.aspectRatio(ratio),
+            )
+            Txt("찍은 컷", Type.Label, Modifier.align(Alignment.TopStart).padding(12.dp).background(Ink.GlassSolid, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
 }

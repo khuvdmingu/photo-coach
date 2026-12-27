@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -68,7 +70,7 @@ class TryControls(
 
 /** 용어 카드 내용. 시트 안에서 부른다 */
 @Composable
-fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit) {
+fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>, onOther: (Term) -> Unit, onPractice: () -> Unit, onGo: () -> Unit, onClose: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt(term.title, Type.Display.copy(fontSize = 22.sp))
@@ -81,10 +83,19 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
     }
     VGap(12.dp)
     Txt(term.oneLine, Type.Body)
-    when (term.id) {
-        "wb" -> WhitePractice(term)
-        "backlight" -> LightPractice(term)
-        else -> PairPractice(term) // 사진 짝이 없는 용어면 아무것도 그리지 않는다
+    // 카드를 연 채로 다른 용어로 넘어가면 고른 답도 새로 시작한다
+    key(term.id) {
+        when (term.id) {
+            "wb" -> WhitePractice(term, onPractice)
+            "backlight" -> LightPractice(term, onPractice)
+            else -> PairPractice(term, onPractice) // 사진 짝이 없는 용어면 아무것도 그리지 않는다
+        }
+    }
+    val goButton: @Composable () -> Unit = { if (term.go.isNotEmpty()) PillButton("카메라에서 해 보기", onClick = onGo) }
+    if (term.id != "horizon" && term.go.isNotEmpty()) {
+        VGap(8.dp)
+        goButton()
+        VGap(8.dp)
     }
     if (term.up.isNotBlank() || term.down.isNotBlank()) {
         VGap(12.dp)
@@ -102,7 +113,9 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
         VGap(16.dp)
         Txt("막대를 움직여 수평을 맞춰 보세요.", Type.Label)
         VGap(12.dp)
-        HorizonLesson()
+        HorizonLesson(onPractice)
+        VGap(12.dp)
+        goButton()
     }
     if (controls != null && term.tryKind != TryKind.NONE) {
         VGap(20.dp)
@@ -120,10 +133,29 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, onClose: () -> Unit
             Txt(if (controls.manualOn) "ISO와 셔터를 자동으로 돌리면 밝기를 조절할 수 있어요."
                 else "이 카메라에서는 밝기 보정을 지원하지 않아요.", Type.Soft)
         } else {
-            Txt(if (manual && !controls.proMode) "카드를 닫으면 다시 자동으로 돌아가요."
-                else "카드를 닫아도 바꾼 값이 유지돼요.", Type.Meta)
-            VGap(12.dp)
+            // 직접 바꿀 수 없는 카메라에서는 바꾼 값 이야기를 하지 않는다
+            val fixed = term.tryKind == TryKind.ISO && controls.isoRange == null || term.tryKind == TryKind.SHUTTER && controls.shutterRangeNs == null
+            if (!fixed) {
+                Txt(if (manual && !controls.proMode) "카드를 닫으면 다시 자동으로 돌아가요."
+                    else "카드를 닫아도 바꾼 값이 유지돼요.", Type.Meta)
+                VGap(12.dp)
+            }
             TryArea(term.tryKind, controls)
+        }
+    }
+    if (beside.isNotEmpty()) {
+        VGap(20.dp)
+        Hairline()
+        VGap(16.dp)
+        Txt("같이 보면 좋은 용어", Type.Section)
+        VGap(4.dp)
+        for (t in beside) Row(Modifier.fillMaxWidth().press { onOther(t) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Txt(t.name, Type.Label)
+                Txt(t.plain, Type.Meta)
+            }
+            HGap(8.dp)
+            Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
         }
     }
 }
@@ -142,8 +174,11 @@ private fun TryArea(kind: TryKind, c: TryControls) {
     when (kind) {
         TryKind.EXPOSURE -> {
             val ev = c.evIndex * c.evStep
-            Txt("밝기 " + signed(ev), Type.Label)
-            VGap(8.dp)
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Txt("밝기 " + signed(ev), Type.Label, Modifier.weight(1f))
+                // 막대로 꼭 0 에 맞추기 어렵다
+                if (c.evIndex != 0) LinkButton("0으로") { c.onEvIndex(0) }
+            }
             ValueSlider(
                 fraction = frac(c.evIndex.toFloat(), c.evMin.toFloat(), c.evMax.toFloat()),
                 onFraction = { f -> c.onEvIndex((c.evMin + f * (c.evMax - c.evMin)).roundToInt()) },

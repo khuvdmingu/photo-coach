@@ -131,13 +131,13 @@ class Voice(private val context: Context) {
             }
             _state.value = VoiceState.Error(
                 when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "잘 못 들었어요. 다시 눌러 말해 봐요"
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "잘 못 들었어요. 다시 눌러 말해 주세요."
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "마이크 권한이 필요해요"
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "인터넷 없이 듣는 한국어 음성 팩이 없어요"
                     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "다른 앱이 마이크를 쓰고 있어요"
                     SpeechRecognizer.ERROR_AUDIO -> "마이크 소리를 받지 못했어요"
                     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "이 폰에서는 한국어 음성 인식을 쓸 수 없어요"
-                    SpeechRecognizer.ERROR_CLIENT -> "음성 인식을 쓸 수 없어요. 잠시 뒤 다시 눌러 봐요"
+                    SpeechRecognizer.ERROR_CLIENT -> "음성 인식을 쓸 수 없어요. 잠시 뒤 다시 눌러 주세요."
                     else -> "음성 인식이 멈췄어요 (오류 $error)"
                 },
             )
@@ -148,7 +148,7 @@ class Voice(private val context: Context) {
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
             _state.value = VoiceState.Idle
             if (list.isEmpty()) {
-                _state.value = VoiceState.Error("잘 못 들었어요. 다시 눌러 말해 봐요")
+                _state.value = VoiceState.Error("잘 못 들었어요. 다시 눌러 말해 주세요.")
             } else {
                 onResult?.invoke(list)
             }

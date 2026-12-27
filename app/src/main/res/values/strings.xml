@@ -2,4 +2,6 @@
 <resources>
     <!-- 임시 이름. 정식 이름은 나중에 정한다 -->
     <string name="app_name">사진 코치</string>
+    <string name="short_vlog">2초 영상</string>
+    <string name="short_practice">사진 연습</string>
 </resources>

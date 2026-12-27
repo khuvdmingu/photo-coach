@@ -92,6 +92,9 @@ class Grade(
     }
 }
 
+/** 지운 필터를 있던 자리에 되돌린다. 그 사이 목록이 짧아졌으면 맨 뒤에 */
+fun List<Grade>.putBack(at: Int, g: Grade): List<Grade> = toMutableList().apply { add(at.coerceIn(0, size), g) }
+
 /** 값을 미리 꺼내 둔 계산기. 색 표 한 장을 만들 때 만 번 넘게 부르니 지도 찾기를 줄인다 */
 private class Baked(g: Grade) {
     private val gain = 2f.pow(g[Knob.EXPOSURE] * 2f)

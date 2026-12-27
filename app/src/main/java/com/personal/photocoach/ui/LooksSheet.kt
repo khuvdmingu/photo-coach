@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -129,6 +130,13 @@ fun ColumnScope.LooksContent(
         }
     }
     Spacer(Modifier.size(12.dp))
+    // 색감 없이 색온도만 남아 있으면 막대를 따로 보인다 (막대가 고른 색감 안에만 있어서 고칠 곳이 없다).
+    // 막대를 0 에 놓는 순간 사라지지 않게 색감이 바뀔 때만 다시 정한다
+    val warmOnly = remember(current == null) { current == null && warmth != 0f }
+    if (warmOnly) {
+        Column(Modifier.padding(horizontal = 12.dp)) { WarmthSlider(warmth, onWarmth) }
+        Spacer(Modifier.size(12.dp))
+    }
 
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxH), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (group == null) item(key = "photo") {
@@ -254,12 +262,7 @@ private fun LookRow(
                     ValueSlider(fraction = texture, onFraction = onTexture, modifier = Modifier.semantics { contentDescription = "질감 세기" })
                     Spacer(Modifier.size(4.dp))
                 }
-                Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
-                ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
-                Row(Modifier.fillMaxWidth()) {
-                    Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
-                    Txt("따뜻하게", Type.Meta)
-                }
+                WarmthSlider(warmth, onWarmth)
                 val setup = setupLabel(look)
                 if (setup != null) {
                     Spacer(Modifier.size(12.dp))
@@ -275,7 +278,8 @@ private fun LookRow(
                 }
 
                 var expanded by remember(look.id) { mutableStateOf(false) }
-                LinkButton(if (expanded) "설명 접기" else "촬영 요령과 질감 보기") { expanded = !expanded }
+                // 위 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
+                Row(Modifier.offset(x = (-12).dp)) { LinkButton(if (expanded) "설명 접기" else "촬영 요령과 질감 보기") { expanded = !expanded } }
                 if (expanded) {
                     if (look.tips.isNotEmpty()) {
                         Spacer(Modifier.size(8.dp))
@@ -322,6 +326,16 @@ private fun Swatch(colors: List<Long>) {
 /** 알갱이나 먼지처럼 질감 세기로 줄일 것이 있나 */
 private fun hasTexture(l: Look): Boolean =
     l.grain + l.dust + l.scratch + l.paper + l.leak + l.chroma + l.sharp + l.plate > 0f
+
+@Composable
+private fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {
+    Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
+    ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
+    Row(Modifier.fillMaxWidth()) {
+        Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
+        Txt("따뜻하게", Type.Meta)
+    }
+}
 
 private fun warmthLabel(w: Float): String = when {
     w > 0.02f -> "따뜻하게 " + (w * 100).roundToInt() + "%"

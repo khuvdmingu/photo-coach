@@ -81,6 +81,7 @@ fun SettingsScreen(
     var keepOriginal by remember { mutableStateOf(prefs.keepOriginal) }
     var liveThumbs by remember { mutableStateOf(prefs.liveThumbs) }
     var stamp by remember { mutableStateOf(prefs.stamp) }
+    var volumeKeys by remember { mutableStateOf(prefs.volumeKeys) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
     var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
     // 소리 크기를 고르면 그 크기로 한 번 들려준다
@@ -203,11 +204,19 @@ fun SettingsScreen(
                         }
                     }
                 }
+                ToggleRow(
+                    Ic.PhotoCamera, "볼륨 버튼으로 찍기",
+                    "볼륨 버튼이나 블루투스 리모컨을 누르면 찍어요. 폰을 세워 두거나 한 손으로 들 때 편해요. 끄면 볼륨 버튼은 소리 크기를 바꿔요.",
+                    volumeKeys,
+                ) {
+                    volumeKeys = it
+                    prefs.volumeKeys = it
+                }
                 VGap(8.dp)
                 Sub("저장")
                 ToggleRow(
                     Ic.HdrOn, "Ultra HDR",
-                    "밝은 곳이 더 밝게 빛나는 사진으로 저장해요. 색감을 입힌 사진은 이 정보가 빠져요.",
+                    "밝은 곳이 더 밝게 빛나는 사진으로 저장해요. 색감을 입혀도 남아요. HDR을 보여 주는 화면에서만 달라 보여요.",
                     ultraHdr,
                 ) {
                     ultraHdr = it
@@ -221,7 +230,7 @@ fun SettingsScreen(
                     raw = it
                     prefs.raw = it
                 }
-                ToggleRow(Ic.Timer, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. Ultra HDR 정보는 빠져요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
+                ToggleRow(Ic.Timer, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
                     stamp = it
                     prefs.stamp = it
                 }
@@ -247,7 +256,7 @@ fun SettingsScreen(
                             VGap(4.dp)
                         }
                         VGap(4.dp)
-                        Txt("기기에서 먼저 인식해요. 폰의 기본 음성 인식기를 쓰면 인터넷에 연결될 수 있어요.", Type.Meta)
+                        Txt("폰 안에서 먼저 알아들어요. 폰의 기본 음성 인식기를 쓰면 인터넷에 연결될 수 있어요.", Type.Meta)
                     }
                 }
             }

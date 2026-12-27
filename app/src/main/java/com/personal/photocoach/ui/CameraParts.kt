@@ -2,7 +2,24 @@ package com.personal.photocoach.ui
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -18,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -27,9 +45,13 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -40,16 +62,23 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -156,6 +185,27 @@ private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
     }
 }
 
+/** 바꿔 둔 밝기. 누르면 0 으로 돌아간다. 보이는 알약은 작아도 누르는 높이는 48dp */
+@Composable
+fun EvChip(ev: Float, modifier: Modifier = Modifier, onReset: () -> Unit) {
+    Box(
+        modifier.padding(horizontal = 12.dp).press(onReset).heightIn(min = 48.dp)
+            .semantics { contentDescription = "밝기 " + signed(ev) + ". 누르면 0으로 돌아가요" },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier.clip(TrackShape).background(Ink.Muted).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt("밝기", Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
+            Spacer(Modifier.size(4.dp))
+            Txt(signed(ev), Type.Readout)
+            Spacer(Modifier.size(8.dp))
+            Icon(Ic.Close, tint = Ink.TextSoft, size = 16.dp)
+        }
+    }
+}
+
 /**
  * 밝기 그래프. 왼쪽이 어두운 곳, 오른쪽이 밝은 곳. 끝이 뭉개지면 끝 막대가 노래지고 옆에 글로도 알린다.
  * 색감을 입히기 전 카메라 화면을 잰 값이다.
@@ -220,14 +270,55 @@ private val TrackShape = RoundedCornerShape(24.dp)
  */
 @Composable
 private fun ChoiceTrack(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val pill = remember { Pill() }
+    val slide = remember { Animatable(1f) }
+    // 새 칸으로 옮길 때만 미끄러진다. 처음 자리를 잡거나 글자가 바뀌어 칸 넓이만 달라지면 바로 맞춘다
+    LaunchedEffect(pill.moves) {
+        if (pill.moves == 0) return@LaunchedEffect
+        slide.snapTo(0f)
+        pill.started = pill.moves
+        slide.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 420f))
+    }
     Box(modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier.clip(TrackShape).background(Ink.Muted).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+        CompositionLocalProvider(LocalPill provides pill) {
+            Row(
+                Modifier.clip(TrackShape).background(Ink.Muted).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)
+                    .onPlaced { pill.track = it }
+                    .drawBehind {
+                        val to = pill.at ?: return@drawBehind
+                        // 움직임이 시작되기 전 한 프레임은 앞자리에 그린다
+                        val r = lerp(pill.from ?: to, to, if (pill.started == pill.moves) slide.value else 0f)
+                        drawRoundRect(Ink.Primary, r.topLeft, r.size, CornerRadius(r.minDimension / 2f))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
     }
 }
+
+/** 고르기 띠에서 고른 칸이 있는 자리. 띠가 바탕을 그 자리에 그린다 */
+private class Pill {
+    var track: LayoutCoordinates? = null
+    var key: Any? = null
+    var from by mutableStateOf<Rect?>(null)
+    var at by mutableStateOf<Rect?>(null)
+    var moves by mutableIntStateOf(0)
+    var started by mutableIntStateOf(0)
+
+    fun tell(who: Any, item: LayoutCoordinates) {
+        val t = track?.takeIf { it.isAttached && item.isAttached } ?: return
+        val r = t.localBoundingBoxOf(item, clipBounds = false)
+        if (key != null && key != who) {
+            from = at
+            moves++
+        }
+        key = who
+        if (at != r) at = r
+    }
+}
+
+private val LocalPill = compositionLocalOf<Pill?> { null }
 
 /**
  * 옆으로 미는 줄에서 고른 칸이 끝에 잘려 있으면 보이는 곳까지 민다. [key] 는 칸 넓이가 달라지는 것(글자 표시, 든 방향).
@@ -271,14 +362,17 @@ fun FloatChoice(
         LabelStyle.BOTH, LabelStyle.AUTO -> true
         LabelStyle.FEW -> on
     }
-    val fill by animateColorAsState(if (on) Ink.Primary else Ink.Muted, label = "choice")
-    val color = if (on) Ink.OnPrimary else Ink.TextIdle
+    // 띠 안에서는 띠가 고른 칸의 바탕을 그린다
+    val pill = LocalPill.current
+    val fill by animateColorAsState(if (!on) Ink.Muted else Ink.Primary, label = "choice")
+    val color by animateColorAsState(if (on) Ink.OnPrimary else Ink.TextIdle, tween(160), label = "choice text")
     Row(
         modifier.semantics {
             selected = on
             if (!showText) contentDescription = label
         }.press(onClick).defaultMinSize(minWidth = 48.dp).height(48.dp).padding(vertical = 4.dp)
-            .clip(CircleShape).background(fill).padding(horizontal = 12.dp),
+            .then(if (pill == null) Modifier.clip(CircleShape).background(fill) else if (on) Modifier.onPlaced { pill.tell(label, it) } else Modifier)
+            .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -298,12 +392,13 @@ fun FloatChoice(
 /**
  * 격자, 수평선, 음식 각도 원, 맞춤 모서리, 색감 안내선(가운데, 소실점), 영화 비율 선.
  * [holdDeg] 가 90, 270 이면 폰을 가로로 든 것이라 수평선도 세로로 눕혀 그린다.
+ * [tilt] 와 [fromFlat] 은 1초에 50번 바뀐다. 값이 아니라 읽는 법을 받아, 화면을 다시 만들지 않고 선만 다시 그린다.
  */
 @Composable
 fun Guides(
     scene: Scene,
-    tiltDeg: Float,
-    fromFlatDeg: Float,
+    tilt: () -> Float,
+    fromFlat: () -> Float,
     holdDeg: Int,
     good: Boolean,
     grid: Boolean,
@@ -314,8 +409,13 @@ fun Guides(
     radial: Boolean = false,
 ) {
     val corner by animateColorAsState(if (good) Ink.Good else Color.White.copy(alpha = 0.5f), label = "corner")
-    val levelOk = abs(tiltDeg) < Signals.LEVEL_OK_DEG
-    val flat = fromFlatDeg < 35f
+    // 다 맞으면 모서리가 안으로 조여든다
+    val inset by animateDpAsState(if (good) 20.dp else 16.dp, spring(dampingRatio = 0.5f, stiffness = 420f), label = "inset")
+    val levelOk by remember(tilt) { derivedStateOf { abs(tilt()) < Signals.LEVEL_OK_DEG } }
+    // 수평이 맞으면 끊긴 선이 가운데로 이어진다
+    val joined by animateFloatAsState(if (levelOk) 1f else 0f, spring(stiffness = 600f), label = "joined")
+    val levelInk by animateColorAsState(if (levelOk) Ink.Good else Ink.Warn, label = "level")
+    val flat by remember(fromFlat) { derivedStateOf { fromFlat() < 35f } }
     val landscape = holdDeg == 90 || holdDeg == 270
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
@@ -376,7 +476,7 @@ fun Guides(
         }
 
         // 맞춤 모서리 (네 귀퉁이)
-        val pad = 16.dp.toPx()
+        val pad = inset.toPx()
         val len = 24.dp.toPx()
         val cw = 2.dp.toPx()
         val cs = listOf(
@@ -393,33 +493,26 @@ fun Guides(
         val c = Offset(w / 2f, h / 2f)
         if (level && !flat && scene != Scene.FOOD) {
             // 수평선: 세상의 수평을 따라 기울어 보이는 선 + 가운데 고정 짧은 선
-            val color = if (levelOk) Ink.Good else Ink.Warn
             val half = min(w, h) * 0.32f
+            val gap = half * 0.3f * (1f - joined)
             rotate(-holdDeg.toFloat(), c) {
                 drawLine(Color.White.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
             }
-            rotate(tiltDeg - holdDeg, c) {
-                drawLine(color, Offset(c.x - half, c.y), Offset(c.x - half * 0.3f, c.y), 2.dp.toPx())
-                drawLine(color, Offset(c.x + half * 0.3f, c.y), Offset(c.x + half, c.y), 2.dp.toPx())
+            rotate(tilt() - holdDeg, c) {
+                drawLine(levelInk, Offset(c.x - half, c.y), Offset(c.x - gap, c.y), 2.dp.toPx())
+                drawLine(levelInk, Offset(c.x + gap, c.y), Offset(c.x + half, c.y), 2.dp.toPx())
             }
         }
         if ((scene == Scene.FOOD || scene == Scene.OBJECT) && flat) {
             // 음식, 물건 위에서 찍기: 기운 만큼 점이 원 밖으로 밀려난다
             val r = 36.dp.toPx()
+            val fromFlatDeg = fromFlat()
             val ok = fromFlatDeg < 6f
             val col = if (ok) Ink.Good else Ink.Warn
             drawCircle(col, r, c, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
             val push = (fromFlatDeg / 35f).coerceIn(0f, 1f) * r * 1.6f
             drawCircle(col, 7.dp.toPx(), Offset(c.x, c.y + push))
         }
-    }
-}
-
-/** 누른 곳 초점 동그라미 */
-@Composable
-fun FocusRing(at: Offset) {
-    Canvas(Modifier.fillMaxSize()) {
-        drawCircle(Color.White.copy(alpha = 0.9f), 32.dp.toPx(), at, style = Stroke(2.dp.toPx()))
     }
 }
 
@@ -466,7 +559,7 @@ fun TipCard(
         return
     }
     var expanded by remember(tip.id) { mutableStateOf(false) }
-    Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape)
+    Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape).animateContentSize(spring(stiffness = 700f))
         .padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt(tip.text, Type.Label, Modifier.weight(1f))
@@ -555,17 +648,31 @@ fun GoodBadge(
     }
 }
 
-/** 셔터. 타이머가 돌면 남은 초, 색을 입히는 중이면 테두리가 크림색 */
+/**
+ * 셔터. 타이머가 돌면 남은 초와 줄어드는 고리, 저장하는 중이면 도는 고리.
+ * 다 맞으면 고리가 초록으로 바뀌며 한 번 퍼진다. [shots] 가 늘면 가운데가 눌렸다 튀어 오른다.
+ * @param left 타이머가 남은 만큼 (0..1)
+ */
 @Composable
-fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f, onClick: () -> Unit) {
-    val ring by animateColorAsState(
-        when {
-            busy -> Ink.Primary
-            good -> Ink.Good
-            else -> Ink.Text
-        },
-        label = "ring",
-    )
+fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f, left: Float = 1f, shots: Int = 0, onClick: () -> Unit) {
+    val ring by animateColorAsState(if (good) Ink.Good else Ink.Text, label = "ring")
+    val wave = remember { Animatable(1f) }
+    LaunchedEffect(good) {
+        if (!good) return@LaunchedEffect wave.snapTo(1f)
+        wave.snapTo(0f)
+        wave.animateTo(1f, tween(700, easing = LinearOutSlowInEasing))
+    }
+    val first = remember { shots }
+    val core = remember { Animatable(1f) }
+    LaunchedEffect(shots) {
+        if (shots == first) return@LaunchedEffect
+        core.snapTo(0.8f)
+        core.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
+    }
+    // 저장하는 동안만 돈다
+    val spin = if (busy) rememberInfiniteTransition(label = "saving").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spin") else null
+    // 타이머 고리는 초가 바뀔 때마다 1초에 걸쳐 다음 자리까지 줄어든다
+    val sweep by animateFloatAsState(if (countdown > 0) left else 1f, if (countdown > 0) tween(1000, easing = LinearEasing) else snap(), label = "timer")
     Box(
         Modifier.semantics {
             contentDescription = when {
@@ -574,14 +681,28 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f,
                 else -> "사진 찍기"
             }
             if (busy) disabled()
-        }.press(onClick).size(76.dp).clip(CircleShape).background(Ink.Bg).border(4.dp, ring, CircleShape).padding(8.dp)
-            .clip(CircleShape).background(if (busy) Ink.Primary else Ink.Text),
+        }.press(onClick).size(76.dp).drawBehind {
+            val w = 4.dp.toPx()
+            val r = size.minDimension / 2f
+            if (wave.value < 1f) drawCircle(Ink.Good.copy(alpha = 0.7f * (1f - wave.value)), r + 12.dp.toPx() * wave.value, style = Stroke(w * (1f - wave.value * 0.5f)))
+            drawCircle(Ink.Bg, r)
+            if (busy || countdown > 0) drawCircle(Ink.Line, r - w / 2f, style = Stroke(w)) else drawCircle(ring, r - w / 2f, style = Stroke(w))
+            if (busy || countdown > 0) drawArc(
+                Ink.Primary, -90f + (spin?.value ?: 0f), if (busy) 80f else 360f * sweep, false, Offset(w / 2f, w / 2f),
+                androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round),
+            )
+        }.padding(8.dp).graphicsLayer {
+            scaleX = core.value
+            scaleY = core.value
+        }.clip(CircleShape).background(if (busy) Ink.Primary else Ink.Text),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) {
             Icon(Ic.PhotoCamera, tint = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot })
         } else if (countdown > 0) {
-            Txt(countdown.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot })
+            AnimatedContent(countdown, contentAlignment = Alignment.Center, label = "count", transitionSpec = {
+                (fadeIn(tween(160)) + scaleIn(tween(220, easing = LinearOutSlowInEasing), 1.5f)).togetherWith(fadeOut(tween(120)))
+            }) { n -> Txt(n.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot }) }
         }
     }
 }
@@ -617,8 +738,12 @@ fun ZoomBar(
     stops: List<Float>,
     rot: Float,
     modifier: Modifier = Modifier,
+    /** 끌다가 칩 배율을 지날 때 */
+    onStep: () -> Unit = {},
     onZoom: (Float) -> Unit,
 ) {
+    val step by rememberUpdatedState(onStep)
+    val stopsNow by rememberUpdatedState(stops)
     var dragging by remember { mutableStateOf(false) }
     var target by remember { mutableFloatStateOf(zoom) }
     val zoomNow by rememberUpdatedState(zoom)
@@ -641,7 +766,9 @@ fun ZoomBar(
                     change.consume()
                     val r = rangeNow
                     // 오른쪽으로 끌면 가까이 (배율 올림)
+                    val before = target
                     target = (target * exp(dx / unit)).coerceIn(r.start, r.endInclusive)
+                    if (crossedStop(before, target, stopsNow)) step()
                     set(target)
                 }
             },
@@ -664,8 +791,10 @@ fun ZoomBar(
                     val exact = abs(z - zoom) < 0.05f
                     val label = if (!exact && z == nearest) zoomLabel(round1(zoom)) else zoomLabel(z).removeSuffix("배")
                     val on = exact || z == nearest && abs(z - zoom) >= 0.05f
+                    val wide by animateDpAsState(if (on) 44.dp else 40.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "stop")
+                    val ink by animateColorAsState(if (on) Ink.Primary else Ink.TextIdle, label = "stop")
                     Box(
-                        Modifier.semantics { selected = on; contentDescription = zoomLabel(z) }.press { onZoom(z) }.size(if (on) 44.dp else 40.dp).clip(CircleShape)
+                        Modifier.semantics { selected = on; contentDescription = zoomLabel(z) }.press { onZoom(z) }.size(wide).clip(CircleShape)
                             .background(Ink.Muted)
                             .graphicsLayer { rotationZ = rot },
                         contentAlignment = Alignment.Center,
@@ -673,7 +802,7 @@ fun ZoomBar(
                         Txt(
                             label,
                             Type.Label.copy(fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
-                            color = if (on) Ink.Primary else Ink.TextIdle,
+                            color = ink,
                             maxLines = 1,
                         )
                     }

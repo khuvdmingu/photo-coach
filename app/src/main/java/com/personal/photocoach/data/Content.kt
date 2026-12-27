@@ -55,6 +55,19 @@ data class Tip(
 /** 직접 해 보기 종류 */
 enum class TryKind { EXPOSURE, ISO, SHUTTER, WB, ZOOM, NONE }
 
+/**
+ * 용어 찾기. 이름이나 영어가 맞는 것이 앞, 뜻풀이에만 있는 것이 뒤.
+ * 띄어쓰기와 대소문자는 가리지 않고, 아직 덜 친 글자(조리ㄱ)의 홀로 선 자음과 모음은 뺀다.
+ */
+fun findTerms(terms: List<Term>, query: String): List<Term> {
+    fun flat(s: String) = s.filterNot { it.isWhitespace() }.lowercase()
+    val q = flat(query).trimEnd { it in 'ㄱ'..'ㅣ' }
+    if (q.isEmpty()) return if (query.isBlank()) terms else emptyList()
+    val (named, rest) = terms.partition { q in flat(it.name) || q in flat(it.en) }
+    val (plain, others) = rest.partition { q in flat(it.plain) }
+    return named + plain + others.filter { q in flat(it.oneLine) || q in flat(it.whenToUse) }
+}
+
 /** 용어 카드. assets/coach/terms.json */
 data class Term(
     val id: String,
@@ -72,6 +85,17 @@ data class Term(
     val ask: String,
     /** 고른 뒤 사진 밑에 나오는 이름. 사진 둘이면 둘째가 권하는 쪽 */
     val choices: List<String>,
+    /** 용어 모음에서 묶는 갈래 (terms.json 의 kinds) */
+    val kind: String = "",
+    /** 카드 맨 아래에서 이어 볼 용어 */
+    val see: List<String> = emptyList(),
+    /** 카메라에서 해 보기: 몸을 어떻게 움직여 찍을지 한 줄. 비어 있으면 해 볼 것이 없다 */
+    val go: String = "",
+    /** 해 볼 때 맞춰 둘 장면과 촬영 모드. null 이면 그대로 둔다 */
+    val goScene: Scene? = null,
+    val goMode: String? = null,
+    /** 해 보는 동안 켜 둘 안내선: grid(격자), center(가운데 십자), level(수평선) */
+    val goGuide: String? = null,
 ) {
     /** 노출 보정(Exposure Compensation) */
     val title: String get() = if (en.isBlank() || en == name) name else "$name($en)"
@@ -97,10 +121,16 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 자리를 바꿔 더 찍기의 문장 */
     val series: Map<String, String>,
     /** 결과 카드의 문장 */
-    val card: Map<String, String>) {
+    val card: Map<String, String>,
+    /** 용어 갈래의 이름. 순서도 이대로 보인다 */
+    val kinds: Map<String, String> = emptyMap(),
+    /** 때에 맞춰 권하는 연습 */
+    val now: Map<String, TryList> = emptyMap()) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
+    /** [t] 와 같이 보면 좋은 용어 */
+    fun beside(t: Term): List<Term> = t.see.mapNotNull { termById[it] }
     fun look(id: String?): Look? = id?.let { lookById[it] }
 
     companion object {
@@ -108,12 +138,18 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
         fun placeBook(context: Context) =
             com.personal.photocoach.coach.PlaceBook(context.readAsset("coach/places.json"), context.readAsset("coach/nudges.json"))
 
+        fun parseNow(o: JSONObject): Map<String, TryList> = o.keys().asSequence().associateWith {
+            val one = o.getJSONObject(it)
+            TryList(one.getString("say"), one.getJSONArray("ids").strings())
+        }
+
         fun load(context: Context): Content {
             val root = JSONObject(context.readAsset("coach/tips.json"))
             val tips = parseTips(root)
             val guides = root.getJSONObject("framing")
             val framing = guides.keys().asSequence().associateWith { guides.getJSONArray(it).strings() }
-            val terms = parseTerms(context.readAsset("coach/terms.json"))
+            val termRoot = JSONObject(context.readAsset("coach/terms.json"))
+            val terms = parseTerms(termRoot)
             val looks = Looks.parse(context.readAsset("coach/looks.json"))
             val why = root.getJSONObject("reasons")
             val reasons = why.keys().asSequence().associateWith { why.getString(it) }
@@ -130,14 +166,16 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val spot = root.getJSONObject("spotlight")
             val spotlight = spot.keys().asSequence().associateWith { spot.getString(it) }
             fun words(name: String) = root.getJSONObject(name).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
+            val kinds = termRoot.getJSONObject("kinds")
             return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight,
-                words("quiz"), words("series"), words("card"))
+                words("quiz"), words("series"), words("card"), kinds.keys().asSequence().associateWith { kinds.getString(it) },
+                parseNow(termRoot.getJSONObject("now")))
         }
 
         private fun Context.readAsset(path: String): String =
             assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-        private fun parseTips(json: JSONObject): List<Tip> {
+        internal fun parseTips(json: JSONObject): List<Tip> {
             val arr = json.getJSONArray("tips")
             return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
@@ -164,8 +202,8 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             }
         }
 
-        private fun parseTerms(json: String): List<Term> {
-            val arr = JSONObject(json).getJSONArray("terms")
+        private fun parseTerms(root: JSONObject): List<Term> {
+            val arr = root.getJSONArray("terms")
             return (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 Term(
@@ -179,6 +217,12 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
                     whenToUse = o.optString("when", ""),
                     lesson = o.optJSONArray("lesson").strings(),
                     ask = o.optString("ask", ""),
+                    kind = o.optString("kind", ""),
+                    see = o.optJSONArray("see").strings(),
+                    go = o.optString("go", ""),
+                    goScene = o.optString("goScene").takeIf { it.isNotEmpty() }?.let { Scene.of(it) },
+                    goMode = o.optString("goMode").takeIf { it.isNotEmpty() },
+                    goGuide = o.optString("goGuide").takeIf { it.isNotEmpty() },
                     choices = o.optJSONArray("choices").strings(),
                     tryKind = when (o.optString("try")) {
                         "exposure" -> TryKind.EXPOSURE

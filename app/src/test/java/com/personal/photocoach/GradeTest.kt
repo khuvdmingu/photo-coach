@@ -6,6 +6,7 @@ import com.personal.photocoach.color.Knob
 import com.personal.photocoach.color.LutBaker
 import com.personal.photocoach.color.Part
 import com.personal.photocoach.color.XmpPreset
+import com.personal.photocoach.color.putBack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -51,6 +52,14 @@ class GradeTest {
                 before = o
             }
         }
+    }
+
+    /** 지운 필터는 있던 자리로 돌아온다 */
+    @Test
+    fun deletedFilterComesBack() {
+        val all = listOf("가", "나", "다").map { Grade(it, mapOf("temp" to 0.3f)) }
+        for (x in all) assertEquals(all, (all - x).putBack(all.indexOf(x), x))
+        assertEquals(listOf(all[2]), emptyList<Grade>().putBack(2, all[2]))
     }
 
     @Test

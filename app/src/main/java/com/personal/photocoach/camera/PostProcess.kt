@@ -10,9 +10,11 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.toArgb
 import com.personal.photocoach.coach.Glow
+import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.ui.Ink
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -63,7 +65,7 @@ object PostProcess {
         val opened = open(context, uri) ?: return null
         val tags = opened.tags
         var bmp = opened.bmp
-        // 원본을 지우면 잃는 것이 있으면 남긴다: 줄여서 연 큰 사진(50MP 이상), 색을 입혀 HDR(게인맵)이 빠지는 Ultra HDR 사진
+        // 원본을 지우면 잃는 것이 있으면 남긴다: 줄여서 연 큰 사진(50MP 이상), Ultra HDR 사진(밝기 지도를 옮긴 결과를 폰에서 확인할 때까지)
         val mustKeep = opened.shrunk || (opened.gainmap && !params.isIdentity)
 
         // 1) 영화 비율 (가로 사진만)
@@ -76,6 +78,9 @@ object PostProcess {
                 bmp = c
             }
         }
+
+        // Ultra HDR 사진이면 밝기 지도를 집어 두었다가 다 고친 뒤 얹는다
+        val light = hdrOf(bmp)
 
         // 2) 색 입히기 (GPU)
         var out = if (params.isIdentity) {
@@ -90,6 +95,8 @@ object PostProcess {
         // 3) 날짜 도장. 색과 질감 위에 찍는다
         if (stamp) out = stamped(out, stampText(tags[ExifInterface.TAG_DATETIME_ORIGINAL] ?: tags[ExifInterface.TAG_DATETIME]))
 
+        if (Build.VERSION.SDK_INT >= 34) light?.onto(out)
+
         val saved = save(
             context, out, tags,
             name = if (label.isNotEmpty()) name + "_" + label else if (params.isIdentity) name + "_date" else name + "_color",
@@ -100,13 +107,19 @@ object PostProcess {
     }
 
     /** 주인공 살리기. 원본은 그대로 두고 새 사진으로 저장한다 */
-    fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float): Uri? {
+    fun spotlight(context: Context, uri: Uri, glow: Glow, power: Float, mood: SpotMood): Uri? {
         val opened = open(context, uri) ?: return null
         val bmp = opened.bmp
-        val out = SpotShader.render(bmp, glow, power)
+        val light = hdrOf(bmp)
+        val out = SpotShader.render(bmp, glow, power, mood)
         bmp.recycle()
+        if (Build.VERSION.SDK_INT >= 34) light?.onto(out)
         return save(context, out, opened.tags, nameOf(context, uri) + "_focus", "focus")
     }
+
+    /** 메모리가 모자라 밝기 지도를 못 읽어도 사진은 저장한다 */
+    private fun hdrOf(bmp: Bitmap): HdrLight? =
+        if (Build.VERSION.SDK_INT >= 34) runCatching { HdrLight.of(bmp) }.getOrNull() else null
 
     private fun nameOf(context: Context, uri: Uri): String =
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
@@ -183,7 +196,7 @@ object PostProcess {
             inSampleSize = sample
         }
         val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
-        val gainmap = android.os.Build.VERSION.SDK_INT >= 34 && bmp.hasGainmap()
+        val gainmap = Build.VERSION.SDK_INT >= 34 && bmp.hasGainmap()
 
         // 3) 방향 바로 세우기
         val deg = when (orientation) {

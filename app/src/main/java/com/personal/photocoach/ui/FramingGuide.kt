@@ -2,11 +2,13 @@ package com.personal.photocoach.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.view.TextureView
+import androidx.activity.compose.LocalActivity
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -478,6 +481,18 @@ fun rememberPhoto(uri: Uri, side: Int): State<ImageBitmap?> {
     }
 }
 
+/** Ultra HDR 사진을 보여 주는 동안만 창을 HDR 로 바꾼다. 카메라 화면까지 밝아지지 않게 나가면 되돌린다 */
+@Composable
+fun HdrWindow(photo: ImageBitmap?) {
+    val window = LocalActivity.current?.window ?: return
+    val on = Build.VERSION.SDK_INT >= 34 && photo?.asAndroidBitmap()?.hasGainmap() == true
+    DisposableEffect(window, on) {
+        val before = window.colorMode
+        if (on) window.colorMode = ActivityInfo.COLOR_MODE_HDR
+        onDispose { if (on) window.colorMode = before }
+    }
+}
+
 data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
 
 @Composable
@@ -489,32 +504,52 @@ fun ColumnScope.ShotCard(
     numbers: Boolean,
     close: () -> Unit,
     onTerm: (Term) -> Unit,
+    onZoom: () -> Unit,
     onSpotlight: () -> Unit,
     onSeries: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
+    /** 해 보기로 찍은 사진이면 그 용어 */
+    tried: Term? = null,
+    onAgain: (Term) -> Unit,
     /** 가로로 들면 시트가 낮아서 사진을 줄여야 글과 버튼이 보인다 */
     low: Boolean = false,
     gallery: () -> Unit,
 ) {
     var lines by remember { mutableStateOf(true) }
     val image by rememberPhoto(shot.uri, 1080)
+    HdrWindow(image)
     val tall = if (low) 144.dp else 240.dp
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("돌아보기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", onClick = close)
+        LinkButton("닫기", color = Ink.TextSoft, onClick = close)
     }
     // 사진이 열리기 전에도 자리를 잡아 두어 아래 글이 밀리지 않게 한다
     if (image == null) Box(Modifier.fillMaxWidth().height(tall).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))
     image?.let { bitmap ->
         Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = tall).aspectRatio(bitmap.width.toFloat() / bitmap.height)
-            .clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
+            .press(onZoom).clip(SquircleShape(Radii.Field, Radii.SMOOTHING))) {
             Image(bitmap, "방금 찍은 사진", Modifier.fillMaxSize())
             if (lines && shot.guide != null) FrameMarks(shot.guide, null, Modifier.fillMaxSize(), review = true)
         }
     }
     // 사진에 그린 선이라 사진 바로 밑에 둔다
-    if (shot.guide != null) Row(Modifier.offset(x = (-12).dp)) { LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines } }
-    else VGap(12.dp)
+    Row(Modifier.offset(x = (-12).dp)) {
+        LinkButton("크게 보기", onClick = onZoom)
+        if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
+    }
+    tried?.let { t ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PracticeSample(t.id, Modifier.size(96.dp))
+            HGap(16.dp)
+            Column(Modifier.weight(1f)) {
+                Txt(words.getValue("tried"), Type.Label)
+                VGap(4.dp)
+                Txt(t.go, Type.Soft)
+            }
+        }
+        Row(Modifier.offset(x = (-12).dp)) { LinkButton("한 번 더 해 보기", color = Ink.Primary) { onAgain(t) } }
+        VGap(8.dp)
+    }
     val l = shot.lesson
     if (l.good) {
         Txt(words.getValue("good"), Type.Body)

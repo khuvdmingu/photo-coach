@@ -2,4 +2,6 @@
 <resources>
     <!-- Duo 다크 테마 바탕색 (src/index.css 의 background) -->
     <color name="ic_bg">#FF0F1115</color>
+    <!-- ui/Tokens.kt 의 Primary -->
+    <color name="ic_cream">#FFFFE0AD</color>
 </resources>

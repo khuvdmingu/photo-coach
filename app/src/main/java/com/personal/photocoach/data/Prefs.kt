@@ -1,6 +1,7 @@
 package com.personal.photocoach.data
 
 import android.content.Context
+import com.personal.photocoach.coach.SpotMood
 
 /** 작은 설정과 기록. 기기 밖으로 나가지 않는다 (백업 꺼 둠) */
 class Prefs(context: Context) {
@@ -17,6 +18,24 @@ class Prefs(context: Context) {
     var scene: Scene
         get() = Scene.of(sp.getString("scene", null))
         set(v) = str("scene", v.id)
+
+    /** 초점을 잡고 위아래로 끌면 밝기가 바뀐다는 것을 한 번 알렸나 */
+    var lightTold: Boolean
+        get() = sp.getBoolean("lightTold", false)
+        set(v) = bool("lightTold", v)
+
+    /** 볼륨 버튼으로 찍기. 끄면 볼륨 버튼은 소리 크기를 바꾼다 */
+    var volumeKeys: Boolean
+        get() = sp.getBoolean("volumeKeys", true)
+        set(v) = bool("volumeKeys", v)
+
+    /** 끝까지 해 본 사진 연습 (용어 id, 구도 찾기는 quiz). 카메라에서 찍어 본 것은 앞에 shot: 이 붙어 따로 들어간다 */
+    val practiced: Set<String>
+        get() = sp.getStringSet("practiced", emptySet())?.toSet() ?: emptySet()
+
+    fun addPracticed(id: String) {
+        if (id !in practiced) sp.edit().putStringSet("practiced", practiced + id).apply()
+    }
 
     /** 한 번이라도 카드를 본 용어 (배운 용어 모음) */
     val learned: Set<String>
@@ -164,4 +183,14 @@ class Prefs(context: Context) {
     var lookAmount: Float
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()
+
+    /** 색온도 느낌 -1(차갑게)..1(따뜻하게) */
+    var lookWarmth: Float
+        get() = sp.getFloat("look_warmth", 0f)
+        set(v) = sp.edit().putFloat("look_warmth", v).apply()
+
+    /** 주인공 살리기에서 마지막으로 고른 분위기 */
+    var spotMood: SpotMood
+        get() = SpotMood.of(sp.getString("spot_mood", null))
+        set(v) = sp.edit().putString("spot_mood", v.key).apply()
 }
