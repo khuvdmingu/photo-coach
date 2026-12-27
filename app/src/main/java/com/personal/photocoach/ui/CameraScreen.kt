@@ -1053,11 +1053,12 @@ fun CameraScreen(
         }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
     }
     fun saveCard(uri: Uri, facts: List<Pair<String, String>>) {
+        android.util.Log.w("photocoach-card", "누름 $uri 만드는 중=$cardSaving")
         if (cardSaving) return
         cardSaving = true
         notice = Notice("결과 카드를 만들고 있어요", ms = 30_000L)
         scope.launch {
-            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.card(context, uri, facts) }.getOrNull() }
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.card(context, uri, facts) }.onFailure { android.util.Log.w("photocoach-card", "실패", it) }.also { android.util.Log.w("photocoach-card", "끝 $uri -> ${it.getOrNull()}") }.getOrNull() }
             cardSaving = false
             notice = if (saved == null) Notice(content.card.getValue("failed"))
                 else Notice(content.card.getValue("saved"), "보내기", ms = 9000L) { share(saved) }

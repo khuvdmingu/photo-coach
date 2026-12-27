@@ -1345,6 +1345,42 @@ def graph():
                 shot(name)
 
 
+def card_only():
+    """가로에서 결과 카드를 되풀이해 만든다. 누른 자리와 누른 바로 뒤, 생긴 파일을 모두 남긴다"""
+    files = lambda: [n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith("_card.jpg")]
+    for i in range(10):
+        hold("up" if i in (0, 9) else "left")
+        had = len(files())
+        tap("사진 찍기", exact=True, wait=2)
+        if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6)):
+            continue
+        for _ in range(5):
+            at = find("결과 카드 만들기", exact=True, last=True)
+            if at:
+                break
+            adb("shell", "input", "swipe", "140", "1180", "520", "1180", "500")
+            time.sleep(1.5)
+        log("%d번째: 버튼 자리 %s" % (i, at))
+        if not at:
+            shot("nobutton_%d" % i)
+            back()
+            continue
+        shot("before_%d" % i)
+        adb("shell", "input", "tap", str(at[0]), str(at[1]))
+        time.sleep(0.5)
+        shot("tapped_%d" % i)
+        for _ in range(40):
+            if len(files()) > had:
+                break
+            time.sleep(1)
+        log("%d번째: 카드 %d -> %d" % (i, had, len(files())))
+        shot("after_%d" % i)
+        if len(files()) == had and find("결과 카드 만들기", exact=True, last=True):
+            back()
+        time.sleep(8)
+    log(adb("logcat", "-d", "-s", "photocoach-card:*")[-4000:])
+
+
 def result_card(file="91_card"):
     tap("사진 찍기", exact=True, wait=2)
     if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and reach("결과 카드 만들기"):
@@ -1400,6 +1436,9 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
+    if "card" in sys.argv[3:]:
+        card_only()
+        return
     if "sturdy" in sys.argv[3:]:
         sturdy()
         return
