@@ -215,6 +215,11 @@ class Prefs(context: Context) {
         get() = sp.getFloat("look_warmth", 0f)
         set(v) = sp.edit().putFloat("look_warmth", v).apply()
 
+    /** 색감을 입혀도 피부색은 원래 색에 가깝게 */
+    var keepSkin: Boolean
+        get() = sp.getBoolean("keep_skin", false)
+        set(v) = sp.edit().putBoolean("keep_skin", v).apply()
+
     /** 주인공 살리기에서 마지막으로 고른 분위기 */
     var spotMood: SpotMood
         get() = SpotMood.of(sp.getString("spot_mood", null))

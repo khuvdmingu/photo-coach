@@ -251,6 +251,40 @@ class SavedColorTest {
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
     }
 
+    /** 피부색 지키기: 얼굴은 원래 색에 가까워지고, 회색과 풀과 하늘은 그대로이며, 화면과 저장이 같다 */
+    @Test fun keepSkinTouchesOnlySkin() {
+        val look = content.looks.first { it.id == "y2026m" }.let { it.copy(grain = 0f, vignette = 0f, soft = 0f, halation = 0f) }
+        val off = LookParams(look, 1f, 0f, 0f)
+        val on = off.copy(skin = true)
+        fun flat(c: Int) = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+        fun rgb(c: Int) = listOf(Color.red(c), Color.green(c), Color.blue(c))
+        fun shade(c: Int, p: LookParams) = rgb(LookShader.render(flat(c), p).getPixel(32, 32))
+        // 색상 각도. 살은 20도 안팎이고 청록으로 물들면 커진다
+        fun hue(c: List<Int>) = FloatArray(3).also { Color.RGBToHSV(c[0], c[1], c[2], it) }[0]
+        for (c in listOf(0xFFE8BFA6, 0xFFC68E70, 0xFF7A4E3A)) {
+            val was = hue(rgb(c.toInt()))
+            val plain = hue(shade(c.toInt(), off))
+            val kept = hue(shade(c.toInt(), on))
+            log("피부 %x: 원래 %.0f도, 색감 %.0f도, 지키기 %.0f도".format(c, was, plain, kept))
+            assertTrue("%x".format(c), abs(kept - was) < abs(plain - was) * 0.6f)
+        }
+        for (c in listOf(0xFF808080, 0xFFF4F4F4, 0xFF4F7A32, 0xFF6FA0D8, 0xFFC02020)) {
+            val a = shade(c.toInt(), off)
+            val b = shade(c.toInt(), on)
+            assertTrue("%x $a $b".format(c), a.indices.all { abs(a[it] - b[it]) <= 3 })
+        }
+        val photo = photos.first { it.first == "skin" }.second
+        val worn = LookParams(content.looks.first { it.id == "y2026m" }, 1f, 0f, skin = true)
+        val seen = onScreen(photo, worn)
+        val saved = PostProcess.apply(app, insert(scaled(photo, W * 2, H * 2), "qc_keep"), worn, null, false, "keep", "qc_keep", 0)
+        val got = open(saved!!)
+        val (mean, max) = gap(seen, got)
+        log("피부색 지키기 화면과 저장: 평균 %.1f 최대 %.1f".format(mean, max))
+        sheet("keep_skin", listOf("원본" to photo, "색감만" to onScreen(photo, worn.copy(skin = false)), "피부색 지키기" to scaled(got, W, H)), 3, 480)
+        drop(saved)
+        assertTrue(mean < 3f && max < 12f)
+    }
+
     /** 주인공 살리기의 두 분위기: 화면과 저장이 같고, 영화처럼은 둘레의 색을 덜고 어둡게 하되 차갑게 하지 않는다 */
     @Test fun spotMoodsMatchAndDiffer() {
         val g = Glow(0.5f, 0.38f, 0.25f, 0.28f)

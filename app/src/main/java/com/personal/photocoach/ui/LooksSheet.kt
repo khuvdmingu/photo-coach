@@ -4,6 +4,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,6 +67,9 @@ fun ColumnScope.LooksContent(
     onWarmth: (Float) -> Unit,
     texture: Float,
     onTexture: (Float) -> Unit,
+    /** 피부색은 덜 물들이기 */
+    keepSkin: Boolean,
+    onKeepSkin: (Boolean) -> Unit,
     onApplySetup: (Look) -> Unit,
     onTerm: (String) -> Unit,
     onClose: () -> Unit,
@@ -200,6 +206,8 @@ fun ColumnScope.LooksContent(
                             onWarmth = onWarmth,
                             texture = texture,
                             onTexture = onTexture,
+                            keepSkin = keepSkin,
+                            onKeepSkin = onKeepSkin,
                             onApplySetup = { onApplySetup(l) },
                             onTerm = onTerm,
                             favorite = l.id in favorites,
@@ -221,6 +229,8 @@ fun ColumnScope.LooksContent(
                 onWarmth = onWarmth,
                 texture = texture,
                 onTexture = onTexture,
+                keepSkin = keepSkin,
+                onKeepSkin = onKeepSkin,
                 onApplySetup = { onApplySetup(l) },
                 onTerm = onTerm,
                 favorite = l.id in favorites,
@@ -251,6 +261,8 @@ private fun LookRow(
     onWarmth: (Float) -> Unit,
     texture: Float,
     onTexture: (Float) -> Unit,
+    keepSkin: Boolean,
+    onKeepSkin: (Boolean) -> Unit,
     onApplySetup: () -> Unit,
     onTerm: (String) -> Unit,
     favorite: Boolean,
@@ -297,6 +309,7 @@ private fun LookRow(
                     Spacer(Modifier.size(4.dp))
                 }
                 WarmthSlider(warmth, onWarmth)
+                if (look.colorful) SkinRow(keepSkin, onKeepSkin)
                 val setup = setupLabel(look)
                 if (setup != null) {
                     Spacer(Modifier.size(12.dp))
@@ -363,6 +376,25 @@ private fun Swatch(colors: List<Long>) {
 /** 알갱이나 먼지처럼 질감 세기로 줄일 것이 있나 */
 private fun hasTexture(l: Look): Boolean =
     l.grain + l.dust + l.scratch + l.paper + l.leak + l.chroma + l.sharp + l.plate > 0f
+
+/** 색감을 입혀도 얼굴과 손은 원래 색에 가깝게 둘지 */
+@Composable
+internal fun SkinRow(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(
+            value = on, role = Role.Switch, indication = null,
+            interactionSource = remember { MutableInteractionSource() }, onValueChange = onChange,
+        ).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Txt("피부색 지키기", Type.Label)
+            Txt("얼굴과 손은 원래 색에 가깝게 남겨요", Type.Meta)
+        }
+        Spacer(Modifier.size(12.dp))
+        Switch(on)
+    }
+}
 
 @Composable
 internal fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {

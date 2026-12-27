@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
                         onOpenVlog = { route = Route.VLOG },
                     )
                     Route.VLOG -> {
-                        val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, prefs.lookWarmth, grade = Grade.parse(prefs.grade)) }
+                        val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, prefs.lookWarmth, grade = Grade.parse(prefs.grade), skin = prefs.keepSkin) }
                         VlogScreen(content.vlog, prefs.feel, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
                     }
                     Route.GLOSSARY -> {
