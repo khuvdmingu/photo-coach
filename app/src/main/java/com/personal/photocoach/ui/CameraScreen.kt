@@ -865,7 +865,11 @@ fun CameraScreen(
                 // 앞 사진의 색 입히기가 늦게 실패한 것이면, 지금 찍고 있는 사진은 그대로 둔다
                 if (no == shots) slowShot = false
                 if (gone) scope.launch {
-                    if (no != shots) return@launch
+                    if (no != shots) {
+                        // 뒤 사진을 잃어 비어 있으면, 색은 못 입혔어도 남아 있는 이 사진이 마지막 사진이다
+                        if (lastShot == null) findLast()
+                        return@launch
+                    }
                     flying = null
                     lastShot = null
                     findLast()
