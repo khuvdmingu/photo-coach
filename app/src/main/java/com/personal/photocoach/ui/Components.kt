@@ -163,7 +163,7 @@ fun PillButton(
             .height(height)
             .clip(CircleShape)
             .background(bg)
-            .border(1.dp, Color.White.copy(alpha = if (tone == Tone.GHOST) 0f else 0.05f), CircleShape)
+            .border(1.dp, Ink.Mark.copy(alpha = if (tone == Tone.GHOST) 0f else 0.05f), CircleShape)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -320,7 +320,7 @@ fun BoxScope.Sheet(
             Modifier
                 .fillMaxSize()
                 // 끌어내린 만큼 뒤 화면이 밝아진다
-                .drawBehind { drawRect(Color.Black, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
+                .drawBehind { drawRect(Ink.Stage, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
                 .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
         )
     }

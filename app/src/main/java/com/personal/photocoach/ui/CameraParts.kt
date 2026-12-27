@@ -236,7 +236,7 @@ fun Histogram(stats: FrameStats, onClick: () -> Unit) {
                 val hot = (i == n - 1 && stats.whiteOut) || (i == 0 && stats.blackOut)
                 val at = Offset(i * w, size.height - h)
                 val bar = androidx.compose.ui.geometry.Size(w + 0.5f, h)
-                drawRect(if (hot) Ink.Warn else Color.White.copy(alpha = 0.8f), at, bar)
+                drawRect(if (hot) Ink.Warn else Ink.Mark.copy(alpha = 0.8f), at, bar)
             }
         }
         if (note != null) {
@@ -410,7 +410,7 @@ fun Guides(
     /** 하늘을 향해 올려다볼 때: 가운데로 모이는 선 */
     radial: Boolean = false,
 ) {
-    val corner by animateColorAsState(if (good) Ink.Good else Color.White.copy(alpha = 0.5f), label = "corner")
+    val corner by animateColorAsState(if (good) Ink.Good else Ink.Mark.copy(alpha = 0.5f), label = "corner")
     // 다 맞으면 모서리가 안으로 조여든다
     val inset by animateDpAsState(if (good) 20.dp else 16.dp, spring(dampingRatio = 0.5f, stiffness = 420f), label = "inset")
     val levelOk by remember(tilt) { derivedStateOf { abs(tilt()) < Signals.LEVEL_OK_DEG } }
@@ -431,8 +431,8 @@ fun Guides(
             if (keep < w) {
                 val bar = (w - keep) / 2f
                 val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
-                drawLine(Color.White.copy(alpha = 0.4f), Offset(bar, 0f), Offset(bar, h), stroke, pathEffect = dash)
-                drawLine(Color.White.copy(alpha = 0.4f), Offset(w - bar, 0f), Offset(w - bar, h), stroke, pathEffect = dash)
+                drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(bar, 0f), Offset(bar, h), stroke, pathEffect = dash)
+                drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(w - bar, 0f), Offset(w - bar, h), stroke, pathEffect = dash)
             }
         }
 
@@ -498,7 +498,7 @@ fun Guides(
             val half = min(w, h) * 0.32f
             val gap = half * 0.3f * (1f - joined)
             rotate(-holdDeg.toFloat(), c) {
-                drawLine(Color.White.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
+                drawLine(Ink.Mark.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
             }
             rotate(tilt() - holdDeg, c) {
                 drawLine(levelInk, Offset(c.x - half, c.y), Offset(c.x - gap, c.y), 2.dp.toPx())
@@ -863,7 +863,7 @@ private fun ZoomDial(zoom: Float, range: ClosedFloatingPointRange<Float>, stops:
             if (x in 0f..w) {
                 val major = stops.any { abs(it - z) < 0.01f }
                 val th = if (major) h * 0.5f else h * 0.22f
-                drawLine(Color.White.copy(alpha = if (major) 0.9f else 0.45f), Offset(x, h - th), Offset(x, h), 1.5.dp.toPx())
+                drawLine(Ink.Mark.copy(alpha = if (major) 0.9f else 0.45f), Offset(x, h - th), Offset(x, h), 1.5.dp.toPx())
             }
             z += if (z < 2f) 0.1f else if (z < 10f) 0.5f else 5f
         }

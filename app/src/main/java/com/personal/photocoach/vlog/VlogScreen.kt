@@ -453,7 +453,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         }
         VGap(8.dp)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)
+            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Ink.Stage)
                 // 왼쪽으로 밀면 사진으로. 카메라 화면이 손가락을 먼저 받으니 지나가는 길에 보기만 한다
                 .pointerInput(Unit) {
                     awaitEachGesture {

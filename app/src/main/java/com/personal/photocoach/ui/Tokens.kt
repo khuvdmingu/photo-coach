@@ -46,6 +46,12 @@ object Ink {
     val TextIdle = Color(0xFFD8CFC3)
     val GlassLine = Color.White.copy(alpha = 0.08f)
 
+    /** 카메라 그림이 놓이는 바탕, 시트 뒤를 덮는 그늘 */
+    val Stage = Color.Black
+
+    /** 카메라 그림 위에 긋는 표시와 고른 줄의 옅은 바탕. 쓰는 곳에서 흐리게 한다 */
+    val Mark = Color.White
+
     /** 3분할 격자 */
     val GuideShadow = Color.Black.copy(alpha = 0.45f)
     val Grid = Color.White.copy(alpha = 0.28f)

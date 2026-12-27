@@ -104,7 +104,7 @@ fun FocusRing(at: Offset, light: Float?, held: Boolean, rot: Float) {
     val sun by animateFloatAsState(light ?: 0f, spring(stiffness = 900f), label = "sun")
     Canvas(Modifier.fillMaxSize()) {
         val r = 32.dp.toPx()
-        val ink = Color.White.copy(alpha = fade.value)
+        val ink = Ink.Mark.copy(alpha = fade.value)
         drawCircle(ink, r * wide.value, at, style = Stroke(2.dp.toPx()))
         if (light == null) return@Canvas
         // 해가 화면 밖으로 나가면 반대쪽에 그린다

@@ -1482,7 +1482,7 @@ fun CameraScreen(
 
     val ar = if (ratio == Ratio.FULL) null else ratio.w.toFloat() / ratio.h
 
-    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { rootH = it.height.toFloat() }) {
+    Box(Modifier.fillMaxSize().background(Ink.Stage).onSizeChanged { rootH = it.height.toFloat() }) {
         if (open) {
             // ---- 열린 화면 ----
             val pmod = if (ar == null) {
