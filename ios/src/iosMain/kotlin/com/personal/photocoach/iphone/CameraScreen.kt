@@ -211,7 +211,7 @@ internal fun CameraScreen(
     var look by remember { mutableStateOf(content.look(prefs.lookId)) }
     var amount by remember { mutableFloatStateOf(prefs.lookAmount) }
     var texture by remember { mutableFloatStateOf(prefs.lookTexture) }
-    var warmth by remember { mutableFloatStateOf(0f) }
+    var warmth by remember { mutableFloatStateOf(prefs.lookWarmth) }
     var grade by remember { mutableStateOf(Grade.parse(prefs.grade)) }
     var mine by remember { mutableStateOf(Grade.list(prefs.myGrades)) }
 
@@ -735,7 +735,7 @@ internal fun CameraScreen(
                     current = look, amount = amount, warmth = warmth,
                     onPick = ::pickLook,
                     onAmount = { amount = it; prefs.lookAmount = it },
-                    onWarmth = { warmth = it },
+                    onWarmth = { warmth = it; prefs.lookWarmth = it },
                     texture = texture,
                     onTexture = { texture = it; prefs.lookTexture = it },
                     onApplySetup = { applySetup(it); showLooks = false },
