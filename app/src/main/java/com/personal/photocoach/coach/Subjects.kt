@@ -48,8 +48,9 @@ object SubjectDecoder {
     val anchors: FloatArray by lazy {
         val out = ArrayList<Float>(19206 * 4)
         for (level in 3..7) {
-            val stride = 1 shl level
-            val n = (SIZE + stride - 1) / stride
+            val n = (SIZE + (1 shl level) - 1) shr level
+            // 320 은 128 로 나누어떨어지지 않는다. 모델은 마지막 단계를 128 이 아니라 320 을 세 칸으로 나눈 간격으로 배웠다
+            val stride = SIZE / n.toFloat()
             for (y in 0 until n) for (x in 0 until n) for (o in 0 until 3) for (ratio in floatArrayOf(1f, 2f, 0.5f)) {
                 val base = 3f * stride * 2f.pow(o / 3f)
                 out += (y + 0.5f) * stride
