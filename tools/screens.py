@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """가상 폰에서 앱을 눌러 보며 화면을 찍는다. GitHub Actions(screens.yml)에서만 돌린다.
 
-  python3 tools/screens.py app.apk shots [sturdy | polish | spot | practice | motion]
+  python3 tools/screens.py app.apk shots [sturdy | polish | spot | practice | motion | feel | pairs | safe | half]
 
 sturdy 를 붙이면 화면 훑기 대신 막히고 끊기는 때(권한 거절, 다른 앱이 카메라를 가져감, 찍자마자 홈, 저장 공간 없음)만 본다.
 polish 를 붙이면 바뀐 밝기 표시, 남는 색온도 느낌, 내 필터 되돌리기만 본다.
 spot 을 붙이면 주인공 살리기의 두 분위기만 본다.
 motion 을 붙이면 움직임을 녹화해 장면을 이어 붙인 그림(film_이름.jpg)으로 남긴다.
 practice 를 붙이면 사람 사진으로 하는 주인공 살리기와 사진으로 연습하기만 본다.
+safe 를 붙이면 찍은 것이 깨지거나 사라지는 때(자리가 모자람, 색 입히다 꺼짐, 영상 만들다 바로 가기)만 본다.
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
@@ -933,6 +934,155 @@ def race():
             tap("타이머", wait=2)
 
 
+def saved():
+    """갤러리 폴더에 보이는 사진: 이름 → 크기. 아직 만드는 중인 것(.pending)은 빠진다"""
+    rows = [r.split() for r in adb("shell", "ls", "-l", "/sdcard/Pictures/PhotoCoach").splitlines()]
+    return {r[-1]: int(r[4]) for r in rows if len(r) > 7 and r[-1].endswith(".jpg")}
+
+
+def whole(name):
+    """끝까지 열리는 사진인가"""
+    from PIL import Image
+    adb("pull", "/sdcard/Pictures/PhotoCoach/" + name, "/tmp/p.jpg")
+    try:
+        with Image.open("/tmp/p.jpg") as im:
+            im.load()
+        return True
+    except (OSError, SyntaxError):
+        return False
+
+
+def fill(kb):
+    """저장 공간을 kb 만 남기고 채운다"""
+    adb("shell", "rm", "-f", "/data/local/tmp/fill")
+    time.sleep(3)
+    left = int(adb("shell", "df", "-k", "/data").split("\n")[1].split()[3])
+    adb("shell", "fallocate", "-l", str(left - int(kb)) + "K", "/data/local/tmp/fill", timeout=120)
+
+
+def half():
+    """임시 파일은 다 쓰고 갤러리로 옮기다가 자리가 떨어지는 좁은 틈을 찾는다. 남기는 자리를 조금씩 바꾸며 한 장씩 찍는다"""
+    until("사진 찍기", seconds=40)
+    before = saved()
+    tap("사진 찍기", exact=True, wait=15)
+    one = max([v for k, v in saved().items() if k not in before] or [600 * 1024]) // 1024
+    free = lambda: int(adb("shell", "df", "-k", "/data").split("\n")[1].split()[3])
+    total = 0
+    for step in range(16):
+        keep = one * (0.8 + step * 0.15)
+        p = find("사진 찍기", exact=True)
+        before = saved()
+        fill(keep)
+        room = free()
+        adb("shell", "input", "tap", str(p[0]), str(p[1]))
+        said = until("저장 공간", "저장했어요", "저장하지 못했어요", "찍지 못했어요", seconds=25)
+        time.sleep(1)
+        new = {k: v for k, v in saved().items() if k not in before}
+        bad = [k for k in new if not whole(k)]
+        total += len(bad)
+        log("남긴 자리 %d KB (사진 %.2f장, 찍기 직전 %d KB): %s, 새 사진 %s, 깨진 것 %d장" % (keep, keep / one, room, said, list(new.values()), len(bad)))
+        if bad:
+            shot("half_broken")
+        adb("shell", "rm", "-f", "/data/local/tmp/fill")
+        time.sleep(3)
+    log("깨진 채 남은 사진: 모두 %d장" % total)
+
+
+def safe():
+    """12-27 저녁 검토: 찍은 것이 깨지거나 사라지는 때. 자리가 모자라게 이어 찍기, 색 입히다 꺼지기, 영상 만들다 바로 가기"""
+    until("사진 찍기", seconds=40)
+    before = saved()
+    tap("사진 찍기", exact=True, wait=15)
+    sizes = [v for k, v in saved().items() if k not in before]
+    if not sizes:
+        log("!! 첫 사진이 없음")
+        return
+    one = max(sizes) // 1024
+    log("사진 한 장 %d KB" % one)
+    # 한 장씩 채워 가다 처음 실패하는 장은, 임시 파일은 다 쓰고 갤러리로 옮기다가 자리가 떨어지기 쉽다
+    for times in (2.4, 3.2, 1.5):
+        fill(one * times)
+        for i in range(5):
+            before = saved()
+            tap("사진 찍기", exact=True, wait=2)
+            said = until("저장 공간", "저장했어요", "저장하지 못했어요", "찍지 못했어요", seconds=40)
+            time.sleep(3)
+            new = {k: v for k, v in saved().items() if k not in before}
+            bad = [k for k in new if not whole(k)]
+            log("자리 %.1f장, %d번째: %s, 새 사진 %d장, 깨진 사진 %d장 %s" % (times, i + 1, said, len(new), len(bad), list(new.values())))
+            if said and "저장했어요" not in said:
+                shot("safe_full")
+                break
+            time.sleep(5)
+    adb("shell", "rm", "-f", "/data/local/tmp/fill")
+    time.sleep(3)
+    log("깨진 채 남은 사진: %d장" % len([k for k in saved() if not whole(k)]))
+
+    # 색을 입히는 중에 앱이 꺼진다 (최근 앱에서 밀어 닫기와 같다). 다시 열었을 때 고른 색이 입혀지나
+    if tap("색감 고르기", wait=4) and tap("안개 낀 산", wait=4):
+        tap("닫기", exact=True, wait=3)
+    for n in (1, 2):
+        until("사진 찍기", seconds=40)
+        p = find("사진 찍기", exact=True)
+        before = saved()
+        if not p:
+            log("못 찾음: 사진 찍기")
+            break
+        adb("shell", "; ".join(["input tap %d %d; sleep 2.5" % p] * n))
+        end = time.time() + 30
+        while time.time() < end and len([k for k in saved() if k not in before]) < n:
+            time.sleep(0.2)
+        adb("shell", "am", "force-stop", APP)
+        log("%d장 찍고 꺼짐: %s" % (n, sorted(k for k in saved() if k not in before)))
+        launch()
+        time.sleep(40)
+        log("다시 연 뒤: %s" % sorted(k for k in saved() if k not in before))
+        shot("safe_reopen")
+
+    # 앞 사진에 색을 입히는 사이에 자리가 떨어져 뒤 사진을 잃는다. 잃었다는 말이 보이나
+    until("사진 찍기", seconds=40)
+    p, before = find("사진 찍기", exact=True), saved()
+    if p:
+        adb("shell", "input", "tap", str(p[0]), str(p[1]))
+        end = time.time() + 30
+        while time.time() < end and len(saved()) <= len(before):
+            time.sleep(0.2)
+        left = int(adb("shell", "df", "-k", "/data").split("\n")[1].split()[3])
+        adb("shell", "fallocate -l %dK /data/local/tmp/fill; input tap %d %d" % (left - one // 2, *p), timeout=120)
+        for i in range(5):
+            texts = [t for t, _, _, _ in nodes() if "저장" in t]
+            log("뒤 사진을 잃은 뒤 %d: %s" % (i + 1, texts))
+        shot("safe_lost_second")
+        adb("shell", "rm", "-f", "/data/local/tmp/fill")
+        time.sleep(10)
+
+    # 영상을 만드는 중에 홈으로 나가 아이콘 바로 가기로 다른 화면을 연다
+    if tap("2초 영상", wait=6):
+        for i in (1, 2, 3):
+            clip("컷 %d" % i, i)
+        movies = lambda: len([m for m in adb("shell", "ls", "/sdcard/Movies/PhotoCoach").split() if m.endswith(".mp4")])
+        before = movies()
+        if tap("잇기", exact=True, wait=2):
+            adb("shell", "input keyevent HOME; sleep 1; am start -n %s/.MainActivity --es open practice" % APP)
+            time.sleep(4)
+            shot("safe_export_shortcut")
+            until("영상 보기", "만들지 못했어요", seconds=150)
+            shot("safe_export_after")
+            log("영상 만드는 중 바로 가기: 늘어난 영상 %d개" % (movies() - before))
+        # 폰에서 마이크를 막아 둔 채로 한 컷
+        if not find("2초 찍기", exact=True):
+            launch()
+            tap("2초 영상", wait=6)
+        log("마이크 막기: " + adb("shell", "cmd", "sensor_privacy", "enable", "0", "microphone").strip())
+        time.sleep(2)
+        tap("2초 찍기", exact=True, wait=3)
+        shot("safe_mic_off")
+        time.sleep(6)
+        seen("소리 없이", "소리가 빠졌다는 말")
+        shot("safe_mic_off_after")
+        adb("shell", "cmd", "sensor_privacy", "disable", "0", "microphone")
+
+
 def feel():
     """12-27 셔터 손맛: 막, 눌리는 버튼, 두 박자 진동, 이어 찍기, 야간의 여닫기"""
     names = lambda: sorted(n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith(".jpg"))
@@ -1269,6 +1419,12 @@ def main():
         return
     if "feel" in sys.argv[3:]:
         feel()
+        return
+    if "half" in sys.argv[3:]:
+        half()
+        return
+    if "safe" in sys.argv[3:]:
+        safe()
         return
     # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")
