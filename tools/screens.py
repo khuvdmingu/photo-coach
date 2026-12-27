@@ -85,7 +85,9 @@ def tap(label, exact=False, wait=1.5, tries=2, last=False):
 def reach(label, wait=2):
     """가로로 든 시트에서 아래에 가려진 버튼까지 밀어서 누른다 (왼쪽으로 든 화면은 오른쪽으로 밀면 내려간다)"""
     for _ in range(4):
-        if find(label, exact=True, last=True):
+        at = find(label, exact=True, last=True)
+        # 시트 끝에 반쯤 걸린 버튼은 가운데가 바깥으로 밀려, 누르면 시트만 닫힌다. 조금 더 밀어 다 보일 때 누른다
+        if at and at[0] >= 60:
             return tap(label, exact=True, wait=wait, last=True)
         adb("shell", "input", "swipe", "140", "1180", "520", "1180", "500")
         time.sleep(1.5)
