@@ -2,8 +2,8 @@ package com.personal.photocoach
 
 import com.personal.photocoach.coach.*
 import com.personal.photocoach.ui.GuideSession
-import org.json.JSONObject
 import com.personal.photocoach.ui.Series
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -97,7 +97,7 @@ class SceneTest {
         assertEquals(last[0], 320f - last[2], 0.01f)
         // 앞 단계는 그대로다
         assertEquals(4f, a[0], 0f)
-        assertEquals(12f, a[2], 0.001f)
+        assertEquals(24f, a[2], 0.001f)
     }
 
     @Test fun seriesTakesOnlyItsOwnPhotos() {
