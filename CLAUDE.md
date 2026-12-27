@@ -44,6 +44,7 @@
 - 저장소 khuvdmingu/photo-coach(12-24부터 공개, 빌드 무료 시간 때문. 언제 비공개로 되돌릴지는 미정. 공개인 동안 실제 인물 사진, 위치, 회사 내용, 키를 올리지 않는다). 기본 브랜치는 아직 feat/stage1 (main 으로 바꾸는 건 사용자 몫).
 - 2026-12-27 아침: feat/practice-photos 위에 feat/motion-1227(HDR 시험은 안 들어 있음). main 합치기 전이고 사용자 결정 대기. feat/hdr-keep 과 충돌 없이 합쳐진다. 움직임(`ui/Moves.kt`: 찍는 순간, 사진이 날아가 아래 작은 사진이 됨, 화면을 바꿀 때 흐린 앞 화면), 손짓(`ui/PreviewTouch.kt`: 초점 뒤 위아래로 끌면 밝기, 옆으로 밀면 모드), 사진 크게 보기, 용어 찾기와 이어 보기, 볼륨 버튼으로 찍기, 카메라에서 해 보기(`terms.json` 의 `go`), 지금 해 보기 좋은 연습(`data/TryNow.kt`), 2초 영상 컷 틀어 보기와 되돌리기, 앱 아이콘 바로 가기. [IA](docs/IA.md) 11절, 폰 확인은 지시서 10절 21~25. 이어서 안내가 바뀔 때 같은 글이 두 겹으로 보이던 것을 고침(`FaceSlot` 에 넣는 `Face` 는 키가 바뀌는 곳마다 `key` 를 두른다, 기기 시험 `CardSwapTest`). 가상 폰 확인: 움직임 check/motion 5213871(127583a, `tools/only.txt` 에 motion), 화면 훑기 check/screens 9f3b6fe(745fbfc), 둘 다 꺼짐과 새로 깨진 곳 없음. HDR 시험(feat/hdr-keep)까지 한꺼번에 올릴 때는 둘을 합친 feat/all-1227 하나만 합치면 된다(화면 훑기 check/all d272d46, 기기 시험 11개 통과).
 - 2026-12-27 오전: v0.2.155 배포(사용자 허락 "다 올려"). 12-24 밤부터 쌓인 가지(feat/qa-1224, feat/warm-look, feat/sturdy-1225, feat/polish-1225, feat/spot-film, feat/practice-photos, feat/hdr-keep, feat/motion-1227)가 feat/all-1227 하나로 모두 main 에 들어갔다. 위 줄들의 "사용자 결정 대기"는 이것으로 끝났다. 지시서 10절 실기기 확인 대기.
+- 2026-12-27 오전: feat/shutter-feel(main v0.2.155 위). 찍는 손맛(`camera/ShutterFeedback.kt`, `ui/Moves.kt` 의 ShutterBlink 와 recoil, `ShutterButton`)과 이어 찍기([IA](docs/IA.md) 11절). 셔터가 막히는지는 `busy` 가 아니라 `CameraController.ready` 로 본다. 가상 폰 확인은 `tools/only.txt` 에 feel. 폰 확인은 지시서 10절 27.
 
 ## 빌드 기록 읽기
 
