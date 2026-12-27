@@ -35,6 +35,7 @@ import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
+import com.personal.photocoach.vlog.VlogExport
 import com.personal.photocoach.vlog.VlogScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) asked = intent.getStringExtra("open")
         val prefs = Prefs(this)
         val content = Content.load(this)
+        CameraController.catchUp(this, content::look)
 
         setContent {
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
@@ -82,6 +84,11 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(asked) {
                 val to = asked ?: return@LaunchedEffect
+                // 영상을 만드는 중에 화면을 옮기면 만들던 것이 취소된다. 보던 화면에 두면 진행과 '그만두기' 가 그대로 보인다
+                if (VlogExport.making.value) {
+                    asked = null
+                    return@LaunchedEffect
+                }
                 // 찍자마자 나갔다가 바로 가기로 들어오면, 사진을 다 받은 뒤에 옮긴다. 먼저 옮기면 카메라가 꺼져 사진을 잃는다
                 withTimeoutOrNull(10_000) { CameraController.receiving.first { !it } }
                 asked = null

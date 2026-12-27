@@ -102,7 +102,9 @@ object PostProcess {
             name = if (label.isNotEmpty()) name + "_" + label else if (params.isIdentity) name + "_date" else name + "_color",
             label = label,
         )
-        if (saved != null && !keepOriginal && !mustKeep) runCatching { context.contentResolver.delete(uri, null, null) }
+        // 밝기 지도를 읽지 못했으면 새 사진에는 지도가 빠졌을 수 있다
+        val lightLost = opened.gainmap && light == null
+        if (saved != null && !keepOriginal && !mustKeep && !lightLost) runCatching { context.contentResolver.delete(uri, null, null) }
         return saved
     }
 

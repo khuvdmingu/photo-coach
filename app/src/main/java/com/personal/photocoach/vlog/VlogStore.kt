@@ -29,9 +29,11 @@ class VlogStore(private val root: File) {
     /** 찍는 동안 쓸 자리. 2초를 다 찍으면 [newFile] 이름으로 바꾼다 (목록에는 .mp4 만 보인다) */
     fun partOf(file: File): File = File(file.path + PART)
 
+    /** 여행을 가서 시계가 뒤로 가면 같은 시각의 컷이 이미 있을 수 있다. 덮어쓰지 않게 1초씩 미룬다 */
     fun newFile(day: LocalDate, time: LocalTime): File {
         val dir = File(root, day.toString()).apply { mkdirs() }
-        return File(dir, time.format(NAME) + ".mp4")
+        return generateSequence(time) { it.plusSeconds(1) }.map { File(dir, it.format(NAME) + ".mp4") }
+            .first { !it.exists() && !File(it.path + GONE).exists() }
     }
 
     /** 컷이 있는 날, 요즘 것부터 */

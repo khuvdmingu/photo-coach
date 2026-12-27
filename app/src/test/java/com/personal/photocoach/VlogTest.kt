@@ -29,6 +29,19 @@ class VlogTest {
         assertEquals(listOf(day, day.minusDays(1)), s.days())
     }
 
+    @Test fun sameSecondDoesNotOverwrite() {
+        val s = VlogStore(tmp.root)
+        val at = LocalTime.of(14, 5, 33)
+        s.newFile(day, at).writeText("a")
+        s.newFile(day, at).writeText("b")
+        assertEquals(listOf("a", "b"), s.clips(day).map { it.file.readText() })
+        // 방금 지워서 되돌릴 수 있는 컷의 자리도 비켜 간다
+        s.delete(s.clips(day).last())
+        s.newFile(day, at).writeText("c")
+        assertTrue(File(tmp.root, "$day/140534.mp4.gone").exists())
+        assertEquals(listOf("a", "c"), s.clips(day).map { it.file.readText() })
+    }
+
     @Test fun deletingLastClipRemovesDay() {
         val s = VlogStore(tmp.root)
         s.newFile(day, LocalTime.of(9, 0, 1)).writeText("a")
