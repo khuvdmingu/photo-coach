@@ -18,6 +18,12 @@ object Series {
     val steps = listOf("near", "side", "height")
     val all = listOf("first") + steps
 
+    /**
+     * 저장이 끝난 사진을 넣을 묶음. [atShot] 은 셔터를 누를 때의 묶음, [now] 는 지금 묶음.
+     * 묶음을 시작하기 전에 찍은 사진이나 그만둔 뒤에 끝난 사진은 넣지 않는다 (null)
+     */
+    fun <T> joining(atShot: List<T>?, now: List<T>?): List<T>? = now?.takeIf { it === atShot }
+
     /** [taken] 은 지금까지 모은 장수. 첫 장은 돌아보던 사진이라 1 부터 센다 */
     fun say(words: Map<String, String>, taken: Int): String {
         val at = (taken - 1).coerceIn(steps.indices)

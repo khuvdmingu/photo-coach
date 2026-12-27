@@ -8,6 +8,7 @@ import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.coach.Aim
 import com.personal.photocoach.coach.LayoutGuide
+import com.personal.photocoach.coach.Limits
 import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.color.Knob
@@ -33,6 +34,17 @@ import kotlin.math.abs
 
 /** 화면 없이 계산만 하는 작은 것들 */
 class CalcTest {
+    @Test fun sliderEndsNeverCross() {
+        val s25 = Limits.iso(12..12800)
+        assertEquals(50f, s25.lo, 0f)
+        assertEquals(6400f, s25.hi, 0f)
+        // 쓸 만한 범위와 겹치지 않는 기기에서도 끝이 뒤집히지 않는다
+        val odd = Limits.kelvin(10500..12000)
+        assertEquals(10500f, odd.fit(5500f), 0f)
+        assertEquals(12000f, odd.hi, 0f)
+        assertEquals(1_000_000_000f, Limits.shutter(12_000L..10_000_000_000L).hi, 0f)
+    }
+
     private val looks = Looks.parse(File("src/main/assets/coach/looks.json").readText(Charsets.UTF_8))
     private fun look(id: String) = looks.first { it.id == id }
 

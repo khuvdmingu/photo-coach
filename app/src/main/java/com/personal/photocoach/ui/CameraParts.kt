@@ -67,7 +67,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.FrameStats
+import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.coach.Signals
 import com.personal.photocoach.data.Scene
@@ -93,6 +93,7 @@ import com.personal.photocoach.data.TipAction
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.voice.VoiceState
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -234,7 +235,7 @@ fun Histogram(stats: FrameStats, onClick: () -> Unit) {
                 val hot = (i == n - 1 && stats.whiteOut) || (i == 0 && stats.blackOut)
                 val at = Offset(i * w, size.height - h)
                 val bar = androidx.compose.ui.geometry.Size(w + 0.5f, h)
-                drawRect(if (hot) Ink.Warn else Color.White.copy(alpha = 0.8f), at, bar)
+                drawRect(if (hot) Ink.Warn else Ink.Mark.copy(alpha = 0.8f), at, bar)
             }
         }
         if (note != null) {
@@ -408,7 +409,7 @@ fun Guides(
     /** 하늘을 향해 올려다볼 때: 가운데로 모이는 선 */
     radial: Boolean = false,
 ) {
-    val corner by animateColorAsState(if (good) Ink.Good else Color.White.copy(alpha = 0.5f), label = "corner")
+    val corner by animateColorAsState(if (good) Ink.Good else Ink.Mark.copy(alpha = 0.5f), label = "corner")
     // 다 맞으면 모서리가 안으로 조여든다
     val inset by animateDpAsState(if (good) 20.dp else 16.dp, spring(dampingRatio = 0.5f, stiffness = 420f), label = "inset")
     val levelOk by remember(tilt) { derivedStateOf { abs(tilt()) < Signals.LEVEL_OK_DEG } }
@@ -429,8 +430,8 @@ fun Guides(
             if (keep < w) {
                 val bar = (w - keep) / 2f
                 val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
-                drawLine(Color.White.copy(alpha = 0.4f), Offset(bar, 0f), Offset(bar, h), stroke, pathEffect = dash)
-                drawLine(Color.White.copy(alpha = 0.4f), Offset(w - bar, 0f), Offset(w - bar, h), stroke, pathEffect = dash)
+                drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(bar, 0f), Offset(bar, h), stroke, pathEffect = dash)
+                drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(w - bar, 0f), Offset(w - bar, h), stroke, pathEffect = dash)
             }
         }
 
@@ -496,7 +497,7 @@ fun Guides(
             val half = min(w, h) * 0.32f
             val gap = half * 0.3f * (1f - joined)
             rotate(-holdDeg.toFloat(), c) {
-                drawLine(Color.White.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
+                drawLine(Ink.Mark.copy(alpha = 0.6f), Offset(c.x - half * 0.25f, c.y), Offset(c.x + half * 0.25f, c.y), 2.dp.toPx())
             }
             rotate(tilt() - holdDeg, c) {
                 drawLine(levelInk, Offset(c.x - half, c.y), Offset(c.x - gap, c.y), 2.dp.toPx())
@@ -649,12 +650,19 @@ fun GoodBadge(
 }
 
 /**
- * 셔터. 타이머가 돌면 남은 초와 줄어드는 고리, 저장하는 중이면 도는 고리.
- * 다 맞으면 고리가 초록으로 바뀌며 한 번 퍼진다. [shots] 가 늘면 가운데가 눌렸다 튀어 오른다.
+ * 셔터. 손가락이 닿으면 가운데가 쑥 들어가고, 떼면 찍히며 튀어 오른다. 타이머가 돌면 남은 초와 줄어드는 고리.
+ * 다 맞으면 고리가 초록으로 바뀌며 한 번 퍼진다. [shots] 가 늘면(볼륨 버튼, 타이머) 스스로 눌렸다 튀어 오른다.
+ * @param slow 오래 여는 사진을 찍는 중. 다 찍을 때까지 눌린 채로 고리가 돈다
+ * @param blocked 지금은 눌러도 찍지 못한다. 저장만 하는 중이면 다음 사진을 찍을 수 있다
+ * @param saving 저장하는 중. 고리가 돈다
  * @param left 타이머가 남은 만큼 (0..1)
+ * @param onPress 손가락이 닿은 순간
  */
 @Composable
-fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f, left: Float = 1f, shots: Int = 0, onClick: () -> Unit) {
+fun ShutterButton(
+    good: Boolean, slow: Boolean, blocked: Boolean, saving: Boolean, countdown: Int, rot: Float = 0f, left: Float = 1f, shots: Int = 0,
+    onPress: () -> Unit = {}, onClick: () -> Unit,
+) {
     val ring by animateColorAsState(if (good) Ink.Good else Ink.Text, label = "ring")
     val wave = remember { Animatable(1f) }
     LaunchedEffect(good) {
@@ -662,50 +670,70 @@ fun ShutterButton(good: Boolean, busy: Boolean, countdown: Int, rot: Float = 0f,
         wave.snapTo(0f)
         wave.animateTo(1f, tween(700, easing = LinearOutSlowInEasing))
     }
+    var down by remember { mutableStateOf(false) }
     val first = remember { shots }
     val core = remember { Animatable(1f) }
-    LaunchedEffect(shots) {
-        if (shots == first) return@LaunchedEffect
-        core.snapTo(0.8f)
-        core.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 420f))
+    LaunchedEffect(down || slow) {
+        if (down || slow) core.animateTo(CORE_IN, spring(dampingRatio = 1f, stiffness = 2400f))
+        else core.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 480f))
     }
-    // 저장하는 동안만 돈다
-    val spin = if (busy) rememberInfiniteTransition(label = "saving").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spin") else null
+    LaunchedEffect(shots) {
+        if (shots == first || slow) return@LaunchedEffect
+        // 화면의 막이 닫힐 때 끝까지 들어갔다가, 열릴 때 튀어 오른다
+        core.animateTo(CORE_IN, tween(ShutterFeedback.CLOSE_MS))
+        core.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 480f))
+    }
+    // 금방 끝나는 저장에는 고리가 깜박이지 않게 한다
+    var late by remember { mutableStateOf(false) }
+    LaunchedEffect(saving) {
+        late = false
+        if (saving) {
+            delay(300)
+            late = true
+        }
+    }
+    val turning = slow || late
+    val spin = if (turning) rememberInfiniteTransition(label = "saving").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spin") else null
+    val face by animateColorAsState(if (blocked && late && !slow) Ink.TextSoft else Ink.Text, label = "core")
     // 타이머 고리는 초가 바뀔 때마다 1초에 걸쳐 다음 자리까지 줄어든다
     val sweep by animateFloatAsState(if (countdown > 0) left else 1f, if (countdown > 0) tween(1000, easing = LinearEasing) else snap(), label = "timer")
     Box(
         Modifier.semantics {
             contentDescription = when {
-                busy -> "사진 저장 중"
+                blocked -> "사진 저장 중"
                 countdown > 0 -> "타이머 취소"
                 else -> "사진 찍기"
             }
-            if (busy) disabled()
-        }.press(onClick).size(76.dp).drawBehind {
+            if (blocked) disabled()
+        }.press(onClick) {
+            down = it
+            if (it) onPress()
+        }.size(76.dp).drawBehind {
             val w = 4.dp.toPx()
             val r = size.minDimension / 2f
             if (wave.value < 1f) drawCircle(Ink.Good.copy(alpha = 0.7f * (1f - wave.value)), r + 12.dp.toPx() * wave.value, style = Stroke(w * (1f - wave.value * 0.5f)))
             drawCircle(Ink.Bg, r)
-            if (busy || countdown > 0) drawCircle(Ink.Line, r - w / 2f, style = Stroke(w)) else drawCircle(ring, r - w / 2f, style = Stroke(w))
-            if (busy || countdown > 0) drawArc(
-                Ink.Primary, -90f + (spin?.value ?: 0f), if (busy) 80f else 360f * sweep, false, Offset(w / 2f, w / 2f),
+            if (turning || countdown > 0) drawCircle(Ink.Line, r - w / 2f, style = Stroke(w)) else drawCircle(ring, r - w / 2f, style = Stroke(w))
+            if (turning || countdown > 0) drawArc(
+                Ink.Primary, -90f + (spin?.value ?: 0f), if (turning) 80f else 360f * sweep, false, Offset(w / 2f, w / 2f),
                 androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round),
             )
         }.padding(8.dp).graphicsLayer {
             scaleX = core.value
             scaleY = core.value
-        }.clip(CircleShape).background(if (busy) Ink.Primary else Ink.Text),
+        }.drawBehind { drawCircle(face) },
         contentAlignment = Alignment.Center,
     ) {
-        if (busy) {
-            Icon(Ic.PhotoCamera, tint = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot })
-        } else if (countdown > 0) {
+        if (countdown > 0) {
             AnimatedContent(countdown, contentAlignment = Alignment.Center, label = "count", transitionSpec = {
                 (fadeIn(tween(160)) + scaleIn(tween(220, easing = LinearOutSlowInEasing), 1.5f)).togetherWith(fadeOut(tween(120)))
             }) { n -> Txt(n.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot }) }
         }
     }
 }
+
+/** 셔터 가운데가 끝까지 들어갔을 때의 크기 */
+private const val CORE_IN = 0.82f
 
 /**
  * 촬영 모드 줄. 글자는 [labels] 설정대로.
@@ -794,7 +822,11 @@ fun ZoomBar(
                     val wide by animateDpAsState(if (on) 44.dp else 40.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "stop")
                     val ink by animateColorAsState(if (on) Ink.Primary else Ink.TextIdle, label = "stop")
                     Box(
-                        Modifier.semantics { selected = on; contentDescription = zoomLabel(z) }.press { onZoom(z) }.size(wide).clip(CircleShape)
+                        Modifier.semantics {
+                            selected = on
+                            // 칩 사이 배율이면 보이는 글자는 2.4배인데 3배라고 읽지 않게
+                            contentDescription = if (on && !exact) "지금 " + zoomLabel(round1(zoom)) + ". 누르면 " + zoomLabel(z) else zoomLabel(z)
+                        }.press { onZoom(z) }.size(wide).clip(CircleShape)
                             .background(Ink.Muted)
                             .graphicsLayer { rotationZ = rot },
                         contentAlignment = Alignment.Center,
@@ -830,7 +862,7 @@ private fun ZoomDial(zoom: Float, range: ClosedFloatingPointRange<Float>, stops:
             if (x in 0f..w) {
                 val major = stops.any { abs(it - z) < 0.01f }
                 val th = if (major) h * 0.5f else h * 0.22f
-                drawLine(Color.White.copy(alpha = if (major) 0.9f else 0.45f), Offset(x, h - th), Offset(x, h), 1.5.dp.toPx())
+                drawLine(Ink.Mark.copy(alpha = if (major) 0.9f else 0.45f), Offset(x, h - th), Offset(x, h), 1.5.dp.toPx())
             }
             z += if (z < 2f) 0.1f else if (z < 10f) 0.5f else 5f
         }

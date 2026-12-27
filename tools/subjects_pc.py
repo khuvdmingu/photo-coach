@@ -167,8 +167,8 @@ def windows(x, kh, kw, sh, sw, valid, fill):
 def anchors():
     out = []
     for level in range(3, 8):
-        s = 1 << level
-        n = (320 + s - 1) // s
+        n = (320 + (1 << level) - 1) >> level
+        s = 320.0 / n
         for y in range(n):
             for x in range(n):
                 for o in range(3):

@@ -226,7 +226,7 @@ private fun LookRow(
     // 미니멀: 고르지 않은 줄은 상자 없이, 고른 줄만 옅은 바탕
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(if (selected) Color.White.copy(alpha = 0.07f) else Color.Transparent),
+            .background(if (selected) Ink.Mark.copy(alpha = 0.07f) else Color.Transparent),
     ) {
         // 화면 읽기에 고른 색감을 알린다
         Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

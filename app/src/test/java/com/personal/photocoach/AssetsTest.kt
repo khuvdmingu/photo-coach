@@ -57,6 +57,13 @@ class AssetsTest {
         for (k in picks.keyNames()) assertEquals(k, emptySet<String>(), picks.getJSONArray(k).texts().toSet() - lookIds.toSet())
     }
 
+    /** 처음 안내에서 장면마다 한 줄씩 있다. 빠지면 빈 줄로 보인다 */
+    @Test fun everySceneSaysWhatItTeaches() {
+        val about = root.getJSONObject("scenes")
+        assertEquals(Scene.entries.map { it.id }.toSet(), about.keyNames())
+        for (k in about.keyNames()) assertTrue(k, about.getString(k).isNotBlank())
+    }
+
     /** 용어마다 갈래가 있고, 갈래마다 용어가 있다 */
     @Test fun everyTermHasAKind() {
         val root = json("terms.json")

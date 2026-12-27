@@ -47,16 +47,19 @@ import com.personal.photocoach.ui.smallFrame
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
 import com.personal.photocoach.data.Flash
+import com.personal.photocoach.data.Look
 import com.personal.photocoach.data.Ratio
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.math.max
 import kotlin.math.min
 import androidx.lifecycle.Observer
@@ -240,8 +243,17 @@ class CameraController(private val context: Context) {
     val trouble: StateFlow<Trouble?> = _trouble
 
     private val _busy = MutableStateFlow(false)
-    /** 셔터를 누른 때부터 JPEG 저장과 색 처리까지 */
+    /** 셔터를 누른 때부터 저장과 색 처리가 모두 끝날 때까지. 이어 찍으면 마지막 장까지다 */
     val busy: StateFlow<Boolean> = _busy
+
+    private val _ready = MutableStateFlow(true)
+    /** 다음 사진을 찍을 수 있다. 앞 사진에 색을 입히는 동안에도 카메라가 비어 있으면 찍는다 */
+    val ready: StateFlow<Boolean> = _ready
+
+    /** 색을 입히려고 기다리거나 입히는 중인 사진 수 (메인 스레드에서만 만진다) */
+    private var waiting = 0
+    private var lastName = ""
+    private var sameName = 1
 
     private val _capturing = MutableStateFlow(false)
     /** 셔터를 누른 때부터 카메라가 사진을 다 넘겨줄 때까지. 이동안 다시 묶으면 찍던 사진을 잃는다 */
@@ -633,8 +645,12 @@ class CameraController(private val context: Context) {
         _kelvin.value = null
         _focus.value = null
         _wb.value = WbPreset.AUTO
-        applyCamera2()
+        // 찍는 중에 바로 풀면 지금 찍는 사진이 정해 둔 값 대신 자동 밝기로 찍힐 수 있다
+        if (_capturing.value) freeAfterShot = true else applyCamera2()
     }
+
+    /** 사진을 다 받으면 프로 값을 푼다 */
+    private var freeAfterShot = false
 
     fun proSettings() = ProSettings(manualIso, manualExposureNs, _wb.value, _kelvin.value, _focus.value)
 
@@ -735,10 +751,33 @@ class CameraController(private val context: Context) {
         countClosed()
     }
 
-    private fun received() {
+    /** 찍은 차례. 포기한 사진의 대답이 늦게 와도 지금 찍는 사진을 건드리지 않게 견준다 */
+    private var shotNo = 0
+
+    private fun received(no: Int) {
+        if (no != shotNo) return settle()
         main.removeCallbacks(giveUp)
         _capturing.value = false
+        settle()
+        if (freeAfterShot) {
+            freeAfterShot = false
+            applyCamera2()
+        }
         life?.received()
+    }
+
+    private fun settle() {
+        RECEIVING.set(this, _capturing.value && !released)
+        _busy.value = _capturing.value || waiting > 0
+        _ready.value = !_capturing.value && waiting < MAX_WAITING
+    }
+
+    /** 1초 안에 두 장을 찍어도 원본과 색 입힌 사진의 이름이 짝이 맞게 한다 */
+    private fun nextName(): String {
+        val now = "PhotoCoach_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        sameName = if (now == lastName) sameName + 1 else 1
+        lastName = now
+        return if (sameName == 1) now else now + "_" + sameName
     }
 
     /**
@@ -747,14 +786,15 @@ class CameraController(private val context: Context) {
      */
     private val giveUp = Runnable {
         if (!_capturing.value) return@Runnable
+        val no = shotNo
         doBind()
-        received()
-        _busy.value = false
+        received(no)
     }
 
     /**
      * 사진을 찍어 갤러리의 Pictures/PhotoCoach 에 저장한다.
      * 색감이 있으면 저장된 JPEG 에 같은 색을 입혀 다시 쓴다 (RAW 는 손대지 않음).
+     * @param onFail 까닭과, 사진을 잃었는지(또는 색을 못 입혔는지). RAW 만 못 남겼으면 false
      */
     fun takePhoto(
         look: LookParams,
@@ -763,12 +803,12 @@ class CameraController(private val context: Context) {
         stamp: Boolean,
         label: String,
         onSaved: (Uri?) -> Unit,
-        onFail: (String) -> Unit,
+        onFail: (String, Boolean) -> Unit,
     ) {
-        if (_busy.value) return
-        val capture = imageCapture ?: return onFail("카메라가 아직 준비 중이에요")
-        _trouble.value?.let { return onFail(it.text) }
-        val name = "PhotoCoach_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        if (!_ready.value) return
+        val capture = imageCapture ?: return onFail("카메라가 아직 준비 중이에요", true)
+        _trouble.value?.let { return onFail(it.text, true) }
+        val name = nextName()
         val resolver = context.contentResolver
         val jpeg = ImageCapture.OutputFileOptions.Builder(
             resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, entry(name, "image/jpeg"),
@@ -782,47 +822,63 @@ class CameraController(private val context: Context) {
             else -> 0
         }
 
-        _busy.value = true
+        shotNo += 1
+        val no = shotNo
         _capturing.value = true
+        settle()
         main.postDelayed(giveUp, GIVE_UP_MS + (manualExposureNs ?: 0L) / 1_000_000)
+        val job = ColorJob(look, cinema, keepOriginal, label, name, screenTurn, stamp)
+        var note: File? = null
         // RAW 를 같이 남기면 파일이 둘이라 저장 알림도 두 번 온다
-        var files = if (_bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG) 2 else 1
-        var processing = false
+        val files = ShotFiles(pair = _bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
         val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                if (--files <= 0) received()
                 val uri = outputFileResults.savedUri
                 // RAW 는 따로 저장만 하고 알림은 JPEG 쪽에서
-                if (outputFileResults.imageFormat == ImageFormat.RAW_SENSOR) return
-                if (!needPost || uri == null) {
-                    _busy.value = false
-                    if (!released) onSaved(uri)
+                val isRaw = outputFileResults.imageFormat == ImageFormat.RAW_SENSOR
+                val post = !isRaw && needPost && uri != null
+                if (post) waiting += 1
+                if (files.saved(isRaw)) received(no) else settle()
+                if (isRaw) return
+                if (!post || uri == null) {
+                    note?.delete()
+                    if (released) return
+                    onSaved(uri)
+                    if (files.onlyPhoto) onFail(RAW_LOST, false)
                     return
                 }
-                processing = true
                 ioExecutor.execute {
-                    val out = try {
-                        PostProcess.apply(context, uri, look, cinema, keepOriginal, label, name, screenTurn, stamp)
-                    } catch (_: Throwable) {
-                        null
-                    }
+                    val out = color(context, uri, job)
+                    note?.delete()
                     main.post {
-                        _busy.value = false
+                        waiting -= 1
+                        settle()
                         if (released) return@post
                         if (out != null) onSaved(out) else onFail(
                             (if (context.filesDir.usableSpace < LOW_SPACE) "폰 저장 공간이 부족해서 " else "") +
                                 (if (look.isIdentity) "날짜를 넣지 못했어요. 원래 사진은 저장했어요." else "색을 입히지 못했어요. 원래 사진은 저장했어요."),
+                            true,
                         )
+                        if (files.onlyPhoto) onFail(RAW_LOST, false)
                     }
                 }
             }
 
             override fun onError(exception: ImageCaptureException) {
-                received()
-                if (!processing) _busy.value = false
-                if (!released) onFail(
-                    if (exception.imageCaptureError == ImageCapture.ERROR_FILE_IO) "저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요." else "저장하지 못했어요",
-                )
+                files.failed()
+                if (files.noPhoto) note?.delete()
+                received(no)
+                if (exception.imageCaptureError != ImageCapture.ERROR_FILE_IO) return tell("사진 한 장을 저장하지 못했어요")
+                // 깨진 사진을 치운 다음에 알린다. 먼저 알리면 마지막 사진으로 그것을 집는다
+                thread {
+                    runCatching { HalfSaved.clear(context, name) }
+                    main.post { tell("사진 한 장을 저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요.") }
+                }
+            }
+
+            private fun tell(text: String) {
+                if (released) return
+                onFail(if (files.onlyPhoto) RAW_LOST else if (files.onlyRaw) "RAW만 저장하고 사진은 저장하지 못했어요" else text, !files.onlyPhoto)
             }
         }
 
@@ -835,15 +891,17 @@ class CameraController(private val context: Context) {
             } else {
                 capture.takePicture(jpeg, mainExecutor, callback)
             }
+            // 셔터가 늦어지지 않게 찍으라고 한 다음에 적는다. 사진은 메인 스레드로 오니 이보다 먼저 올 수 없다
+            if (needPost) note = ColorJobs.add(context, job)
         } catch (_: Exception) {
-            _busy.value = false
-            received()
-            onFail("찍지 못했어요")
+            received(no)
+            onFail("찍지 못했어요", true)
         }
     }
 
     fun release() {
         released = true
+        RECEIVING.set(this, false)
         previewView = null
         main.removeCallbacks(giveUp)
         main.removeCallbacks(closedCheck)
@@ -858,13 +916,51 @@ class CameraController(private val context: Context) {
         // ioExecutor(POST) 는 끄지 않는다: 남은 색 입히기를 마저 한다
     }
 
-    private companion object {
-        val POST: ExecutorService = Executors.newSingleThreadExecutor()
+    companion object {
+        private val RECEIVING = Receiving()
+
+        /** 카메라가 사진을 넘겨주는 중인가. 카메라 화면 밖(아이콘 바로 가기)에서 화면을 옮겨도 되는지 볼 때 쓴다 */
+        val receiving: StateFlow<Boolean> = RECEIVING.on
+
+        private val POST: ExecutorService = Executors.newSingleThreadExecutor()
+
+        private const val RAW_LOST = "사진은 저장했지만 RAW는 저장하지 못했어요"
+
+        private fun color(context: Context, uri: Uri, job: ColorJob): Uri? = try {
+            PostProcess.apply(context, uri, job.params, job.cinema, job.keepOriginal, job.label, job.name, job.screenTurn, job.stamp)
+        } catch (_: Throwable) {
+            null
+        }
+
+        private var resumed = false
+        private val _caughtUp = MutableStateFlow(0)
+
+        /** 지난번에 못 입힌 색을 이번에 마저 입힌 사진 수. 바뀌면 마지막 사진을 다시 찾는다 */
+        val caughtUp: StateFlow<Int> = _caughtUp
+
+        /**
+         * 지난번에 앱이 꺼지면서 못 입힌 색을 마저 입힌다. 앱이 켜져 있는 동안 처음 한 번만 한다 (지금 하는 일까지 다시 하지 않게).
+         * 색을 입히다가 앱이 꺼진 것일 수도 있으니, 적어 둔 것부터 지우고 한 번만 해 본다.
+         */
+        fun catchUp(context: Context, look: (String) -> Look?) {
+            if (resumed) return
+            resumed = true
+            val app = context.applicationContext
+            for (note in ColorJobs.left(app)) POST.execute {
+                val job = runCatching { note.readText() }.getOrNull()?.let { ColorJob.parse(it, look) }
+                note.delete()
+                val photo = job?.let { runCatching { ColorJobs.photo(app, it) }.getOrNull() } ?: return@execute
+                if (color(app, photo, job) != null) _caughtUp.value += 1
+            }
+        }
 
         /** 야간 처리도 이 안에는 끝난다. 셔터를 길게 열었으면 그만큼 더 기다린다 */
-        const val GIVE_UP_MS = 40_000L
+        private const val GIVE_UP_MS = 40_000L
+
+        /** 색 입히기를 기다리는 사진이 이만큼 쌓이면 다음 사진은 잠깐 쉰다. 한 장에 1~3초 걸린다 */
+        private const val MAX_WAITING = 3
 
         /** 남은 자리가 이보다 적으면 다시 저장하지 못한 까닭을 저장 공간으로 본다 */
-        const val LOW_SPACE = 100L * 1024 * 1024
+        private const val LOW_SPACE = 100L * 1024 * 1024
     }
 }

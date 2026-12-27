@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.data.Feedback
+import com.personal.photocoach.data.HapticLevel
 import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.data.LayoutStyle
@@ -83,8 +84,9 @@ fun SettingsScreen(
     var stamp by remember { mutableStateOf(prefs.stamp) }
     var volumeKeys by remember { mutableStateOf(prefs.volumeKeys) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
+    var hapticLevel by remember { mutableStateOf(prefs.hapticLevel) }
     var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
-    // 소리 크기를 고르면 그 크기로 한 번 들려준다
+    // 알림이나 세기를 고르면 그대로 한 번 들려주고 울려 준다
     val context = LocalContext.current
     val sample = remember { ShutterFeedback(context) }
     DisposableEffect(Unit) { onDispose { sample.release() } }
@@ -173,20 +175,40 @@ fun SettingsScreen(
                 for (f in Feedback.entries) {
                     val icon = when (f) {
                         Feedback.HAPTIC -> Ic.Vibration
-                        Feedback.SOUND -> Ic.VolumeUp
+                        Feedback.SOUND, Feedback.BOTH -> Ic.VolumeUp
                         Feedback.NONE -> Ic.VolumeOff
                     }
                     val desc = when (f) {
-                        Feedback.HAPTIC -> "찍을 때 손에 톡 하고 울려요. 코치 안내에서 고칠 점이 사라지면 가볍게 한 번 울려요."
+                        Feedback.HAPTIC -> "누르면 톡, 찍히면 찰칵 하고 두 박자로 울려요. 코치 안내에서 고칠 점이 사라지면 가볍게 한 번 울려요."
                         Feedback.SOUND -> "찰칵 소리를 내요. 크기는 아래에서 골라요. 폰이 무음이나 진동 모드면 안 나요."
+                        Feedback.BOTH -> "찰칵 소리와 진동이 같이 나요. 진짜 카메라를 누르는 느낌이에요. 폰이 무음이나 진동 모드면 진동만 나요."
                         Feedback.NONE -> "소리도 진동도 없이 찍어요. 조용한 곳에서 써요."
                     }
                     ChoiceRow(icon, f.label, desc, f == feedback) {
                         feedback = f
                         prefs.feedback = f
+                        sample.shot(prefs.feel)
                     }
                 }
-                if (feedback == Feedback.SOUND) {
+                if (feedback.haptic) {
+                    VGap(4.dp)
+                    Row(
+                        Modifier.padding(start = 34.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Txt("진동 세기", Type.Meta)
+                        HGap(4.dp)
+                        for (lv in HapticLevel.entries) {
+                            Chip(lv.label, lv == hapticLevel) {
+                                hapticLevel = lv
+                                prefs.hapticLevel = lv
+                                sample.shot(prefs.feel)
+                            }
+                        }
+                    }
+                }
+                if (feedback.sound) {
                     VGap(4.dp)
                     Row(
                         Modifier.padding(start = 34.dp),
@@ -199,7 +221,7 @@ fun SettingsScreen(
                             Chip(lv.label, lv == soundLevel) {
                                 soundLevel = lv
                                 prefs.soundLevel = lv
-                                sample.shot(Feedback.SOUND, lv)
+                                sample.shot(prefs.feel)
                             }
                         }
                     }

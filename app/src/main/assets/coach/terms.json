@@ -8,17 +8,19 @@
   "color": "색과 질감"
  },
  "now": {
-  "night": { "say": "밤에 해 보기 좋은 연습", "ids": ["night", "flash", "wb"] },
+  "night": { "say": "밤에 해 보기 좋은 연습", "ids": ["night", "flash", "wb", "iso"] },
   "low": { "say": "해 질 무렵에 해 보기 좋은 연습", "ids": ["golden_hour", "backlight"] },
-  "meal": { "say": "밥 먹기 전에 해 보기 좋은 연습", "ids": ["flat_lay", "triangle", "side_light"] },
-  "day": { "say": "지금 해 보기 좋은 연습", "ids": ["thirds", "low_angle", "foreground", "clean_bg", "leading_lines", "side_light", "symmetry", "natural_frame", "scale", "negative_space", "horizon", "motion_blur"] },
-  "next": { "say": "다음에 해 볼 연습", "ids": ["thirds", "angle", "lens", "dof", "headroom", "low_angle", "distortion", "joints", "clean_bg", "keystone", "symmetry", "wb", "side_light", "foreground", "leading_lines", "natural_frame", "scale", "negative_space", "triangle", "flat_lay", "motion_blur", "horizon", "backlight", "flash", "golden_hour", "night"] }
+  "meal": { "say": "밥 먹기 전에 해 보기 좋은 연습", "ids": ["flat_lay", "triangle", "side_light", "focus"] },
+  "day": { "say": "지금 해 보기 좋은 연습", "ids": ["thirds", "low_angle", "foreground", "clean_bg", "leading_lines", "side_light", "symmetry", "natural_frame", "scale", "negative_space", "horizon", "motion_blur", "exposure", "pattern", "layers", "s_curve", "radial", "hdr", "dutch_angle"] },
+  "next": { "say": "다음에 해 볼 연습", "ids": ["thirds", "angle", "lens", "dof", "headroom", "low_angle", "distortion", "joints", "clean_bg", "keystone", "symmetry", "wb", "side_light", "foreground", "leading_lines", "natural_frame", "scale", "negative_space", "triangle", "flat_lay", "motion_blur", "horizon", "backlight", "flash", "golden_hour", "night", "exposure", "focus", "hdr", "iso", "pattern", "layers", "s_curve", "radial", "dutch_angle"] }
  },
  "terms": [
   {
    "id": "exposure",
    "kind": "light",
    "see": ["iso", "shutter", "histogram"],
+   "go": "화면을 누르고 아래로 끌어서, 하늘 색이 돌아올 때 찍어 보세요.",
+   "goScene": "landscape",
    "name": "노출 보정",
    "en": "Exposure Compensation",
    "plain": "밝기",
@@ -26,12 +28,22 @@
    "up": "올리면 어두운 곳이 살아나지만 밝은 곳이 하얗게 날아가요.",
    "down": "내리면 하늘 색이 살아나지만 그늘이 까매져요.",
    "when": "하늘이 하얗게 날아갈 때, 역광으로 얼굴이 어두울 때",
-   "try": "exposure"
+   "try": "exposure",
+   "ask": "어느 쪽 하늘이 더 보기 좋나요?",
+   "choices": [
+    "밝게 찍어서",
+    "조금 어둡게 찍어서"
+   ],
+   "lesson": [
+    "하늘이 하얗게 날아가서 구름이 사라졌어요. 하얗게 날아간 곳은 나중에 어둡게 고쳐도 돌아오지 않아요.",
+    "맞아요. 조금 어둡게 찍으니 구름과 물빛이 남았어요. 어두워진 곳은 나중에 밝힐 수 있어요."
+   ]
   },
   {
    "id": "iso",
    "kind": "light",
    "see": ["shutter", "exposure", "night"],
+   "go": "찍고 싶은 것을 창가나 전등 곁으로 옮겨서 찍어 보세요.",
    "name": "ISO 감도",
    "en": "ISO Sensitivity",
    "plain": "빛을 받는 감도",
@@ -39,7 +51,16 @@
    "up": "올리면 밝아지지만 알갱이 같은 잡티가 생겨요.",
    "down": "내리면 깨끗하지만 어두워지거나 셔터가 느려져요.",
    "when": "밤, 실내, 그늘. 숫자가 1600을 넘으면 잡티를 조심해요.",
-   "try": "iso"
+   "try": "iso",
+   "ask": "어느 쪽이 빛이 넉넉한 곳에서 찍은 사진일까요?",
+   "choices": [
+    "어두운 구석에서",
+    "밝은 창가에서"
+   ],
+   "lesson": [
+    "어두우면 카메라가 ISO를 올려요. 그래서 벽에 알갱이 같은 잡티가 생겼어요.",
+    "맞아요. 창가는 빛이 많아서 ISO가 낮아요. 벽이 매끈하고 꽃잎의 결까지 보여요."
+   ]
   },
   {
    "id": "shutter",
@@ -238,6 +259,8 @@
    "id": "hdr",
    "kind": "light",
    "see": ["ultra_hdr", "contrast", "backlight"],
+   "go": "창문과 방 안이 함께 보이는 곳에 서서, 폰을 가만히 들고 찍어 보세요.",
+   "goMode": "hdr",
    "name": "HDR",
    "en": "High Dynamic Range",
    "plain": "밝은 곳과 어두운 곳 둘 다 살리기",
@@ -245,7 +268,16 @@
    "up": "",
    "down": "",
    "when": "창문 앞 사람, 해 질 녘 풍경처럼 밝기 차이가 클 때요. 빠르게 움직이는 것은 겹쳐 보일 수 있어요.",
-   "try": ""
+   "try": "",
+   "ask": "어느 쪽이 방 안과 창밖을 둘 다 담았나요?",
+   "choices": [
+    "한 장만 찍어서",
+    "HDR로 찍어서"
+   ],
+   "lesson": [
+    "창밖은 하얗게 날아가고 방은 까맣게 가라앉았어요. 그림자만 남기고 싶을 때는 이쪽도 괜찮아요.",
+    "맞아요. 밝기가 다른 여러 장을 합쳐서 정원의 나뭇잎과 방 안의 의자가 함께 보여요."
+   ]
   },
   {
    "id": "night",
@@ -301,6 +333,8 @@
    "id": "focus",
    "kind": "lens",
    "see": ["dof", "aperture", "motion_blur"],
+   "go": "가까이 있는 꽃이나 컵을 화면에서 누르고, 또렷해지면 찍어 보세요.",
+   "goScene": "object",
    "name": "초점",
    "en": "Focus",
    "plain": "또렷하게 맞출 곳",
@@ -308,7 +342,16 @@
    "up": "",
    "down": "",
    "when": "사람은 눈에 맞춰요. 가까운 꽃이나 음식은 화면에서 그 부분을 눌러요.",
-   "try": ""
+   "try": "",
+   "ask": "어느 쪽이 새에 초점을 맞췄나요?",
+   "choices": [
+    "뒤쪽 덤불에",
+    "앞쪽 새에"
+   ],
+   "lesson": [
+    "뒤쪽 덤불이 또렷하고 새는 흐려요. 카메라는 가끔 뒤쪽을 주인공으로 알아요.",
+    "맞아요. 새에 맞추니 나뭇결까지 보여요. 가까운 것을 찍을 때는 한 번 눌러 주세요."
+   ]
   },
   {
    "id": "flash",
@@ -762,6 +805,8 @@
    "id": "layers",
    "kind": "frame",
    "see": ["foreground", "scale", "dof"],
+   "go": "가까운 나무를 화면 한쪽에 걸치고, 마을과 먼 산까지 셋을 함께 담아 보세요.",
+   "goScene": "landscape",
    "name": "레이어",
    "en": "Layering",
    "plain": "앞, 중간, 뒤로 나누기",
@@ -769,7 +814,16 @@
    "up": "",
    "down": "",
    "when": "전망대나 언덕에서 풍경이 밋밋할 때, 앞에 놓을 것부터 찾아요.",
-   "try": ""
+   "try": "",
+   "ask": "어느 쪽이 더 깊어 보이나요?",
+   "choices": [
+    "먼 풍경만",
+    "가까운 나무까지"
+   ],
+   "lesson": [
+    "마을과 산이 모두 멀리 있어서 납작해 보여요.",
+    "맞아요. 가까운 소나무, 가운데 마을, 먼 산이 차례로 보여서 깊이가 생겨요."
+   ]
   },
   {
    "id": "scale",
@@ -799,6 +853,9 @@
    "id": "pattern",
    "kind": "frame",
    "see": ["symmetry", "triangle", "flat_lay"],
+   "go": "창문이나 의자처럼 같은 모양이 모인 곳에서, 그 모양으로 화면을 채워 보세요.",
+   "goGuide": "grid",
+   "goScene": "travel",
    "name": "반복 무늬",
    "en": "Pattern",
    "plain": "같은 모양 모으기",
@@ -806,7 +863,16 @@
    "up": "",
    "down": "",
    "when": "화면 가득 채우거나, 멀리까지 이어지게 비스듬히 찍어요.",
-   "try": ""
+   "try": "",
+   "ask": "어느 쪽에서 창문이 무늬처럼 보이나요?",
+   "choices": [
+    "길 건너 멀리서",
+    "벽만 가득 차게"
+   ],
+   "lesson": [
+    "자전거와 나무가 함께 들어와서 창문이 눈에 띄지 않아요.",
+    "맞아요. 같은 창문만 가득 채우니 무늬가 됐어요. 색이 다른 하나가 저절로 주인공이 돼요."
+   ]
   },
   {
    "id": "orientation",
@@ -848,6 +914,8 @@
    "id": "s_curve",
    "kind": "frame",
    "see": ["leading_lines", "layers", "radial"],
+   "go": "길이나 강이 굽어 보이게, 조금 높은 곳으로 올라가서 찍어 보세요.",
+   "goScene": "landscape",
    "name": "곡선 구도",
    "en": "S-Curve",
    "plain": "굽은 선으로 이끌기",
@@ -855,7 +923,16 @@
    "up": "",
    "down": "",
    "when": "굽은 산길, 강, 해안선, 계단을 조금 높은 곳에서 내려다보며 찍어요.",
-   "try": ""
+   "try": "",
+   "ask": "눈이 길을 따라가는 쪽은 어디인가요?",
+   "choices": [
+    "길 위에 서서",
+    "조금 높은 곳에서"
+   ],
+   "lesson": [
+    "길이 짧고 납작하게 보여서 어디로 이어지는지 알 수 없어요.",
+    "맞아요. 위에서 내려다보니 굽은 길이 다 보여요. 눈이 길을 따라 먼 언덕까지 가요."
+   ]
   },
   {
    "id": "triangle",
@@ -885,6 +962,8 @@
    "id": "dutch_angle",
    "kind": "frame",
    "see": ["horizon", "low_angle", "leading_lines"],
+   "go": "뛰거나 춤추는 사람을, 폰을 확실히 기울여서 찍어 보세요.",
+   "goScene": "fullbody",
    "name": "기울여 찍기",
    "en": "Dutch Angle",
    "plain": "더치 앵글, 일부러 기울이기",
@@ -892,12 +971,23 @@
    "up": "",
    "down": "",
    "when": "춤, 달리기, 거리 공연처럼 힘 있는 장면에 써요. 바다나 건물은 바르게 찍는 편이 좋아요.",
-   "try": ""
+   "try": "",
+   "ask": "어느 쪽 춤이 더 힘 있어 보이나요?",
+   "choices": [
+    "조금만 기울여서",
+    "확실히 기울여서"
+   ],
+   "lesson": [
+    "조금만 기울어서 실수로 삐뚤게 찍은 사진처럼 보여요.",
+    "맞아요. 바닥이 비스듬한 선이 되니 금방이라도 움직일 것 같아요. 기울일 거면 확실히 기울여 주세요."
+   ]
   },
   {
    "id": "radial",
    "kind": "frame",
    "see": ["symmetry", "leading_lines", "low_angle"],
+   "go": "키 큰 나무나 건물 사이에 서서, 폰을 눕혀 바로 위를 찍어 보세요.",
+   "goScene": "travel",
    "name": "방사형 구도",
    "en": "Radial Composition",
    "plain": "한 점에서 퍼지는 구도",
@@ -905,7 +995,16 @@
    "up": "",
    "down": "",
    "when": "고층 건물 숲, 키 큰 나무 사이, 둥근 천장 아래에서 바로 위를 보고 찍어요. 어중간하게 기울이지 말고 확 올려다봐요.",
-   "try": ""
+   "try": "",
+   "ask": "어느 쪽 나무가 더 높아 보이나요?",
+   "choices": [
+    "반쯤 올려다보고",
+    "바로 위를 보고"
+   ],
+   "lesson": [
+    "나무가 제각각 기울고 아래에 덤불이 걸려서 어디를 볼지 모르겠어요.",
+    "맞아요. 바로 위를 보니 나무가 모두 하늘 한 점으로 모여요. 그 점을 화면 한가운데에 두세요."
+   ]
   }
  ]
 }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.coach.Habits
@@ -34,7 +35,10 @@ import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
+import com.personal.photocoach.vlog.VlogExport
 import com.personal.photocoach.vlog.VlogScreen
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
 private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
@@ -61,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) asked = intent.getStringExtra("open")
         val prefs = Prefs(this)
         val content = Content.load(this)
+        CameraController.catchUp(this, content::look)
 
         setContent {
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
@@ -79,6 +84,13 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(asked) {
                 val to = asked ?: return@LaunchedEffect
+                // 영상을 만드는 중에 화면을 옮기면 만들던 것이 취소된다. 보던 화면에 두면 진행과 '그만두기' 가 그대로 보인다
+                if (VlogExport.making.value) {
+                    asked = null
+                    return@LaunchedEffect
+                }
+                // 찍자마자 나갔다가 바로 가기로 들어오면, 사진을 다 받은 뒤에 옮긴다. 먼저 옮기면 카메라가 꺼져 사진을 잃는다
+                withTimeoutOrNull(10_000) { CameraController.receiving.first { !it } }
                 asked = null
                 // 처음 안내를 마치지 않았거나 카메라를 허락하지 않았으면 하던 대로 연다
                 if (!prefs.onboarded) return@LaunchedEffect
@@ -98,6 +110,7 @@ class MainActivity : ComponentActivity() {
                         }
                         OnboardingScreen(
                             initialScene = prefs.scene,
+                            about = content.scenes,
                             onDone = { scene ->
                                 prefs.scene = scene
                                 prefs.onboarded = true
@@ -119,7 +132,7 @@ class MainActivity : ComponentActivity() {
                     )
                     Route.VLOG -> {
                         val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, prefs.lookWarmth, grade = Grade.parse(prefs.grade)) }
-                        VlogScreen(content.vlog, prefs.feedback, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
+                        VlogScreen(content.vlog, prefs.feel, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
                     }
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }

@@ -20,6 +20,7 @@ import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import java.util.Locale
+import kotlin.concurrent.thread
 
 data class ExtRow(val mode: CaptureMode, val available: Boolean, val analysis: Boolean)
 
@@ -75,7 +76,14 @@ object DeviceProbe {
                 onDone(null)
                 return@addListener
             }
-            val finish = { em: ExtensionsManager? -> onDone(safe { build(prov, em) }) }
+            // 코덱 목록은 훑는 데 오래 걸려 화면이 멈춘다. 뒤에서 읽고 나머지는 메인 스레드에서 한다
+            val finish = { em: ExtensionsManager? ->
+                thread {
+                    val hevc = encoderOk(MediaFormat.MIMETYPE_VIDEO_HEVC, 3840, 2160, 60.0)
+                    main.execute { onDone(safe { build(prov, em, hevc) }) }
+                }
+                Unit
+            }
             try {
                 val ef = ExtensionsManager.getInstanceAsync(context, prov)
                 ef.addListener({ finish(safe { ef.get() }) }, main)
@@ -85,7 +93,7 @@ object DeviceProbe {
         }, main)
     }
 
-    private fun build(prov: ProcessCameraProvider, em: ExtensionsManager?): DeviceReport {
+    private fun build(prov: ProcessCameraProvider, em: ExtensionsManager?, hevcUhd60: Boolean): DeviceReport {
         val base = CameraSelector.DEFAULT_BACK_CAMERA
         val rows = CaptureMode.entries.filter { it.ext != ExtensionMode.NONE }.map { m ->
             val av = em != null && safe { em.isExtensionAvailable(base, m.ext) } == true
@@ -167,7 +175,7 @@ object DeviceProbe {
             ois = ois,
             videoStab = videoStab,
             uhd60 = uhd60,
-            hevcUhd60 = encoderOk(MediaFormat.MIMETYPE_VIDEO_HEVC, 3840, 2160, 60.0),
+            hevcUhd60 = hevcUhd60,
             hdrVideo = hdrVideo,
         )
     }

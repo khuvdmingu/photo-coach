@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.WbPreset
+import com.personal.photocoach.coach.Limits
 import com.personal.photocoach.data.Term
 import com.personal.photocoach.data.TryKind
 import kotlin.math.exp
@@ -182,6 +183,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
             ValueSlider(
                 fraction = frac(c.evIndex.toFloat(), c.evMin.toFloat(), c.evMax.toFloat()),
                 onFraction = { f -> c.onEvIndex((c.evMin + f * (c.evMax - c.evMin)).roundToInt()) },
+                modifier = Modifier.semantics { contentDescription = "밝기" },
             )
             Ends("어둡게", "밝게")
         }
@@ -190,14 +192,15 @@ private fun TryArea(kind: TryKind, c: TryControls) {
             if (r == null) {
                 Txt("이 카메라는 ISO를 직접 바꿀 수 없어요. 숫자는 위쪽에서 지켜볼 수 있어요.", Type.Soft)
             } else {
-                val lo = r.first.coerceAtLeast(50).toFloat()
-                val hi = r.last.coerceAtMost(6400).toFloat()
-                val cur = (c.iso ?: 100).toFloat().coerceIn(lo, hi)
+                val ends = Limits.iso(r)
+                val (lo, hi) = ends.lo to ends.hi
+                val cur = ends.fit((c.iso ?: 100).toFloat())
                 Txt("ISO " + cur.roundToInt(), Type.Label)
                 VGap(8.dp)
                 ValueSlider(
                     fraction = logFrac(cur, lo, hi),
                     onFraction = { f -> c.onIso(logValue(f, lo, hi).roundToInt()) },
+                    modifier = Modifier.semantics { contentDescription = "ISO" },
                 )
                 Ends("깨끗하게", "밝게, 자글자글")
                 VGap(8.dp)
@@ -209,14 +212,15 @@ private fun TryArea(kind: TryKind, c: TryControls) {
             if (r == null) {
                 Txt("이 카메라는 셔터를 직접 바꿀 수 없어요.", Type.Soft)
             } else {
-                val lo = r.first.coerceAtLeast(250_000L).toFloat() // 1/4000초
-                val hi = r.last.coerceAtMost(250_000_000L).toFloat() // 1/4초
-                val cur = (c.shutterNs ?: 10_000_000L).toFloat().coerceIn(lo, hi)
+                val ends = Limits.shutter(r)
+                val (lo, hi) = ends.lo to ends.hi
+                val cur = ends.fit((c.shutterNs ?: 10_000_000L).toFloat())
                 Txt("셔터 " + shutterLabel(cur.toLong()), Type.Label)
                 VGap(8.dp)
                 ValueSlider(
                     fraction = logFrac(cur, lo, hi),
                     onFraction = { f -> c.onShutter(logValue(f, lo, hi).toLong()) },
+                    modifier = Modifier.semantics { contentDescription = "셔터 시간" },
                 )
                 Ends("빠르게, 어둡게", "느리게, 밝게")
                 VGap(8.dp)
@@ -230,14 +234,15 @@ private fun TryArea(kind: TryKind, c: TryControls) {
             val kr = c.kelvinRange
             if (kr != null) {
                 VGap(16.dp)
-                val lo = kr.first.coerceAtLeast(2000).toFloat()
-                val hi = kr.last.coerceAtMost(10000).toFloat()
-                val cur = (c.kelvin ?: 5500).toFloat().coerceIn(lo, hi)
+                val ends = Limits.kelvin(kr)
+                val (lo, hi) = ends.lo to ends.hi
+                val cur = ends.fit((c.kelvin ?: 5500).toFloat())
                 Txt(if (c.kelvin == null) "색온도 자동" else "색온도 " + cur.roundToInt() + "K", Type.Label)
                 VGap(8.dp)
                 ValueSlider(
                     fraction = frac(cur, lo, hi),
                     onFraction = { f -> c.onKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) },
+                    modifier = Modifier.semantics { contentDescription = "색온도" },
                 )
                 Ends("푸르게 (낮은 K)", "노랗게 (높은 K)")
             }

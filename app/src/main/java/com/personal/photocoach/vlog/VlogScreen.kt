@@ -18,6 +18,7 @@ import androidx.camera.core.CameraState
 import androidx.camera.core.DynamicRange
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.video.AudioStats
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
@@ -83,7 +84,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -97,6 +97,7 @@ import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -114,7 +115,7 @@ import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
-import com.personal.photocoach.data.Feedback
+import com.personal.photocoach.data.Feel
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.Chip
@@ -162,7 +163,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -315,6 +316,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         day = today
         filled = 0f
         var mine: Recording? = null
+        // 통화 중이거나 폰에서 마이크를 막아 두면 소리 없이 찍힌다. 그 순간의 소리는 나중에 되살릴 수 없으니 바로 알린다
+        var heard = !mic
         try {
             mine = camera.startRecording(
                 FileOutputOptions.Builder(part).setDurationLimitMillis(CLIP_MS).build(),
@@ -322,7 +325,10 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                 context.mainExecutor,
             ) { e ->
                 when (e) {
-                    is VideoRecordEvent.Status -> if (recording === mine) filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
+                    is VideoRecordEvent.Status -> {
+                        if (e.recordingStats.audioStats.audioState == AudioStats.AUDIO_STATE_ACTIVE) heard = true
+                        if (recording === mine) filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
+                    }
                     is VideoRecordEvent.Finalize -> {
                         // 놓아준 컷이 늦게 끝나면서 그사이 새로 찍기 시작한 컷을 건드리지 않게
                         val gaveUp = recording !== mine
@@ -332,7 +338,8 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                         }
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
-                            fx.good(feedback)
+                            fx.good(feel.pref)
+                            if (!heard && !gaveUp) message = words["no_sound"]
                         } else {
                             part.delete()
                             // 놓아준 컷은 까닭을 이미 알렸다
@@ -396,9 +403,9 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         progress = 0
         exporting = scope.launch {
             try {
-                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) {
-                    saved = it
-                    message = words["done"]
+                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) { uri, word ->
+                    saved = uri
+                    message = words[word]
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -445,7 +452,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
         }
         VGap(8.dp)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)
+            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Ink.Stage)
                 // 왼쪽으로 밀면 사진으로. 카메라 화면이 손가락을 먼저 받으니 지나가는 길에 보기만 한다
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -529,10 +536,12 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                             }
                         }
                     }
-                    gone != null && trouble == null && recording == null -> {
+                    // 지운 컷은 곧 정말 지워지니, 카메라가 막혀 있어도 되돌리기가 먼저다
+                    gone != null && recording == null -> {
                         Txt(gone.label + "에 찍은 컷을 지웠어요", Type.Meta, Modifier.weight(1f))
                         LinkButton("되돌리기", color = Ink.Primary) {
                             if (store.restore(gone)) {
+                                if (day != gone.day) title = ""
                                 day = gone.day
                                 version++
                             }
@@ -567,7 +576,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                 val near = stops.lastOrNull { zoom + 0.05f >= it }
                 for (z in stops) ZoomDot(z, z == near) { camera.setZoomRatio(z) }
             }
-            RecordButton(recording != null, filled, enabled = exporting == null) { onShutter() }
+            RecordButton(recording != null, filled, enabled = exporting == null, onPress = { fx.press(feel) }) { onShutter() }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 androidx.compose.animation.AnimatedVisibility(clips.isNotEmpty() && exporting == null && recording == null, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut()) {
                     PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
@@ -666,11 +675,11 @@ private fun ZoomDot(z: Float, on: Boolean, onClick: () -> Unit) {
 
 /** 누르면 2초 찍는다. 찍는 동안 둘레가 차오른다 */
 @Composable
-private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onClick: () -> Unit) {
+private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onPress: () -> Unit, onClick: () -> Unit) {
     val f by animateFloatAsState(filled, label = "record")
     Box(
         Modifier.semantics { contentDescription = if (on) "찍는 중" else "2초 찍기" }
-            .press { if (enabled && !on) onClick() }.size(76.dp),
+            .press({ if (enabled && !on) onClick() }) { if (it && enabled && !on) onPress() }.size(76.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize().padding(4.dp)) {
@@ -733,7 +742,10 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
         }
         BackHandler { onClose() }
         Box(
-            Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
+            Modifier.fillMaxSize().semantics {
+                contentDescription = "고른 컷. 누르면 카메라로 돌아가요"
+                onClick { onClose(); true }
+            }
                 .pointerInput(Unit) { detectTapGestures { onClose() } },
             contentAlignment = Alignment.Center,
         ) {
@@ -753,7 +765,11 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
                                     player.isLooping = true
                                     player.setVolume(0f, 0f)
                                     player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) ratio = vw.toFloat() / vh }
-                                    player.setOnPreparedListener { ready = true; it.start() }
+                                    player.setOnPreparedListener {
+                                        ready = true
+                                        // 준비하는 사이에 앱을 내렸으면 돌아올 때(ON_START) 튼다
+                                        if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) it.start()
+                                    }
                                     player.prepareAsync()
                                 }
                             }

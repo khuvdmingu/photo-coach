@@ -80,6 +80,13 @@ class Prefs(context: Context) {
         get() = SoundLevel.of(sp.getInt("sound_level", 0))
         set(v) = sp.edit().putInt("sound_level", v.id).apply()
 
+    /** 셔터 진동 세기 (처음은 묵직하게) */
+    var hapticLevel: HapticLevel
+        get() = HapticLevel.of(sp.getInt("haptic_level", 2))
+        set(v) = sp.edit().putInt("haptic_level", v.id).apply()
+
+    val feel: Feel get() = Feel(feedback, soundLevel, hapticLevel)
+
     var grid: Boolean
         get() = sp.getBoolean("grid", true)
         set(v) = bool("grid", v)

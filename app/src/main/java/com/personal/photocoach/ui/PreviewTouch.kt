@@ -14,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -65,8 +64,8 @@ suspend fun PointerInputScope.previewDrag(quarter: Int, lit: () -> Boolean, onLi
         while (true) {
             val e = awaitPointerEvent()
             val finger = e.changes.firstOrNull { it.pressed } ?: break
-            // 정하기 전에 두 번째 손가락이 닿으면 배율이다
-            if (way == null && e.changes.count { it.pressed } > 1) return@awaitEachGesture
+            // 두 번째 손가락이 닿으면 배율을 바꾸려는 것이다. 한 손가락으로 하던 일은 그만둔다
+            if (e.changes.count { it.pressed } > 1) return@awaitEachGesture
             gone += finger.positionChange()
             if (way == null) {
                 if (gone.getDistance() <= viewConfiguration.touchSlop) continue
@@ -104,7 +103,7 @@ fun FocusRing(at: Offset, light: Float?, held: Boolean, rot: Float) {
     val sun by animateFloatAsState(light ?: 0f, spring(stiffness = 900f), label = "sun")
     Canvas(Modifier.fillMaxSize()) {
         val r = 32.dp.toPx()
-        val ink = Color.White.copy(alpha = fade.value)
+        val ink = Ink.Mark.copy(alpha = fade.value)
         drawCircle(ink, r * wide.value, at, style = Stroke(2.dp.toPx()))
         if (light == null) return@Canvas
         // 해가 화면 밖으로 나가면 반대쪽에 그린다

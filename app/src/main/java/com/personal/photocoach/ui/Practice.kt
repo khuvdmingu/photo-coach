@@ -88,6 +88,18 @@ private val pairs = mapOf(
     "flash" to PhotoPair(R.drawable.pair_flash, flip = true),
     "night" to PhotoPair(R.drawable.pair_night),
     "dof" to PhotoPair(R.drawable.pair_dof, flip = true),
+    "exposure" to PhotoPair(R.drawable.pair_exposure, flip = true),
+    "hdr" to PhotoPair(R.drawable.pair_hdr),
+    "iso" to PhotoPair(R.drawable.pair_iso, flip = true),
+    // 무엇을 담을까
+    "focus" to PhotoPair(R.drawable.pair_focus),
+    "pattern" to PhotoPair(R.drawable.pair_pattern, flip = true, marks = listOf(Mark(true, 0.54f, 0.44f, 0.66f, 0.6f))),
+    "layers" to PhotoPair(R.drawable.pair_layers),
+    "s_curve" to PhotoPair(R.drawable.pair_s_curve, flip = true, marks = listOf(
+        Mark(false, 0.51f, 0.96f, 0.6f, 0.85f, 0.65f, 0.75f, 0.63f, 0.67f, 0.55f, 0.6f, 0.43f, 0.55f, 0.36f, 0.5f, 0.38f, 0.46f, 0.47f, 0.43f, 0.58f, 0.41f, 0.61f, 0.385f, 0.55f, 0.36f, 0.49f, 0.335f))),
+    "radial" to PhotoPair(R.drawable.pair_radial, marks = listOf(
+        Mark(false, 0.02f, 0.06f, 0.42f, 0.42f), Mark(false, 0.98f, 0.17f, 0.61f, 0.42f), Mark(false, 0.12f, 0.98f, 0.43f, 0.58f), Mark(false, 0.98f, 0.79f, 0.61f, 0.555f))),
+    "dutch_angle" to PhotoPair(R.drawable.pair_dutch_angle, flip = true),
     "triangle" to PhotoPair(R.drawable.pair_triangle, marks = listOf(Mark(false, 0.31f, 0.66f, 0.67f, 0.66f, 0.48f, 0.84f, 0.31f, 0.66f))),
 )
 
@@ -115,10 +127,10 @@ internal const val QUIZ = "quiz"
 /** 구도 찾기에서 고르는 이름 다섯 */
 private val stand = listOf("thirds", "leading_lines", "natural_frame", "foreground", "negative_space")
 private val shelf = listOf(
-    "어디에 설까요?" to listOf(QUIZ) + stand + listOf("symmetry", "scale"),
-    "폰을 어떻게 들까요?" to listOf("low_angle", "angle", "headroom", "horizon", "keystone", "flat_lay", "lens"),
-    "빛은 어디서 오나요?" to listOf("backlight", "side_light", "golden_hour", "flash", "night", "wb"),
-    "무엇이 달라 보이나요?" to listOf("dof", "distortion", "clean_bg", "joints", "motion_blur", "triangle"),
+    "어디에 설까요?" to listOf(QUIZ) + stand + listOf("symmetry", "scale", "s_curve", "layers", "pattern"),
+    "폰을 어떻게 들까요?" to listOf("low_angle", "angle", "headroom", "horizon", "keystone", "flat_lay", "lens", "radial", "dutch_angle"),
+    "빛은 어디서 오나요?" to listOf("backlight", "side_light", "golden_hour", "flash", "night", "wb", "exposure", "hdr", "iso"),
+    "무엇이 달라 보이나요?" to listOf("dof", "focus", "distortion", "clean_bg", "joints", "motion_blur", "triangle"),
 )
 
 /** 권하는 쪽 사진에 어디를 보면 되는지 그린다. 밝은 곳에서도 보이게 어두운 테두리를 깐다 */

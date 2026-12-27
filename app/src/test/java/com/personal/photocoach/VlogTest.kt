@@ -1,10 +1,12 @@
 package com.personal.photocoach
 
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.vlog.ExportDesk
 import com.personal.photocoach.vlog.LookCube
 import com.personal.photocoach.vlog.VlogStore
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -17,6 +19,22 @@ class VlogTest {
     @get:Rule val tmp = TemporaryFolder()
     private val day = LocalDate.of(2026, 12, 22)
 
+    @Test fun overlappingExportsKeepTheirFiles() {
+        // 지난번에 만들다가 꺼진 것
+        val old = File(tmp.root, "vlog_export.mp4").apply { writeText("old") }
+        val desk = ExportDesk()
+        val first = desk.open(tmp.root).apply { writeText("1") }
+        assertFalse(old.exists())
+        val second = desk.open(tmp.root).apply { writeText("2") }
+        assertTrue(first.exists())
+        // 먼저 끝난 쪽이 뒤의 것을 지우거나 끝난 것으로 바꾸지 않는다
+        desk.close(first)
+        assertEquals("2", second.readText())
+        assertTrue(desk.busy.value)
+        desk.close(second)
+        assertFalse(desk.busy.value || second.exists())
+    }
+
     @Test fun keepsClipsByDayInOrder() {
         val s = VlogStore(tmp.root)
         s.newFile(day, LocalTime.of(14, 5, 33)).writeText("b")
@@ -27,6 +45,19 @@ class VlogTest {
         File(tmp.root, "junk").mkdirs()
         assertEquals(listOf("09:00", "14:05"), s.clips(day).map { it.label })
         assertEquals(listOf(day, day.minusDays(1)), s.days())
+    }
+
+    @Test fun sameSecondDoesNotOverwrite() {
+        val s = VlogStore(tmp.root)
+        val at = LocalTime.of(14, 5, 33)
+        s.newFile(day, at).writeText("a")
+        s.newFile(day, at).writeText("b")
+        assertEquals(listOf("a", "b"), s.clips(day).map { it.file.readText() })
+        // 방금 지워서 되돌릴 수 있는 컷의 자리도 비켜 간다
+        s.delete(s.clips(day).last())
+        s.newFile(day, at).writeText("c")
+        assertTrue(File(tmp.root, "$day/140534.mp4.gone").exists())
+        assertEquals(listOf("a", "c"), s.clips(day).map { it.file.readText() })
     }
 
     @Test fun deletingLastClipRemovesDay() {

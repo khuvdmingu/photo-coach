@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.coach.*
 import com.personal.photocoach.ui.GuideSession
+import com.personal.photocoach.ui.Series
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -85,6 +86,27 @@ class SceneTest {
         assertEquals(0, out[0].kind)
         assertEquals((164f - 12f) / 240, out[0].box.left, 0.001f)
         assertEquals((164f + 12f) / 320, out[0].box.bottom, 0.001f)
+    }
+
+    /** 화면을 채운 것은 마지막 단계의 아홉 자리에서 찾는다. 128 로 띄우면 셋째 줄 가운데가 그림 끝(320)에 놓여 상자가 밀린다 */
+    @Test fun largestCellsFillThePicture() {
+        val a = SubjectDecoder.anchors
+        val last = (19206 - 9 * 9 until 19206).map { a[it * 4 + 1] }.distinct()
+        assertEquals(3, last.size)
+        assertEquals(160f, last[1], 0.01f)
+        assertEquals(last[0], 320f - last[2], 0.01f)
+        // 앞 단계는 그대로다
+        assertEquals(4f, a[0], 0f)
+        assertEquals(24f, a[2], 0.001f)
+    }
+
+    @Test fun seriesTakesOnlyItsOwnPhotos() {
+        val going = listOf("a")
+        assertEquals(going, Series.joining(going, going))
+        // 묶음을 시작하기 전에 찍은 사진, 그만두거나 새로 시작한 뒤에 끝난 사진
+        assertNull(Series.joining(null, going))
+        assertNull(Series.joining(going, null))
+        assertNull(Series.joining(going, listOf("b")))
     }
 
     @Test fun rotatesLikeSpots() {

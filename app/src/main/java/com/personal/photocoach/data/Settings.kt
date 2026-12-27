@@ -28,10 +28,11 @@ enum class UiLevel(val id: String, val label: String, val desc: String) {
 }
 
 /** 찍는 순간 알림 */
-enum class Feedback(val id: String, val label: String) {
-    HAPTIC("haptic", "진동"),
-    SOUND("sound", "소리"),
-    NONE("none", "무음"),
+enum class Feedback(val id: String, val label: String, val haptic: Boolean, val sound: Boolean) {
+    HAPTIC("haptic", "진동", true, false),
+    SOUND("sound", "소리", false, true),
+    BOTH("both", "소리와 진동", true, true),
+    NONE("none", "무음", false, false),
     ;
 
     companion object {
@@ -99,6 +100,21 @@ enum class SoundLevel(val id: Int, val label: String, val volume: Float) {
         fun of(id: Int): SoundLevel = entries.firstOrNull { it.id == id } ?: LOW
     }
 }
+
+/** 셔터 진동 세기 */
+enum class HapticLevel(val id: Int, val label: String) {
+    LIGHT(0, "가볍게"),
+    MID(1, "보통"),
+    DEEP(2, "묵직하게"),
+    ;
+
+    companion object {
+        fun of(id: Int): HapticLevel = entries.firstOrNull { it.id == id } ?: DEEP
+    }
+}
+
+/** 셔터 손맛: 무엇으로 알릴지와 그 세기 */
+class Feel(val pref: Feedback, val sound: SoundLevel, val haptic: HapticLevel)
 
 /** 타이머(초) 차례 */
 val TimerSteps = listOf(0, 3, 10)

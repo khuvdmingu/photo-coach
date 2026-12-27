@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -52,16 +53,23 @@ object VlogExport {
     /** 제목은 한 줄이라 이만큼만 */
     const val TITLE_MAX = 20
 
+    private val desk = ExportDesk()
+
+    /** 만드는 중인가. 이때 화면을 옮기면 만들던 것이 사라진다 */
+    val making: StateFlow<Boolean> = desk.busy
+
     /**
      * 메인 스레드에서 부른다 (Transformer 가 만든 스레드에서만 다룰 수 있다). 취소하면 만들던 것도 멈춘다.
      * @param stamp 컷마다 왼쪽 아래에 찍은 시각을 넣는다
      * @param look 입힐 색감. null 이면 원래 색
      * @param title 첫 컷 가운데에 넣을 제목. 비었으면 넣지 않는다
      * @param sharp 4K 로 만든다. 4K 로 찍지 않은 컷이 섞였거나 폰이 못 만들면 1080 으로
-     * @param onSaved 갤러리에 저장된 영상 주소. 옮기는 중에 취소해도 부른다
+     * @param onSaved 갤러리에 저장된 영상 주소와 알릴 말의 열쇠(tips.json 의 vlog). 옮기는 중에 취소해도 부른다
      */
-    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, title: String, sharp: Boolean, onProgress: (Int) -> Unit, onSaved: (Uri) -> Unit) {
-        val temp = File(context.cacheDir, "vlog_export.mp4")
+    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, title: String, sharp: Boolean, onProgress: (Int) -> Unit, onSaved: (Uri, String) -> Unit) {
+        var muted = false
+        var smaller = false
+        val temp = desk.open(context.cacheDir)
         try {
             // 소리가 없는 컷이 섞이면 그 컷만 무음으로 채워 잇는다. 그게 안 되면 예전처럼 모두 소리 없이
             val withSound = withContext(Dispatchers.IO) {
@@ -90,10 +98,12 @@ object VlogExport {
                 EditedMediaItemSequence.Builder(items(removeAudio)).experimentalSetForceAudioTrack(force).build(),
             ).build()
             suspend fun make() {
+                muted = false
                 if (mixed) {
                     try {
                         export(context, whole(removeAudio = false, force = true), temp, onProgress)
                     } catch (_: ExportException) {
+                        muted = true
                         withContext(Dispatchers.IO) { temp.delete() }
                         export(context, whole(removeAudio = true, force = false), temp, onProgress)
                     }
@@ -106,16 +116,18 @@ object VlogExport {
             } catch (e: ExportException) {
                 if (k == 1) throw e
                 k = 1
+                smaller = true
                 withContext(Dispatchers.IO) { temp.delete() }
                 make()
             }
             // 갤러리로 옮기기 시작하면 '그만두기' 를 눌러도 끝까지 하고 결과를 알린다 (취소했는데 영상만 몰래 남지 않게)
             // 취소된 뒤에는 돌려주는 값이 버려지므로 결과는 이 안에서 [onSaved] 로 넘긴다
             withContext(NonCancellable) {
-                onSaved(withContext(Dispatchers.IO) { publish(context, temp, clips.first()) })
+                val uri = withContext(Dispatchers.IO) { publish(context, temp, clips.first()) }
+                onSaved(uri, if (muted) "done_muted" else if (smaller) "done_smaller" else "done")
             }
         } finally {
-            temp.delete()
+            desk.close(temp)
         }
     }
 

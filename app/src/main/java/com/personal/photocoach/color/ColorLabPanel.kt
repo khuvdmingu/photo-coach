@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +81,8 @@ fun ColorLabPanel(
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // 파일을 읽는 사이에 지우거나 저장한 것까지 든 목록
+    val list by rememberUpdatedState(mine)
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -95,8 +98,8 @@ fun ColorLabPanel(
             if (got == null) {
                 say("이 파일에서 색 값을 찾지 못했어요. 라이트룸 프리셋(DNG, XMP)이나 색 표(CUBE)인지 확인해 주세요.")
             } else {
-                val named = got.named(freeName(got.name, mine))
-                onMine(mine + named)
+                val named = got.named(freeName(got.name, list))
+                onMine(list + named)
                 onGrade(named)
                 say(named.name + (if (named.cube != null) " 색 표를 가져왔어요. 로그 영상용 색 표는 사진에서 너무 진하게 보일 수 있어요."
                     else " 필터를 가져왔어요. 라이트룸과 조금 다르게 보일 수 있어요."))

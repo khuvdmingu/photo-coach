@@ -86,7 +86,12 @@ import kotlin.math.roundToInt
 
 /** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
 @Composable
-fun Modifier.press(onClick: () -> Unit): Modifier {
+fun Modifier.press(onClick: () -> Unit): Modifier = press(onClick, null)
+
+/** [held] 는 손가락이 닿고(true) 떨어지는(false) 때를 알린다 */
+@Composable
+fun Modifier.press(onClick: () -> Unit, held: ((Boolean) -> Unit)?): Modifier {
+    val hold by rememberUpdatedState(held)
     val scale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val click by rememberUpdatedState(onClick)
@@ -102,8 +107,10 @@ fun Modifier.press(onClick: () -> Unit): Modifier {
         .pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
+                    hold?.invoke(true)
                     scope.launch { scale.animateTo(0.96f, spring(stiffness = 900f)) }
                     tryAwaitRelease()
+                    hold?.invoke(false)
                     scope.launch { scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f)) }
                 },
                 onTap = { click() },
@@ -156,7 +163,7 @@ fun PillButton(
             .height(height)
             .clip(CircleShape)
             .background(bg)
-            .border(1.dp, Color.White.copy(alpha = if (tone == Tone.GHOST) 0f else 0.05f), CircleShape)
+            .border(1.dp, Ink.Mark.copy(alpha = if (tone == Tone.GHOST) 0f else 0.05f), CircleShape)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -313,7 +320,7 @@ fun BoxScope.Sheet(
             Modifier
                 .fillMaxSize()
                 // 끌어내린 만큼 뒤 화면이 밝아진다
-                .drawBehind { drawRect(Color.Black, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
+                .drawBehind { drawRect(Ink.Stage, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
                 .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
         )
     }

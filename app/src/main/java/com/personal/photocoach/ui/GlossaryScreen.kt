@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Term
@@ -62,8 +64,13 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
         if (finding) findTerms(content.terms, query)
         else content.terms.filter { kind.isEmpty() || if (kind == UNSEEN) it.id !in fresh else it.kind == kind }
     }
-    // 화면을 연 때에 맞춰 하나만 권한다
-    val now = remember(practiced, content) {
+    // 때에 맞춰 하나만 권한다. 낮에 열어 두었다가 밤에 돌아와도 맞게
+    var hour by remember { mutableIntStateOf(LocalDateTime.now().hour) }
+    LifecycleResumeEffect(Unit) {
+        hour = LocalDateTime.now().hour
+        onPauseOrDispose { }
+    }
+    val now = remember(practiced, content, hour) {
         tryNow(content, practiced.mapNotNullTo(HashSet()) { if (it.startsWith(SHOT)) it.removePrefix(SHOT) else null }, LocalDateTime.now())
     }
     val focus = LocalFocusManager.current
@@ -77,6 +84,8 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
         scope.launch { list.animateScrollToItem((if (habit != null) 1 else 0) + (if (now != null) 1 else 0) + PRACTICE_ROWS) }
         Unit
     }
+    // 이름이 맞는 것이 맨 위에 온다. 내려 둔 채로 찾으면 그것이 가려진다
+    LaunchedEffect(query) { if (finding) list.scrollToItem(0) }
     BackHandler(query.isNotEmpty()) { query = "" }
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
