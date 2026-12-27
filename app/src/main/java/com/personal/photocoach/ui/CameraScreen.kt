@@ -1378,9 +1378,10 @@ fun CameraScreen(
         }
         val source = src ?: return@LaunchedEffect
         // 비우지 않고 덮어쓴다 (돌릴 때 색 견본으로 깜박이지 않게)
+        val batch = LookShader.Batch()
         for (l in content.looks) {
             val b = withContext(Dispatchers.Default) {
-                runCatching { LookShader.render(source, LookParams(l, 1f, 0f)) }.getOrNull()
+                runCatching { batch.render(source, LookParams(l, 1f, 0f)) }.getOrNull()
             } ?: continue
             thumbs[l.id] = b.asImageBitmap()
         }
