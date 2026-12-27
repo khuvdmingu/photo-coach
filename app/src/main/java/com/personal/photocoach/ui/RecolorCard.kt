@@ -39,6 +39,8 @@ fun ColumnScope.RecolorCard(
     favorites: List<String>,
     /** 색감마다 기억해 둔 세기 */
     amountOf: (Look) -> Float,
+    /** 카메라에서 피부색 지키기를 켜 두었으면 여기서도 켠 채로 연다 */
+    skinAtStart: Boolean,
     saving: Boolean,
     onOther: () -> Unit,
     onClose: () -> Unit,
@@ -52,8 +54,9 @@ fun ColumnScope.RecolorCard(
     var look by remember(uri) { mutableStateOf<Look?>(null) }
     var amount by remember(uri) { mutableFloatStateOf(1f) }
     var warmth by remember(uri) { mutableFloatStateOf(0f) }
+    var skin by remember(uri) { mutableStateOf(skinAtStart) }
     var before by remember(uri) { mutableStateOf(false) }
-    val params = LookParams(look, amount, warmth)
+    val params = LookParams(look, amount, warmth, skin = skin)
     val list = remember(shelf, looks, picks, favorites) {
         when (shelf) {
             "pick" -> picks.mapNotNull { id -> looks.firstOrNull { it.id == id } }
@@ -108,6 +111,7 @@ fun ColumnScope.RecolorCard(
         ValueSlider(amount, { amount = it; before = false }, Modifier.semantics { contentDescription = "색감 세기" })
     }
     WarmthSlider(warmth) { warmth = it; before = false }
+    if (look?.colorful == true) SkinRow(skin) { skin = it; before = false }
     VGap(12.dp)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(

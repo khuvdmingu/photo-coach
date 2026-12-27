@@ -95,7 +95,7 @@ class ShotFilesTest {
     @Test fun colorJobSurvivesRestart() {
         val look = looks.first { it.cinemaRatio != null }
         val grade = Grade("노을", mapOf("green.s" to 0.35f), mapOf("all" to listOf(0f, 0.1f, 1f, 0.9f)))
-        val job = ColorJob(LookParams(look, 0.7f, -0.2f, 0.4f, grade), look.cinemaRatio, true, look.id, "PhotoCoach_20261227_180533_2", 270, true)
+        val job = ColorJob(LookParams(look, 0.7f, -0.2f, 0.4f, grade, skin = true), look.cinemaRatio, true, look.id, "PhotoCoach_20261227_180533_2", 270, true)
         val back = ColorJob.parse(job.json().toString()) { id -> looks.find { it.id == id } }!!
         assertEquals(job.params, back.params)
         assertEquals(job.json().toString(), back.json().toString())
@@ -107,6 +107,8 @@ class ShotFilesTest {
         val back = ColorJob.parse(job.json().toString()) { null }!!
         assertEquals(job.params, back.params)
         assertNull(back.cinema)
+        // 앞 판에서 적은 메모에는 피부색 칸이 없다
+        assertFalse(ColorJob.parse(job.json().apply { remove("skin") }.toString()) { null }!!.params.skin)
         // 쓰다 만 메모, 앱에서 빠진 색감은 하지 않는다
         assertNull(ColorJob.parse("{\"look\": \"y20", { null }))
         val gone = ColorJob(LookParams(looks[0], 1f, 0f), null, false, looks[0].id, "PhotoCoach_1", 0, false)

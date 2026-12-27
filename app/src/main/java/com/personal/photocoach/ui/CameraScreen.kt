@@ -333,6 +333,7 @@ fun CameraScreen(
     var amount by remember { mutableFloatStateOf(prefs.lookAmount) }
     var texture by remember { mutableFloatStateOf(prefs.lookTexture) }
     var warmth by remember { mutableFloatStateOf(prefs.lookWarmth) }
+    var keepSkin by remember { mutableStateOf(prefs.keepSkin) }
     fun warm(w: Float) {
         warmth = w.coerceIn(-1f, 1f)
         prefs.lookWarmth = warmth
@@ -434,7 +435,7 @@ fun CameraScreen(
 
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
-    val params = LookParams(look, amount, warmth, texture, grade)
+    val params = LookParams(look, amount, warmth, texture, grade, keepSkin)
     val canCompare = !params.isIdentity && (look == null || amount > 0.001f || !grade.isIdentity)
     val clear = comparing || labOpen
     LaunchedEffect(canCompare) { if (!canCompare) comparing = false }
@@ -811,7 +812,7 @@ fun CameraScreen(
         slowShot = long
         if (long) shutterFx.open(feel) else shutterFx.shot(feel)
         val l = look
-        val p = LookParams(l, amount, warmth, texture, grade)
+        val p = LookParams(l, amount, warmth, texture, grade, keepSkin)
         val guideAtShot = if (framing.active) framing.guide else null
         val missed = pick.warning?.id
         // 찍는 순간의 안내와 빛을 남겨 두었다가 돌아보기 카드에서 하나만 알려 준다
@@ -1722,6 +1723,11 @@ fun CameraScreen(
                         texture = t
                         prefs.lookTexture = t
                     },
+                    keepSkin = keepSkin,
+                    onKeepSkin = {
+                        keepSkin = it
+                        prefs.keepSkin = it
+                    },
                     onApplySetup = { applySetup(it); showLooks = false },
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
@@ -1806,6 +1812,7 @@ fun CameraScreen(
                 if (target != null) RecolorCard(
                     target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
                     amountOf = { LookMemory.amountOf(prefs.lookAmounts, it.id) },
+                    skinAtStart = keepSkin,
                     saving = recolorSaving,
                     onOther = ::chooseRecolor,
                     onClose = { recolor = null },
