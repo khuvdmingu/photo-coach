@@ -1679,7 +1679,7 @@ fun CameraScreen(
             quarter == 1 -> 1
             else -> -1
         }
-        val listH = (LocalConfiguration.current.screenWidthDp - 190).coerceAtLeast(160).dp
+        val listH = (LocalConfiguration.current.screenWidthDp - 208).coerceAtLeast(160).dp
         Box(Modifier.fillMaxSize().then(if (landscape) Modifier.systemBarsPadding().rotateLayout(quarter) else Modifier)) {
             // 색감 시트
             if (comparing) {
