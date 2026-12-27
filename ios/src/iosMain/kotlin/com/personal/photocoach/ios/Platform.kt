@@ -11,10 +11,20 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.R
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlinx.cinterop.readBytes
+import org.jetbrains.skia.FilterMipmap
+import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.MipmapMode
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.Surface
 import platform.Foundation.NSBundle
+import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarUnitHour
+import platform.Foundation.NSCalendarUnitMinute
+import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSUserDefaults
@@ -33,6 +43,28 @@ object System {
 object Math {
     const val PI = kotlin.math.PI
     fun round(v: Double): Long = v.roundToLong()
+    fun toRadians(deg: Double): Double = deg * PI / 180
+}
+
+/** 지금 몇 월 몇 시인지. 때에 맞는 연습을 권할 때만 쓴다 */
+class LocalDateTime(val monthValue: Int, val hour: Int, val minute: Int) {
+    companion object {
+        fun now(): LocalDateTime {
+            val c = NSCalendar.currentCalendar.components(NSCalendarUnitMonth or NSCalendarUnitHour or NSCalendarUnitMinute, NSDate())
+            return LocalDateTime(c.month.toInt(), c.hour.toInt(), c.minute.toInt())
+        }
+    }
+}
+
+/** 최근에 쓴 [max] 개만 들고 있는다. 메인에서만 부른다 */
+class LruCache<K : Any, V : Any>(private val max: Int) {
+    private val map = LinkedHashMap<K, V>()
+    fun get(key: K): V? = map.remove(key)?.also { map[key] = it }
+    fun put(key: K, value: V) {
+        map.remove(key)
+        map[key] = value
+        if (map.size > max) map.remove(map.keys.first())
+    }
 }
 
 /** 소수 한 자리 글자: 0.5, 2.0 */
@@ -77,6 +109,27 @@ fun assetText(path: String): String = assetData(path).toByteArray().decodeToStri
 fun assetImage(path: String): ImageBitmap {
     val image = Image.makeFromEncoded(assetData(path).toByteArray())
     return try { image.toComposeImageBitmap() } finally { image.close() }
+}
+
+/** 짧은 변이 [side] 만큼 되게 줄인 그림. 두 장이 붙은 것은 오른쪽만 */
+fun smallImage(id: Int, rightHalf: Boolean, side: Int): ImageBitmap {
+    val image = Image.makeFromEncoded(assetData("drawable/" + R.files[id]).toByteArray())
+    val part = if (rightHalf) image.width / 2 else image.width
+    val scale = (side.toFloat() / minOf(part, image.height)).coerceAtMost(1f)
+    val w = (part * scale).roundToInt().coerceAtLeast(1)
+    val h = (image.height * scale).roundToInt().coerceAtLeast(1)
+    val surface = Surface.makeRasterN32Premul(w, h)
+    return try {
+        surface.canvas.drawImageRect(
+            image, Rect.makeXYWH((image.width - part).toFloat(), 0f, part.toFloat(), image.height.toFloat()), Rect.makeWH(w.toFloat(), h.toFloat()),
+            FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR), null, true,
+        )
+        val done = surface.makeImageSnapshot()
+        try { done.toComposeImageBitmap() } finally { done.close() }
+    } finally {
+        surface.close()
+        image.close()
+    }
 }
 
 @Composable

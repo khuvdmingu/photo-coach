@@ -14,6 +14,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
+import com.personal.photocoach.data.Term
 import com.personal.photocoach.ios.Store
 import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.ui.Ink
@@ -46,6 +47,9 @@ private fun App(hub: Hub) {
     var glossaryFromSettings by remember { mutableStateOf(false) }
     var replaying by remember { mutableStateOf(false) }
     var learned by remember { mutableStateOf(prefs.learned) }
+    // 용어 카드에서 "카메라에서 해 보기"를 누른 용어. 한 장 찍거나 그만두면 비운다
+    var mission by remember { mutableStateOf<Term?>(null) }
+    var practiced by remember(route) { mutableStateOf(prefs.practiced) }
     val learn: (String) -> Unit = { id ->
         prefs.learn(id)
         learned = prefs.learned
@@ -59,7 +63,7 @@ private fun App(hub: Hub) {
                     replaying = false
                     route = Route.SETTINGS
                 }
-                OnboardingScreen(initialScene = prefs.scene, onDone = { scene ->
+                OnboardingScreen(initialScene = prefs.scene, about = content.scenes, onDone = { scene ->
                     prefs.scene = scene
                     prefs.onboarded = true
                     replaying = false
@@ -68,6 +72,7 @@ private fun App(hub: Hub) {
             }
             Route.CAMERA -> CameraScreen(
                 hub = hub, content = content, prefs = prefs, learned = learned, start = start, onLearn = learn,
+                mission = mission, onMission = { mission = it },
                 onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
                 onOpenSettings = { route = Route.SETTINGS },
             )
@@ -78,9 +83,12 @@ private fun App(hub: Hub) {
                 GlossaryScreen(
                     content = content,
                     learned = learned,
+                    practiced = practiced,
+                    onPractice = { prefs.addPracticed(it); practiced = prefs.practiced },
                     habit = remember(habitLog) { Habits.top(habitLog, content.tips) },
                     onForget = { prefs.habits = ""; habitLog = "" },
                     onLearn = learn,
+                    onGo = { mission = it; route = Route.CAMERA },
                     onBack = back,
                 )
             }

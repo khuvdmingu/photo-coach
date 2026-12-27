@@ -60,7 +60,6 @@ import com.personal.photocoach.coach.lookBack
 import com.personal.photocoach.color.ColorLabPanel
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Content
-import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.data.Look
@@ -77,6 +76,7 @@ import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ios.System
 import com.personal.photocoach.ui.CompareControls
 import com.personal.photocoach.ui.CompareDivider
+import com.personal.photocoach.ui.FOCUS_MS
 import com.personal.photocoach.ui.FocusRing
 import com.personal.photocoach.ui.GoodBadge
 import com.personal.photocoach.ui.Guides
@@ -88,9 +88,11 @@ import com.personal.photocoach.ui.IconBtn
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.LinkButton
 import com.personal.photocoach.ui.LooksContent
+import com.personal.photocoach.ui.MissionCard
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Readouts
+import com.personal.photocoach.ui.SHOT
 import com.personal.photocoach.ui.SceneChips
 import com.personal.photocoach.ui.Sheet
 import com.personal.photocoach.ui.ShutterButton
@@ -156,6 +158,9 @@ internal fun CameraScreen(
     /** 화면 찍기에서 열 것. 평소에는 null */
     start: String?,
     onLearn: (String) -> Unit,
+    /** 카메라에서 해 보는 중인 용어 */
+    mission: Term?,
+    onMission: (Term?) -> Unit,
     onOpenGlossary: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -199,7 +204,7 @@ internal fun CameraScreen(
     val busy by hub.busy
     val ev = hub.exposure.evOf(evIndex)
 
-    var scene by remember { mutableStateOf(prefs.scene) }
+    var scene by remember { mutableStateOf(mission?.goScene ?: prefs.scene) }
     var ratio by remember { mutableStateOf(prefs.ratio) }
     var flash by remember { mutableStateOf(prefs.flash) }
     var timer by remember { mutableIntStateOf(prefs.timer) }
@@ -272,7 +277,7 @@ internal fun CameraScreen(
     LaunchedEffect(good) {
         if (good && coachOn && goodArmed) {
             goodArmed = false
-            if (feedback == Feedback.HAPTIC) hub.device.vibrate(2)
+            if (feedback.haptic) hub.device.vibrate(2)
         }
     }
 
@@ -283,7 +288,7 @@ internal fun CameraScreen(
     }
     LaunchedEffect(focusAt) {
         if (focusAt != null) {
-            delay(1200)
+            delay(FOCUS_MS)
             focusAt = null
         }
     }
@@ -387,6 +392,15 @@ internal fun CameraScreen(
         return if (enabled) tip else tip.copy(action = null)
     }
 
+    val missionNow by rememberUpdatedState(mission)
+    /** 해 보기: 한 장 찍으면 끝난다. 장면은 그동안만 바꾸고 적어 두지 않는다 */
+    fun tryOut(t: Term) {
+        cancelTimer()
+        t.goScene?.let { scene = it }
+        notice = null
+        onMission(t)
+    }
+
     fun takeNow(after: ((Taken) -> Unit)? = null) {
         if (hub.busy.value) return
         if (!hub.ready.value) {
@@ -394,7 +408,8 @@ internal fun CameraScreen(
             return
         }
         notice = null
-        if (feedback == Feedback.HAPTIC) hub.device.vibrate(0)
+        if (feedback.haptic) hub.device.vibrate(0)
+        val did = mission
         val l = look
         val p = LookParams(l, amount, warmth, texture, grade)
         val missed = pick.warning?.id
@@ -406,13 +421,18 @@ internal fun CameraScreen(
         val seen = hub.seenAspect
         val aspect = if (hold == 90 || hold == 270) 1f / seen else seen
         hub.take(
-            hub.shotOf(aspect, l?.cinemaRatio?.takeIf { amount > 0f }, keepOriginal, prefs.stamp, feedback != Feedback.SOUND, flash, p),
+            hub.shotOf(aspect, l?.cinemaRatio?.takeIf { amount > 0f }, keepOriginal, prefs.stamp, !feedback.sound, flash, p),
             onSaved = { image ->
                 val taken = Taken(image, zoomAtShot, colorAtShot, lesson)
                 val text = if (l != null && !p.isIdentity) l.title + " 색으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
+                if (did != null) {
+                    if (missionNow == did) onMission(null)
+                    prefs.addPracticed(SHOT + did.id)
+                }
                 notice = when {
+                    did != null -> Notice(content.review.getValue("tried_done"), "돌아보기") { review = taken }
                     prefs.shots == 3 && look == null -> Notice("팔레트 버튼으로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     coachOn -> Notice(text, "돌아보기") { review = taken }
                     else -> Notice(text, "사진 보기") { hub.device.openPhotos() }
@@ -438,7 +458,8 @@ internal fun CameraScreen(
         timerJob = scope.launch {
             for (s in timer downTo 1) {
                 countdown = s
-                if (feedback == Feedback.HAPTIC) hub.device.vibrate(1) else if (feedback == Feedback.SOUND) hub.device.tick()
+                if (feedback.haptic) hub.device.vibrate(1)
+                if (feedback.sound) hub.device.tick()
                 delay(1000)
             }
             countdown = 0
@@ -509,7 +530,10 @@ internal fun CameraScreen(
         LookButton(look = look, active = !params.isIdentity, labels = style) { showLooks = true }
     }
     val shutter: @Composable () -> Unit = {
-        ShutterButton(good = good && coachOn, busy = busy, countdown = countdown, rot = rot, onClick = ::shoot)
+        ShutterButton(
+            good = good && coachOn, slow = false, blocked = busy, saving = busy, countdown = countdown, rot = rot,
+            left = (countdown - 1).coerceAtLeast(0) / timer.coerceAtLeast(1).toFloat(), onClick = ::shoot,
+        )
     }
     val zoomBar: @Composable (Modifier) -> Unit = { mod ->
         ZoomBar(zoom = zoom, range = zoomRange, stops = stops, rot = rot, modifier = mod, onZoom = { hub.setZoom(it, smooth = stops.any { s -> abs(s - it) < 0.001f }) })
@@ -548,9 +572,10 @@ internal fun CameraScreen(
             Preview(hub, params, { seed.floatValue }, if (comparing) Comparison(0, split) else null, Modifier.fillMaxSize().hazeSource(haze))
             if (comparing) CompareDivider(0, split) { split = it }
             else LiveGuides(
-                hub, scene, good && coachOn, showGrid, showLevel, showGrid || coachOn, look?.takeIf { amount > 0f },
+                hub, scene, good && coachOn, showGrid || mission?.goGuide == "grid", showLevel || mission?.goGuide == "level", showGrid || coachOn,
+                look?.takeIf { amount > 0f }, mission?.goGuide,
             )
-            if (!clear) focusAt?.let { FocusRing(it) }
+            if (!clear) focusAt?.let { FocusRing(it, null, false, rot) }
             if (!clear) Column(Modifier.align(Alignment.TopStart).padding(top = 8.dp)) {
                 if (advanced) {
                     val info by hub.info
@@ -569,6 +594,7 @@ internal fun CameraScreen(
                         notice = null
                         message.action?.invoke()
                     }
+                    mission != null -> MissionCard(mission) { onMission(null) }
                     coachOn && w != null -> TipCard(
                         tip = available(w), term = content.term(w.term),
                         isNewTerm = w.term != null && w.term !in learned, haze = null, compact = wide,
@@ -757,7 +783,7 @@ internal fun CameraScreen(
                 }
                 openTerm = null
             }
-            Sheet(visible = t != null, onDismiss = closeTerm, haze = haze, side = side) {
+            Sheet(visible = t != null, onDismiss = closeTerm, haze = haze, side = side, page = t?.id) {
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
                     val info by hub.info
@@ -773,6 +799,10 @@ internal fun CameraScreen(
                             zoom = zoom, zoomStops = stops, onZoom = { hub.setZoom(it, smooth = true) }, zoomLabel = ::zoomLabel,
                             kelvinRange = 2500..8000, kelvin = hub.kelvin.value, onKelvin = hub::setKelvin,
                         ),
+                        beside = content.beside(t),
+                        onOther = { next -> closeTerm(); openTerm = next },
+                        onPractice = { prefs.addPracticed(t.id) },
+                        onGo = { closeTerm(); tryOut(t) },
                         onClose = closeTerm,
                     )
                 }
@@ -781,14 +811,22 @@ internal fun CameraScreen(
     }
 }
 
-/** 자세는 1초에 50번 바뀐다. 여기서만 읽어 안내선만 다시 그린다 */
+/** 자세는 1초에 50번 바뀐다. 값이 아니라 읽는 법을 넘겨 선만 다시 그린다 */
 @Composable
-private fun LiveGuides(hub: Hub, scene: Scene, good: Boolean, grid: Boolean, level: Boolean, lines: Boolean, look: Look?) {
-    val m by hub.motion
+private fun LiveGuides(hub: Hub, scene: Scene, good: Boolean, grid: Boolean, level: Boolean, lines: Boolean, look: Look?, go: String?) {
+    val hold by remember { derivedStateOf { hub.motion.value.holdDeg } }
+    val up by remember { derivedStateOf { hub.motion.value.elevDeg > Signals.RADIAL_DEG } }
     Guides(
-        scene = scene, tiltDeg = m.tiltDeg, fromFlatDeg = m.fromFlatDeg, holdDeg = m.holdDeg,
-        good = good, grid = grid, level = level, lookGuide = look?.guide, cinema = look?.cinemaRatio,
-        radial = lines && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) && m.elevDeg > Signals.RADIAL_DEG,
+        scene = scene, tilt = { hub.motion.value.tiltDeg }, fromFlat = { hub.motion.value.fromFlatDeg }, holdDeg = hold,
+        good = good, grid = grid, level = level,
+        // 해 보는 동안은 색감이 권하는 선보다 해 보기의 선이 먼저다
+        lookGuide = when (go) {
+            null, "level" -> look?.guide
+            "grid" -> null
+            else -> go
+        },
+        cinema = look?.cinemaRatio,
+        radial = lines && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) && up,
     )
 }
 

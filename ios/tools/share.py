@@ -63,16 +63,20 @@ FIXED = 'com.personal.photocoach.ios.fixed1(%s)'
 FILES = {
     "coach/Coach.kt": [],
     "coach/Habits.kt": [],
+    "coach/Limits.kt": [],
     "coach/Sky.kt": [],
     "coach/LookBack.kt": [
         rep('"%.1f초".format(java.util.Locale.US, ns / 1e9)', FIXED % "ns / 1e9" + ' + "초"'),
     ],
     "data/Content.kt": [
         drop("android.content.Context"),
-        cut("        /** 장소 제안을 켰을 때만 읽는다 */", "        fun load("),
+        cut("        /** 장소 제안을 켰을 때만 읽는다 */", "        fun parseNow("),
         rep("fun load(context: Context): Content", "fun load(): Content"),
         rep("context.readAsset(", "com.personal.photocoach.ios.assetText(", 3),
-        cut("        private fun Context.readAsset", "        private fun parseTips"),
+        cut("        private fun Context.readAsset", "        internal fun parseTips"),
+    ],
+    "data/TryNow.kt": [
+        drop("java.time.LocalDateTime"),
     ],
     "data/Looks.kt": [],
     "data/Prefs.kt": [
@@ -85,12 +89,21 @@ FILES = {
         rep("ISO와 셔터 숫자, 프로 모드까지 다 보여요.", "ISO와 셔터 숫자까지 다 보여요."),
     ],
     "color/Grade.kt": [],
+    # 파일에서 색 표를 읽는 부분은 빼고, 저장해 둔 필터를 여는 것만 쓴다
+    "color/CubeFile.kt": [
+        drop("java.io.BufferedInputStream", "java.io.InputStream", "java.util.Base64"),
+        rep("Base64.getEncoder().encodeToString(rgb)", "kotlin.io.encoding.Base64.encode(rgb)"),
+        rep("Base64.getDecoder().decode(text)", "kotlin.io.encoding.Base64.decode(text)"),
+        cut("/**\n * 영상 편집 프로그램들이", None),
+    ],
     "color/ColorLabPanel.kt": [
         drop("androidx.activity.compose.rememberLauncherForActivityResult", "androidx.activity.result.contract.ActivityResultContracts",
+             "android.content.Context", "android.net.Uri", "android.provider.OpenableColumns",
              "androidx.compose.ui.platform.LocalContext", "androidx.compose.runtime.rememberCoroutineScope", "kotlinx.coroutines"),
         cut("    val context = LocalContext.current\n", "    Column(\n        modifier.fillMaxWidth().heightIn(max = maxHeight)"),
-        rep('                    LinkButton("프리셋 가져오기") { open.launch(arrayOf("*/*")) }\n'),
-        rep("색을 만지고 저장하거나, 가지고 있는 라이트룸 프리셋 파일(DNG, XMP)을 가져오세요.", "색을 만지고 위의 저장을 누르면 여기에 모여요."),
+        rep('                    // 위 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다\n                    Row(Modifier.offset(x = (-12).dp)) { LinkButton("필터 파일 가져오기") { open.launch(arrayOf("*/*")) } }\n'),
+        cut("/** 고른 파일의 이름", "private fun freeName("),
+        rep("색을 만지고 저장하거나, 가지고 있는 라이트룸 프리셋(DNG, XMP)이나 색 표(CUBE) 파일을 가져오세요.", "색을 만지고 위의 저장을 누르면 여기에 모여요."),
     ],
     "camera/Comparison.kt": [],
     "camera/LookShader.kt": [
@@ -127,15 +140,19 @@ FILES = {
     "ui/Components.kt": [
         rep("import androidx.activity.compose.BackHandler", "import androidx.compose.ui.backhandler.BackHandler"),
         # 듀오는 시각과 배터리가 옆 띠에 있다. 시트가 그 띠를 덮지 않게 한다
-        rep("                    .fillMaxWidth()\n                    .statusBarsPadding()", "                    .besideStrip()\n                    .fillMaxWidth()\n                    .statusBarsPadding()"),
+        rep("                    .fillMaxWidth()\n                    .offset {", "                    .besideStrip()\n                    .fillMaxWidth()\n                    .offset {"),
         rep("                    .padding(8.dp)\n                    .fillMaxHeight()", "                    .besideStrip(start = side < 0, end = side > 0)\n                    .padding(8.dp)\n                    .fillMaxHeight()"),
         # 홈 막대 위로 빈 자리가 두 번 겹치지 않게, 글은 막대 아래까지 밀려 내려가게
-        rep("                    .navigationBarsPadding()\n                    .verticalScroll(rememberScrollState())\n                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp)", "                    .verticalScroll(rememberScrollState())\n                    .sheetBottom()\n                    .padding(start = 20.dp, end = 20.dp, top = 24.dp)"),
+        rep("                    .navigationBarsPadding()\n"),
+        rep("                    .verticalScroll(scroll)\n                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)", "                    .verticalScroll(scroll)\n                    .sheetBottom()\n                    .padding(start = 20.dp, end = 20.dp)"),
+        cut("/** [on] 인 동안 화면이 저절로 꺼지지 않게", "/** 새 화면이 열릴 때"),
         rep("        text = text,\n        modifier = modifier,", "        text = remember(text) { com.personal.photocoach.ios.keepWords(text) },\n        modifier = modifier,"),
     ],
     "ui/CompareView.kt": [],
     "ui/CameraParts.kt": [
-        drop("com.personal.photocoach.voice.VoiceState"),
+        drop("com.personal.photocoach.voice.VoiceState", "com.personal.photocoach.camera.ShutterFeedback"),
+        # 안드로이드판의 찰과 칵 사이(ShutterFeedback.CLOSE_MS)
+        rep("ShutterFeedback.CLOSE_MS", "55"),
         cut("/** 음성으로 바꾸는 중 */", "/** 피사체 한가운데를 가리지 않고"),
     ],
     "ui/LooksSheet.kt": [
@@ -147,8 +164,30 @@ FILES = {
     "ui/TermCard.kt": [
         rep('String.format(java.util.Locale.US, "%.1f초", ns / 1e9)', FIXED % "ns / 1e9" + ' + "초"'),
     ],
-    "ui/GlossaryScreen.kt": [],
+    "ui/PreviewTouch.kt": [],
+    # 배율을 끌다가 칩 배율을 지났는지 보는 셈 하나만 쓴다
+    "ui/Moves.kt": [
+        cut("import android.content.ContentUris", "/** 배율이 [from] 에서"),
+    ],
+    "ui/GlossaryScreen.kt": [
+        rep("import androidx.activity.compose.BackHandler", "import androidx.compose.ui.backhandler.BackHandler"),
+        drop("java.time.LocalDateTime", "androidx.lifecycle.compose.LifecycleResumeEffect"),
+        cut("    LifecycleResumeEffect(Unit) {", "    val now = remember(", """    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            hour = LocalDateTime.now().hour
+        }
+    }
+"""),
+    ],
     "ui/Practice.kt": [
+        drop("android.content.res.Resources", "android.graphics.ImageDecoder", "android.util.LruCache",
+             "androidx.compose.ui.graphics.asImageBitmap", "androidx.compose.ui.platform.LocalContext"),
+        rep("    val res = LocalContext.current.resources\n"),
+        rep("withContext(Dispatchers.IO) { runCatching { sampleOf(res, id, side) }", "withContext(Dispatchers.Default) { runCatching { sampleOf(id, side) }"),
+        rep("private fun sampleOf(res: Resources, id: String, side: Int)", "private fun sampleOf(id: String, side: Int)"),
+        cut("    val source = ImageDecoder.createSource(res,", "/** 카메라에 떠 있는 해 보기 카드",
+            "    return com.personal.photocoach.ios.smallImage(alone ?: pairs.getValue(id).image, rightHalf = alone == null, side)\n}\n\n"),
         rep("import androidx.compose.ui.res.imageResource", "import com.personal.photocoach.ios.imageResource"),
         rep("import androidx.compose.ui.res.painterResource", "import com.personal.photocoach.ios.painterResource"),
     ],
@@ -186,16 +225,18 @@ FILES = {
              "android.content.Intent", "android.net.Uri", "android.provider.Settings", "androidx.compose.runtime.rememberCoroutineScope",
              "com.personal.photocoach.coach.PlaceBook", "com.personal.photocoach.data.Content", "com.personal.photocoach.sensors.Whereabouts",
              "kotlinx.coroutines", "androidx.compose.ui.platform.LocalContext", "com.personal.photocoach.camera.ShutterFeedback"),
-        cut("    // 소리 크기를 고르면 그 크기로 한 번 들려준다", "    Column(Modifier.fillMaxSize().background(Ink.Bg)"),
+        cut("    // 알림이나 세기를 고르면 그대로 한 번 들려주고", "    Column(Modifier.fillMaxSize().background(Ink.Bg)"),
         rep("하늘과 기압으로 날씨 보기", "하늘 색으로 날씨 보기"),
         rep("알아보고, 폰의 기압계로 날씨가 나빠지는 흐름을 봐요. 인터넷을 쓰지 않고, 기압 값과 시각만 이 폰에 12시간 남겨요.", "알아봐요. 인터넷을 쓰지 않아요."),
         cut("                PlaceRows(placeNudge) {", '            Section("화면") {', "            }\n\n"),
         cut('                Sub("화면 모양")', '                Sub("버튼 이름 표시")'),
         rep("찰칵 소리를 내요. 크기는 아래에서 골라요. 폰이 무음이나 진동 모드면 안 나요.", "아이폰의 찰칵 소리를 내요."),
         rep("소리도 진동도 없이 찍어요. 조용한 곳에서 써요.", "진동 없이 찍어요. 한국과 일본에서 산 아이폰은 찰칵 소리를 끌 수 없어요."),
-        cut("                if (feedback == Feedback.SOUND) {", '                VGap(8.dp)\n                Sub("저장")'),
+        rep("누르면 톡, 찍히면 찰칵 하고 두 박자로 울려요.", "찍을 때 손에 톡 하고 울려요."),
+        rep("찰칵 소리와 진동이 같이 나요. 진짜 카메라를 누르는 느낌이에요. 폰이 무음이나 진동 모드면 진동만 나요.", "아이폰의 찰칵 소리와 진동이 같이 나요."),
+        cut("                if (feedback.haptic) {", '                VGap(8.dp)\n                Sub("저장")'),
+        rep("                        sample.shot(prefs.feel)\n"),
         cut('                ToggleRow(\n                    Ic.HdrOn, "Ultra HDR"', "                ToggleRow(Ic.Timer"),
-        rep(" Ultra HDR 정보는 빠져요. 글자 없는", " 글자 없는"),
         rep(" 꺼도 Ultra HDR 사진에 색감을 입히면 원본이 남아요."),
         cut('            Section("말로 바꾸기") {', '            Section("더 보기") {'),
         rep('                LinkRow(Ic.FactCheck, "기기 점검", "이 폰에서 야간, 인물, HDR 처리와 RAW, 켈빈을 쓸 수 있는지 봐요.", onDeviceCheck)\n'),
@@ -204,7 +245,7 @@ FILES = {
 }
 
 # 아이폰에는 없는 이름. 옮긴 파일에 남아 있으면 컴파일이 깨지니 미리 잡는다
-BANNED = re.compile(r"\b(android\.(?!x)|androidx\.(activity|camera|core|media3|exifinterface)\.|java\.|LocalContext|LocalConfiguration|R\.raw|삼성|S25)")
+BANNED = re.compile(r"\b(android\.(?!x)|androidx\.(activity|camera|core|media3|exifinterface)\.|java\.|LocalContext|LocalConfiguration|LocalView|LocalActivity|Dispatchers\.IO|R\.raw|삼성|S25)")
 
 
 def kotlin():
@@ -258,6 +299,14 @@ def coach():
                 problems.append("looks.json 의 %s 이(가) 없는 촬영 모드를 권해요" % x["id"])
             if name == "tips" and (x.get("action") or {}).get("type") == "mode":
                 problems.append("tips.json 의 %s 이(가) 없는 촬영 모드를 권해요" % x["id"])
+        if name == "terms":
+            # 아이폰판에서 해 볼 수 없는 연습은 때에 맞춰 권하지 않는다
+            able = {x["id"] for x in data["terms"] if x.get("go")}
+            for x in data["terms"]:
+                if x.get("goMode"):
+                    problems.append("terms.json 의 %s 이(가) 없는 촬영 모드로 해 보기를 열어요" % x["id"])
+            for part in data["now"].values():
+                part["ids"] = [i for i in part["ids"] if i in able]
         out[name + ".json"] = json.dumps(data, ensure_ascii=False, indent=1)
     return out
 
