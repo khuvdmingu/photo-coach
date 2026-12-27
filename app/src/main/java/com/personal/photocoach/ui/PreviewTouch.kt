@@ -71,7 +71,8 @@ suspend fun PointerInputScope.previewDrag(quarter: Int, lit: () -> Boolean, onLi
                 if (gone.getDistance() <= viewConfiguration.touchSlop) continue
                 way = dragWay(gone, quarter, lit())
                 if (way == DragWay.NONE) return@awaitEachGesture
-                gone = Offset.Zero
+                // 밝기는 정해진 자리부터 센다. 옆으로 민 거리는 버리지 않는다: 빠르게 튕기면 한두 번 만에 다 움직여 남는 것이 없다
+                if (way == DragWay.LIGHT) gone = Offset.Zero
             }
             if (way == DragWay.LIGHT) onLight(upward(gone, quarter).toDp().value)
             e.changes.forEach { it.consume() }

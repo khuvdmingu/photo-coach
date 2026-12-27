@@ -119,6 +119,15 @@ object PostProcess {
         return save(context, out, opened.tags, nameOf(context, uri) + "_focus", "focus")
     }
 
+    /** 이미 찍은 사진에 색감을 입혀 새 사진으로 저장한다. 고른 사진은 그대로 둔다 */
+    fun recolor(context: Context, uri: Uri, params: LookParams): Uri? =
+        apply(context, uri, params, cinema = null, keepOriginal = true, label = params.look?.id ?: "", name = nameOf(context, uri), screenTurn = 0)
+
+    /** 이 앱이 이미 고쳐 저장한 사진인가. 그 위에 또 입히면 색이 겹친다 */
+    fun edited(context: Context, uri: Uri): Boolean = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_SOFTWARE) }?.startsWith("PhotoCoach") == true
+    }.getOrDefault(false)
+
     /** 메모리가 모자라 밝기 지도를 못 읽어도 사진은 저장한다 */
     private fun hdrOf(bmp: Bitmap): HdrLight? =
         if (Build.VERSION.SDK_INT >= 34) runCatching { HdrLight.of(bmp) }.getOrNull() else null

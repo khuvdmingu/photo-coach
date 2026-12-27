@@ -85,7 +85,9 @@ def tap(label, exact=False, wait=1.5, tries=2, last=False):
 def reach(label, wait=2):
     """가로로 든 시트에서 아래에 가려진 버튼까지 밀어서 누른다 (왼쪽으로 든 화면은 오른쪽으로 밀면 내려간다)"""
     for _ in range(4):
-        if find(label, exact=True, last=True):
+        at = find(label, exact=True, last=True)
+        # 시트 끝에 반쯤 걸린 버튼은 가운데가 바깥으로 밀려, 누르면 시트만 닫힌다. 조금 더 밀어 다 보일 때 누른다
+        if at and at[0] >= 60:
             return tap(label, exact=True, wait=wait, last=True)
         adb("shell", "input", "swipe", "140", "1180", "520", "1180", "500")
         time.sleep(1.5)
@@ -569,6 +571,109 @@ def spot():
         shot("spot_land")
         hold("up")
         tap("닫기", exact=True)
+
+
+def looks():
+    """12-28 더한 것: 색감 즐겨찾기, 색감마다 기억하는 세기, 찍은 사진에 색감 입히기, 처음 고른 모드의 설명"""
+    log("== 색감 ==")
+    # 알갱이가 움직이는 색감을 고르면 화면 읽기가 멈춘다. 알갱이 없는 것으로 본다
+    a, b = "2026 안개 낀 산", "1998 후지 슈퍼리아"
+    tap("색감 고르기", wait=3)
+    shot("looks")
+    tap(a, exact=True, wait=3)
+    slide("색감 세기", 0.5)
+    seen("세기 5", "반으로 내린 세기")
+    tap("피부색 지키기", wait=2)
+    shot("looks_skin")
+    tap("즐겨찾기에 넣기", exact=True, wait=2)
+    seen("즐겨찾기에서 빼기")
+    shot("looks_favorite")
+    tap(b, exact=True, wait=3)
+    seen("세기 100%", "만지지 않은 색감의 세기")
+    tap(a, exact=True, wait=3)
+    seen("세기 5", "다시 고른 색감의 세기")
+    tap("즐겨찾기", exact=True, wait=3)
+    shot("looks_shelf")
+    tap("원래대로", exact=True, wait=2)
+    tap("닫기", exact=True, wait=2)
+
+    # 화면을 보며 고르는 띠: 넘기고, 밀고, 떠 있는 채로 찍는다
+    tap("색감 고르기", wait=3)
+    if tap("화면 보며 고르기", exact=True, wait=3):
+        shot("strip")
+        if not find(a, exact=True):
+            log("띠에서 즐겨찾기가 맨 앞이 아님")
+        tap(a, exact=True, wait=3)
+        shot("strip_on")
+        adb("shell", "input", "swipe", "560", "700", "160", "700", "250")
+        time.sleep(3)
+        seen("색감 고르기. 지금", "민 뒤의 색감")
+        shot("strip_swiped")
+        hold("left")
+        shot("strip_land")
+        hold("up")
+        tap("사진 찍기", exact=True, wait=2)
+        until("돌아보기", "열어 보기", "알림", seconds=60)
+        shot("strip_shot")
+        tap("원래 색", exact=True, wait=2)
+        tap("닫기", exact=True, wait=2)
+        seen("인물", "띠를 닫은 뒤의 모드 띠")
+
+    def dress(name):
+        tap("사진 찍기", exact=True, wait=2)
+        if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12)):
+            return False
+        shot(name + "_review")
+        return tap("색감 바꾸기", exact=True, wait=6)
+
+    if dress("recolor"):
+        shot("recolor_open")
+        tap(a, exact=True, wait=3, last=True)
+        seen("세기 5", "즐겨찾기에서 고른 색감의 세기")
+        shot("recolor_on")
+        tap("추천", exact=True, wait=2, last=True)
+        tap(b, exact=True, wait=3, last=True)
+        slide("색온도 느낌", 0.9)
+        shot("recolor_warm")
+        tap("원본 보기", exact=True, wait=2, last=True)
+        shot("recolor_before")
+        tap("새 사진으로 저장", exact=True, wait=3, last=True)
+        until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+        shot("recolor_saved")
+        if tap("사진 보기", exact=True, wait=8):
+            shot("recolor_photo")
+            back()
+            time.sleep(3)
+    # 사람 사진에서 피부색 지키기를 켜고 끈 모습. 카메라에서 켜 두었으니 켜진 채로 열려야 한다
+    if dress("recolor_person") and person("mother"):
+        shot("person_open")
+        tap("시대", exact=True, wait=15, last=True)
+        shot("person_shelf")
+        tap("즐겨찾기", exact=True, wait=4, last=True)
+        tap(a, exact=True, wait=3, last=True)
+        slide("색감 세기", 0.97)
+        shot("person_skin_on")
+        tap("피부색 지키기", exact=True, wait=4, last=True)
+        shot("person_skin_off")
+        back()
+        time.sleep(3)
+    hold("left")
+    if dress("recolor_land"):
+        shot("recolor_land")
+        back()
+    hold("up")
+    tap("색감 고르기", wait=3)
+    tap("추천", wait=2)
+    if tap("찍은 사진에 입히기", exact=True, wait=5):
+        if tap("Photo taken", wait=6):
+            seen("이미 고친 사진", "고친 사진을 골랐을 때의 말")
+            shot("recolor_edited")
+        back()
+    for m in ("야간", "HDR", "야간"):
+        tap(m, exact=True, wait=3)
+        seen(m + ": ", m + " 설명")
+        shot("mode_" + m)
+        time.sleep(40)
 
 
 def person(name):
@@ -1408,6 +1513,9 @@ def main():
         return
     if "spot" in sys.argv[3:]:
         spot()
+        return
+    if "looks" in sys.argv[3:]:
+        looks()
         return
     if "practice" in sys.argv[3:]:
         practice()

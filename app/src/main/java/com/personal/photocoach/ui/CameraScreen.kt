@@ -125,6 +125,7 @@ import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.data.Look
+import com.personal.photocoach.data.LookMemory
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.Ratio
 import com.personal.photocoach.data.Scene
@@ -332,6 +333,7 @@ fun CameraScreen(
     var amount by remember { mutableFloatStateOf(prefs.lookAmount) }
     var texture by remember { mutableFloatStateOf(prefs.lookTexture) }
     var warmth by remember { mutableFloatStateOf(prefs.lookWarmth) }
+    var keepSkin by remember { mutableStateOf(prefs.keepSkin) }
     fun warm(w: Float) {
         warmth = w.coerceIn(-1f, 1f)
         prefs.lookWarmth = warmth
@@ -340,11 +342,17 @@ fun CameraScreen(
     var pick by remember { mutableStateOf(Coach.Pick(null, null)) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
     var showLooks by remember { mutableStateOf(false) }
+    /** 색감 띠: 화면을 가리지 않고 옆으로 넘기며 고른다 */
+    var strip by remember { mutableStateOf(false) }
     val framing = remember { GuideSession() }
     var review by remember { mutableStateOf<ShotInfo?>(null) }
     var picked by remember { mutableStateOf<PickedPhoto?>(null) }
     /** 주인공 살리기로 연 사진 */
     var spot by remember { mutableStateOf<Uri?>(null) }
+    /** 색감을 입혀 볼 찍은 사진 */
+    var recolor by remember { mutableStateOf<Uri?>(null) }
+    var recolorSaving by remember { mutableStateOf(false) }
+    var favorites by remember { mutableStateOf(LookMemory.favorites(prefs.favoriteLooks)) }
     var spotSaving by remember { mutableStateOf(false) }
     var spotMood by remember { mutableStateOf(prefs.spotMood) }
     /** 자리를 바꿔 더 찍는 중이면 지금까지 모은 사진 (첫 장은 돌아보던 사진) */
@@ -386,6 +394,7 @@ fun CameraScreen(
     val caughtUp by CameraController.caughtUp.collectAsState()
     LaunchedEffect(caughtUp) { if (caughtUp > 0) findLast() }
     BackHandler(framing.active && countdown == 0) { framing.toggle() }
+    BackHandler(strip && countdown == 0) { strip = false }
     // 자리를 바꿔 찍는 중에 뒤로 가면 앱이 닫히며 모은 사진을 잃는다. 그것만 멈춘다
     BackHandler(series != null && !busy && countdown == 0) {
         series = null
@@ -426,7 +435,7 @@ fun CameraScreen(
 
     val ev = (exposure?.step ?: 0f) * evIndex
     val stops = S25Ultra.zoomStops.filter { it >= zoomRange.start - 0.01f && it <= zoomRange.endInclusive + 0.01f }
-    val params = LookParams(look, amount, warmth, texture, grade)
+    val params = LookParams(look, amount, warmth, texture, grade, keepSkin)
     val canCompare = !params.isIdentity && (look == null || amount > 0.001f || !grade.isIdentity)
     val clear = comparing || labOpen
     LaunchedEffect(canCompare) { if (!canCompare) comparing = false }
@@ -452,7 +461,7 @@ fun CameraScreen(
         else -> 0
     }
 
-    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null
+    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
@@ -462,7 +471,7 @@ fun CameraScreen(
     if (coachOn && !framing.active && trackingView != null && bound.ready && (scene == Scene.PEOPLE || scene == Scene.FULLBODY || scene == Scene.TRAVEL)) {
         WatchCrowd(
             trackingView, quarter,
-            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || clear,
+            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || clear,
             kinds = content.subjects.keys,
         ) { crowd = it }
     }
@@ -598,6 +607,13 @@ fun CameraScreen(
         prefs.mode = next.id
     }
 
+    /** 띠를 누르거나 밀어서 고를 때. 처음 고른 모드면 무엇을 하는지 한 줄로 알려 준다 */
+    fun chooseMode(next: CaptureMode) {
+        if (next == mode) return
+        setMode(next)
+        if (next != CaptureMode.PHOTO && prefs.tellMode(next.id)) notifyUser(next.label + ": " + next.desc)
+    }
+
     // 해 보기: 한 장 찍으면 끝난다
     val trying by rememberUpdatedState(mission)
     val tries = remember { HashMap<Uri, Term>() }
@@ -643,16 +659,23 @@ fun CameraScreen(
     fun pickLook(l: Look?) {
         look = l
         prefs.lookId = l?.id ?: ""
-        if (l != null && amount <= 0.05f) {
-            amount = 1f
-            prefs.lookAmount = 1f
+        // 색감마다 어울리는 세기가 다르다. 그 색감에서 마지막으로 맞춘 세기로 돌아간다
+        if (l != null) {
+            amount = LookMemory.amountOf(prefs.lookAmounts, l.id)
+            prefs.lookAmount = amount
         }
         // 비율은 사용자가 추천 설정을 명시적으로 적용할 때만 바꾼다.
     }
 
+    fun setAmount(a: Float) {
+        amount = a
+        prefs.lookAmount = a
+        look?.let { prefs.lookAmounts = LookMemory.remember(prefs.lookAmounts, it.id, a) }
+    }
+
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null &&
+        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null &&
             !busy && countdown == 0 && voiceState == VoiceState.Idle,
     )
     val placeOn = remember { prefs.placeNudge }
@@ -772,6 +795,8 @@ fun CameraScreen(
         else -> controller.ready.value
     }
 
+    val simpleNow by rememberUpdatedState(uiLevel == UiLevel.SIMPLE)
+
     fun takeNow() {
         if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || !mayShoot()) return
         if (!controller.bound.value.ready) {
@@ -787,7 +812,7 @@ fun CameraScreen(
         slowShot = long
         if (long) shutterFx.open(feel) else shutterFx.shot(feel)
         val l = look
-        val p = LookParams(l, amount, warmth, texture, grade)
+        val p = LookParams(l, amount, warmth, texture, grade, keepSkin)
         val guideAtShot = if (framing.active) framing.guide else null
         val missed = pick.warning?.id
         // 찍는 순간의 안내와 빛을 남겨 두었다가 돌아보기 카드에서 하나만 알려 준다
@@ -852,6 +877,8 @@ fun CameraScreen(
                     }
                     prefs.shots == 3 && look == null -> Notice("왼쪽 아래 팔레트로 옛날 필름 색을 입힐 수 있어요", "열어 보기") { showLooks = true }
                     prefs.shots == 6 -> Notice("마이크를 누르고 \"두 배\"나 \"1970년대\"라고 말해도 돼요")
+                    prefs.shots == 10 -> Notice("배율 숫자를 옆으로 끌면 조금씩 바뀌어요")
+                    prefs.shots == 20 && !simpleNow -> Notice("화면을 옆으로 밀면 촬영 모드가 바뀌어요")
                     uri == null -> Notice(text)
                     guideAtShot != null || coachOn -> Notice(text, "돌아보기") {
                         review = ShotInfo(uri, guideAtShot, zoomAtShot, colorAtShot, lesson)
@@ -939,7 +966,7 @@ fun CameraScreen(
     }
 
     // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
-    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || zoomed != null
+    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || zoomed != null
     val pressed by rememberUpdatedState { shoot() }
     DisposableEffect(covered) {
         if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
@@ -1040,6 +1067,30 @@ fun CameraScreen(
             } else {
                 if (spot == uri) spot = null
                 notice = Notice(content.spotlight.getValue("saved"), "사진 보기") { openGallery(saved) }
+                findLast()
+            }
+        }
+    }
+
+    // ---- 찍은 사진에 색감 입히기: 고른 사진은 두고 새 사진으로 ----
+    val pickRecolor = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) recolor = uri }
+    fun chooseRecolor() {
+        voice.cancel()
+        cancelTimer()
+        showLooks = false
+        leave { pickRecolor.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    }
+    fun saveRecolor(uri: Uri, p: LookParams) {
+        if (recolorSaving) return
+        recolorSaving = true
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.recolor(context, uri, p) }.getOrNull() }
+            recolorSaving = false
+            if (saved == null) {
+                notifyUser(content.recolor.getValue("failed"))
+            } else {
+                if (recolor == uri) recolor = null
+                notice = Notice(content.recolor.getValue("saved"), "사진 보기") { openGallery(saved) }
                 findLast()
             }
         }
@@ -1305,14 +1356,21 @@ fun CameraScreen(
     }
 
     val modes = CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }
-    // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
+    val lookOrder = remember(favorites, scene) { stripOrder(content.looks, favorites, content.picks[scene.id].orEmpty()) }
+    // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 색감 띠가 떠 있으면 색감이 넘어간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
     val swipeMode by rememberUpdatedState { dir: Int ->
         val i = modes.indexOf(mode) + dir
-        if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
+        if (strip) {
+            val next = nextLook(lookOrder, look, dir)
+            if (next?.id != look?.id) {
+                shutterFx.step(feedback)
+                pickLook(next)
+            }
+        } else if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
             if (i < 0) move(onOpenVlog)
             else if (i in modes.indices) {
                 shutterFx.step(feedback)
-                setMode(modes[i])
+                chooseMode(modes[i])
             }
         }
     }
@@ -1321,9 +1379,15 @@ fun CameraScreen(
     // 필름 카메라를 가로로 들면 바로 선 글자가 아래 띠를 높여 화면이 좁아진다. 그때는 아이콘만
     val bottomLabels = if (film && landscape) LabelStyle.ICON else labelStyle
     val strips: @Composable () -> Unit = {
+        if (strip) LookStrip(
+            order = lookOrder, current = look, amount = amount, quarter = quarter,
+            onPick = ::pickLook, onAmount = ::setAmount,
+            onAll = { showLooks = true }, onClose = { strip = false },
+        ) else {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
-            ModeBar(modes, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::setMode)
+            ModeBar(modes, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::chooseMode)
+        }
         }
     }
 
@@ -1333,7 +1397,7 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, labels = bottomLabels, film = film, upright = landscape, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, labels = if (strip) LabelStyle.ICON else bottomLabels, film = film, upright = landscape, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
             ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn,
                 slow = slowShot && capturing, blocked = if (series != null || trying != null) busy else !ready, saving = busy, countdown = countdown, rot = rot,
@@ -1652,15 +1716,17 @@ fun CameraScreen(
                     amount = amount,
                     warmth = warmth,
                     onPick = ::pickLook,
-                    onAmount = { a ->
-                        amount = a
-                        prefs.lookAmount = a
-                    },
+                    onAmount = ::setAmount,
                     onWarmth = ::warm,
                     texture = texture,
                     onTexture = { t ->
                         texture = t
                         prefs.lookTexture = t
+                    },
+                    keepSkin = keepSkin,
+                    onKeepSkin = {
+                        keepSkin = it
+                        prefs.keepSkin = it
                     },
                     onApplySetup = { applySetup(it); showLooks = false },
                     onTerm = ::openTermById,
@@ -1673,6 +1739,16 @@ fun CameraScreen(
                     },
                     onLabReset = { grade = Grade.NONE },
                     onPhoto = ::choosePhoto,
+                    favorites = favorites,
+                    onFavorite = { l ->
+                        prefs.favoriteLooks = LookMemory.toggle(prefs.favoriteLooks, l.id)
+                        favorites = LookMemory.favorites(prefs.favoriteLooks)
+                    },
+                    onRecolor = ::chooseRecolor,
+                    onStrip = {
+                        showLooks = false
+                        strip = true
+                    },
                     labOn = !grade.isIdentity,
                     compareLater = canCompare && (countdown > 0 || busy),
                     onCompare = if (!canCompare || countdown > 0 || busy) null else ({
@@ -1701,6 +1777,7 @@ fun CameraScreen(
                     onTerm = { review = null; openTerm = it },
                     onZoom = { zoomed = shot.uri },
                     onSpotlight = { review = null; spot = shot.uri },
+                    onRecolor = { review = null; recolor = shot.uri },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
                     tried = tries[shot.uri],
@@ -1727,6 +1804,19 @@ fun CameraScreen(
                     onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                     onClose = { spot = null },
                     onSave = { g, p -> saveSpot(focused, g, p) },
+                )
+            }
+            val shownRecolor = keepLast(recolor)
+            Sheet(visible = recolor != null, onDismiss = { recolor = null }, haze = hz, side = sheetSide) {
+                val target = shownRecolor
+                if (target != null) RecolorCard(
+                    target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
+                    amountOf = { LookMemory.amountOf(prefs.lookAmounts, it.id) },
+                    skinAtStart = keepSkin,
+                    saving = recolorSaving,
+                    onOther = ::chooseRecolor,
+                    onClose = { recolor = null },
+                    onSave = { saveRecolor(target, it) },
                 )
             }
             val photo = picked

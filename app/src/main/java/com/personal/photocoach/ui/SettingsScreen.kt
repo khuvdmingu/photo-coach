@@ -420,7 +420,7 @@ private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolea
 }
 
 @Composable
-private fun Switch(on: Boolean) {
+internal fun Switch(on: Boolean) {
     Box(
         Modifier.size(width = 44.dp, height = 26.dp).clip(CircleShape).background(if (on) Ink.Primary else Ink.Muted).padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
