@@ -65,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -364,6 +365,8 @@ fun CameraScreen(
     val lost = remember { intArrayOf(0) }
     /** 저장을 알린 사진 가운데 가장 나중 차례. 앞 사진의 색 입히기가 더 늦게 끝나도 화면이 뒤로 가지 않게 한다 */
     val told = remember { intArrayOf(0) }
+    /** 셔터막이 다시 열린 사진의 차례 */
+    var opened by remember { mutableIntStateOf(0) }
     /** 카메라가 앞 사진을 넘겨주는 사이에 또 누른 때 */
     val again = remember { longArrayOf(0L) }
     var previewAt by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
@@ -779,7 +782,6 @@ fun CameraScreen(
         val long = mode == CaptureMode.NIGHT || manualOn && (info.exposureNs ?: 0L) >= 250_000_000L
         slowShot = long
         if (long) shutterFx.open(feel) else shutterFx.shot(feel)
-        val pressedAt = SystemClock.uptimeMillis()
         val l = look
         val p = LookParams(l, amount, warmth, texture, grade)
         val guideAtShot = if (framing.active) framing.guide else null
@@ -872,7 +874,8 @@ fun CameraScreen(
             val image = shotFrame(view, p, turned) ?: return@launch
             // 막이 다시 열린 다음에 사진이 튀어나온다. 오래 여는 사진은 다 찍은 다음이다
             if (long) controller.capturing.first { !it }
-            delay(BLINK_MS - (SystemClock.uptimeMillis() - pressedAt))
+            // 시계로 재면 화면이 밀렸을 때 막보다 사진이 먼저 나온다. 막이 다 열렸다는 말을 기다린다
+            withTimeoutOrNull(800) { snapshotFlow { opened }.first { it >= no } }
             // 그 사이에 저장이 끝났거나 찍지 못했으면 날리지 않는다
             if (no == shots && lost[0] != no && (long || controller.busy.value)) flying = LastShot(no, null, image)
         }
@@ -1458,7 +1461,7 @@ fun CameraScreen(
                 val sun = exposure?.takeIf { !manualOn && it.maxIndex > it.minIndex }?.let { evIndex / (if (evIndex >= 0) it.maxIndex else -it.minIndex).coerceAtLeast(1).toFloat() }
                 FocusRing(at, sun, lightFrom != null, rot)
             }
-            ShutterBlink(shots)
+            ShutterBlink(shots) { opened = shots }
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
             if (!clear && !landscape && !open) {
                 tipArea(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))

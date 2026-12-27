@@ -77,15 +77,15 @@ import kotlin.math.roundToInt
 /** 막이 다 닫힐 때까지, 그리고 다시 다 열릴 때까지 (ms). 다 닫히는 때가 소리와 진동의 둘째 박자다 */
 private const val CLOSED_MS = ShutterFeedback.CLOSE_MS
 private const val OPENED_MS = 115
-const val BLINK_MS = CLOSED_MS + OPENED_MS
 
 /**
  * 찍는 순간 셔터막이 위에서 내려와 화면을 덮고, 이어서 아래로 빠지며 다시 열린다.
- * 무음이나 피드백 없음이어도 찍힌 것을 알 수 있다. [shots] 가 늘 때마다 한 번
+ * 무음이나 피드백 없음이어도 찍힌 것을 알 수 있다. [shots] 가 늘 때마다 한 번. 다 열리면 [onOpen]
  */
 @Composable
-fun ShutterBlink(shots: Int) {
+fun ShutterBlink(shots: Int, onOpen: () -> Unit) {
     val first = remember { shots }
+    val open by rememberUpdatedState(onOpen)
     // 0 열림, 1 다 덮음, 2 다시 열림
     val at = remember { Animatable(2f) }
     LaunchedEffect(shots) {
@@ -93,6 +93,7 @@ fun ShutterBlink(shots: Int) {
         at.snapTo(0f)
         at.animateTo(1f, tween(CLOSED_MS, easing = LinearEasing))
         at.animateTo(2f, tween(OPENED_MS, easing = FastOutSlowInEasing))
+        open()
     }
     Canvas(Modifier.fillMaxSize()) {
         val v = at.value
