@@ -11,11 +11,11 @@ Success
 찍음: looks
 누름: 2026 안개 낀 산
 막대: 색감 세기 0.50
-보임: 반으로 내린 세기 = 세기 50%
+안 보임: 반으로 내린 세기
 누름: 피부색 지키기
 찍음: looks_skin
 누름: 즐겨찾기에 넣기
-보임: 즐겨찾기에서 빼기 = 즐겨찾기에서 빼기
+안 보임: 즐겨찾기에서 빼기
 찍음: looks_favorite
 누름: 시대
 못 찾음: 2026 도시의 초록
@@ -60,11 +60,27 @@ Success
 찍음: recolor_photo
 누름: 사진 찍기
 안 나옴: 돌아보기
+누름: 마지막에 찍은 사진 열기
+찍음: recolor_person_review
+누름: 색감 바꾸기
+누름: 다른 사진
+누름: Photo taken
+찍음: person_open
+누름: 시대
+찍음: person_shelf
+누름: 즐겨찾기
+누름: 2026 안개 낀 산
+막대: 색감 세기 0.97
+찍음: person_skin_on
+누름: 피부색 지키기
+찍음: person_skin_off
 누름: 사진 찍기
 누름: 돌아보기
 찍음: recolor_land_review
 누름: 색감 바꾸기
 찍음: recolor_land
+누름: 추천
+찍음: recolor_land_pick
 누름: 색감 고르기
 누름: 추천
 누름: 찍은 사진에 입히기
@@ -83,4 +99,4 @@ Success
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-27 19:30:30.543  3141  3760 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-27 19:48:14.627  3236  3831 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
