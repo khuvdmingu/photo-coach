@@ -341,6 +341,8 @@ fun CameraScreen(
     var pick by remember { mutableStateOf(Coach.Pick(null, null)) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
     var showLooks by remember { mutableStateOf(false) }
+    /** 색감 띠: 화면을 가리지 않고 옆으로 넘기며 고른다 */
+    var strip by remember { mutableStateOf(false) }
     val framing = remember { GuideSession() }
     var review by remember { mutableStateOf<ShotInfo?>(null) }
     var picked by remember { mutableStateOf<PickedPhoto?>(null) }
@@ -391,6 +393,7 @@ fun CameraScreen(
     val caughtUp by CameraController.caughtUp.collectAsState()
     LaunchedEffect(caughtUp) { if (caughtUp > 0) findLast() }
     BackHandler(framing.active && countdown == 0) { framing.toggle() }
+    BackHandler(strip && countdown == 0) { strip = false }
     // 자리를 바꿔 찍는 중에 뒤로 가면 앱이 닫히며 모은 사진을 잃는다. 그것만 멈춘다
     BackHandler(series != null && !busy && countdown == 0) {
         series = null
@@ -661,6 +664,12 @@ fun CameraScreen(
             prefs.lookAmount = amount
         }
         // 비율은 사용자가 추천 설정을 명시적으로 적용할 때만 바꾼다.
+    }
+
+    fun setAmount(a: Float) {
+        amount = a
+        prefs.lookAmount = a
+        look?.let { prefs.lookAmounts = LookMemory.remember(prefs.lookAmounts, it.id, a) }
     }
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
@@ -1346,10 +1355,17 @@ fun CameraScreen(
     }
 
     val modes = CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }
-    // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
+    val lookOrder = remember(favorites, scene) { stripOrder(content.looks, favorites, content.picks[scene.id].orEmpty()) }
+    // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 색감 띠가 떠 있으면 색감이 넘어간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
     val swipeMode by rememberUpdatedState { dir: Int ->
         val i = modes.indexOf(mode) + dir
-        if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
+        if (strip) {
+            val next = nextLook(lookOrder, look, dir)
+            if (next?.id != look?.id) {
+                shutterFx.step(feedback)
+                pickLook(next)
+            }
+        } else if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
             if (i < 0) move(onOpenVlog)
             else if (i in modes.indices) {
                 shutterFx.step(feedback)
@@ -1362,9 +1378,15 @@ fun CameraScreen(
     // 필름 카메라를 가로로 들면 바로 선 글자가 아래 띠를 높여 화면이 좁아진다. 그때는 아이콘만
     val bottomLabels = if (film && landscape) LabelStyle.ICON else labelStyle
     val strips: @Composable () -> Unit = {
+        if (strip) LookStrip(
+            order = lookOrder, current = look, amount = amount, quarter = quarter,
+            onPick = ::pickLook, onAmount = ::setAmount,
+            onAll = { showLooks = true }, onClose = { strip = false },
+        ) else {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
             ModeBar(modes, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::chooseMode)
+        }
         }
     }
 
@@ -1693,11 +1715,7 @@ fun CameraScreen(
                     amount = amount,
                     warmth = warmth,
                     onPick = ::pickLook,
-                    onAmount = { a ->
-                        amount = a
-                        prefs.lookAmount = a
-                        look?.let { prefs.lookAmounts = LookMemory.remember(prefs.lookAmounts, it.id, a) }
-                    },
+                    onAmount = ::setAmount,
                     onWarmth = ::warm,
                     texture = texture,
                     onTexture = { t ->
@@ -1721,6 +1739,10 @@ fun CameraScreen(
                         favorites = LookMemory.favorites(prefs.favoriteLooks)
                     },
                     onRecolor = ::chooseRecolor,
+                    onStrip = {
+                        showLooks = false
+                        strip = true
+                    },
                     labOn = !grade.isIdentity,
                     compareLater = canCompare && (countdown > 0 || busy),
                     onCompare = if (!canCompare || countdown > 0 || busy) null else ({

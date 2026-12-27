@@ -3,7 +3,6 @@ package com.personal.photocoach.ui
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -14,15 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PostProcess
@@ -118,22 +114,4 @@ fun ColumnScope.RecolorCard(
     PillButton(
         if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth().dim(!ready), tone = Tone.PRIMARY, height = 48.dp,
     ) { if (ready) onSave(params) }
-}
-
-/** 옆으로 미는 줄의 한 칸: 장면 우표와 이름 */
-@Composable
-private fun LookCell(look: Look, on: Boolean, onPick: () -> Unit) {
-    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
-    Column(
-        Modifier.semantics { selected = on }.press(onPick).width(92.dp).clip(shape)
-            .background(if (on) Ink.Secondary else Color.Transparent)
-            .then(if (on) Modifier.border(1.dp, Ink.Primary, shape) else Modifier)
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Stamp(look, Modifier.size(width = 76.dp, height = 60.dp), scene = true)
-        VGap(4.dp)
-        Txt(look.shortTitle, Type.Meta.copy(fontSize = 12.sp, lineHeight = 16.sp), Modifier.fillMaxWidth().heightIn(min = 32.dp),
-            color = if (on) Ink.Primary else Ink.Text, maxLines = 2)
-    }
 }

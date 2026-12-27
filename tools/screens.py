@@ -592,6 +592,26 @@ def looks():
     tap("원래대로", exact=True, wait=2)
     tap("닫기", exact=True, wait=2)
 
+    # 화면을 보며 고르는 띠: 넘기고, 밀고, 떠 있는 채로 찍는다
+    tap("색감 고르기", wait=3)
+    if tap("화면 보며 고르기", exact=True, wait=3):
+        shot("strip")
+        tap(a, exact=True, wait=3)
+        shot("strip_on")
+        adb("shell", "input", "swipe", "560", "700", "160", "700", "250")
+        time.sleep(3)
+        seen("색감 고르기. 지금", "민 뒤의 색감")
+        shot("strip_swiped")
+        hold("left")
+        shot("strip_land")
+        hold("up")
+        tap("사진 찍기", exact=True, wait=2)
+        until("돌아보기", "열어 보기", "알림", seconds=60)
+        shot("strip_shot")
+        tap("원래 색", exact=True, wait=2)
+        tap("닫기", exact=True, wait=2)
+        seen("인물", "띠를 닫은 뒤의 모드 띠")
+
     def dress(name):
         tap("사진 찍기", exact=True, wait=2)
         if not (until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=12)):
