@@ -98,6 +98,7 @@ import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -742,7 +743,10 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
         }
         BackHandler { onClose() }
         Box(
-            Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
+            Modifier.fillMaxSize().semantics {
+                contentDescription = "고른 컷. 누르면 카메라로 돌아가요"
+                onClick { onClose(); true }
+            }
                 .pointerInput(Unit) { detectTapGestures { onClose() } },
             contentAlignment = Alignment.Center,
         ) {

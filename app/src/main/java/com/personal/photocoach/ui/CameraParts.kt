@@ -823,7 +823,11 @@ fun ZoomBar(
                     val wide by animateDpAsState(if (on) 44.dp else 40.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "stop")
                     val ink by animateColorAsState(if (on) Ink.Primary else Ink.TextIdle, label = "stop")
                     Box(
-                        Modifier.semantics { selected = on; contentDescription = zoomLabel(z) }.press { onZoom(z) }.size(wide).clip(CircleShape)
+                        Modifier.semantics {
+                            selected = on
+                            // 칩 사이 배율이면 보이는 글자는 2.4배인데 3배라고 읽지 않게
+                            contentDescription = if (on && !exact) "지금 " + zoomLabel(round1(zoom)) + ". 누르면 " + zoomLabel(z) else zoomLabel(z)
+                        }.press { onZoom(z) }.size(wide).clip(CircleShape)
                             .background(Ink.Muted)
                             .graphicsLayer { rotationZ = rot },
                         contentAlignment = Alignment.Center,

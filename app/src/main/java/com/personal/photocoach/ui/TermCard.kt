@@ -183,6 +183,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
             ValueSlider(
                 fraction = frac(c.evIndex.toFloat(), c.evMin.toFloat(), c.evMax.toFloat()),
                 onFraction = { f -> c.onEvIndex((c.evMin + f * (c.evMax - c.evMin)).roundToInt()) },
+                modifier = Modifier.semantics { contentDescription = "밝기" },
             )
             Ends("어둡게", "밝게")
         }
@@ -199,6 +200,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 ValueSlider(
                     fraction = logFrac(cur, lo, hi),
                     onFraction = { f -> c.onIso(logValue(f, lo, hi).roundToInt()) },
+                    modifier = Modifier.semantics { contentDescription = "ISO" },
                 )
                 Ends("깨끗하게", "밝게, 자글자글")
                 VGap(8.dp)
@@ -218,6 +220,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 ValueSlider(
                     fraction = logFrac(cur, lo, hi),
                     onFraction = { f -> c.onShutter(logValue(f, lo, hi).toLong()) },
+                    modifier = Modifier.semantics { contentDescription = "셔터 시간" },
                 )
                 Ends("빠르게, 어둡게", "느리게, 밝게")
                 VGap(8.dp)
@@ -239,6 +242,7 @@ private fun TryArea(kind: TryKind, c: TryControls) {
                 ValueSlider(
                     fraction = frac(cur, lo, hi),
                     onFraction = { f -> c.onKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) },
+                    modifier = Modifier.semantics { contentDescription = "색온도" },
                 )
                 Ends("푸르게 (낮은 K)", "노랗게 (높은 K)")
             }
