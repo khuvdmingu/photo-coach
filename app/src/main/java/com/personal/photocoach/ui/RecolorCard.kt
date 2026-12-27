@@ -65,12 +65,13 @@ fun ColumnScope.RecolorCard(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
+        LinkButton("다른 사진", onClick = onOther)
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     val photo = image
     if (photo == null) Box(Modifier.fillMaxWidth().height(280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
         Txt(words.getValue("reading"), Type.Soft)
-    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 320.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
+    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 300.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
         Image(photo, if (look == null) "고른 사진" else "고른 사진에 " + look?.title + " 색감을 입힌 모습", Modifier.fillMaxSize().graphicsLayer {
             clip = true
             renderEffect = if (before || params.isIdentity || size.width < 1f || size.height < 1f) null
@@ -78,7 +79,10 @@ fun ColumnScope.RecolorCard(
         })
     }
     VGap(12.dp)
-    Txt(words.getValue(if (edited) "edited" else if (look == null) "ask" else "keep"), Type.Soft)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Txt(words.getValue(if (edited) "edited" else if (look == null) "ask" else "keep"), Type.Soft, Modifier.weight(1f))
+        if (!params.isIdentity) Chip("원본 보기", before) { before = !before }
+    }
     VGap(12.dp)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (favorites.isNotEmpty()) Chip("즐겨찾기", shelf == "fav") { shelf = "fav" }
@@ -88,7 +92,7 @@ fun ColumnScope.RecolorCard(
     VGap(8.dp)
     LazyRow(Modifier.fillMaxWidth(), state = key(shelf) { rememberLazyListState() }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items(list, key = { it.id }) { l ->
-            LookCell(l, l.id == look?.id) {
+            LookCell(l, l.id == look?.id, lines = 1) {
                 if (l.id == look?.id) look = null
                 else {
                     look = l
@@ -105,11 +109,6 @@ fun ColumnScope.RecolorCard(
     }
     WarmthSlider(warmth) { warmth = it; before = false }
     VGap(12.dp)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("원본 보기", before) { before = !before }
-        LinkButton("다른 사진", onClick = onOther)
-    }
-    VGap(8.dp)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(
         if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth().dim(!ready), tone = Tone.PRIMARY, height = 48.dp,

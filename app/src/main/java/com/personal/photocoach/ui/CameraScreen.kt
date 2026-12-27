@@ -1396,7 +1396,7 @@ fun CameraScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
-                LookButton(look = look, active = !params.isIdentity, labels = bottomLabels, film = film, upright = landscape, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
+                LookButton(look = look, active = !params.isIdentity, labels = if (strip) LabelStyle.ICON else bottomLabels, film = film, upright = landscape, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
             ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn,
                 slow = slowShot && capturing, blocked = if (series != null || trying != null) busy else !ready, saving = busy, countdown = countdown, rot = rot,
