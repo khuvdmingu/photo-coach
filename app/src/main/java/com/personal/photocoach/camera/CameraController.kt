@@ -52,6 +52,7 @@ import com.personal.photocoach.data.Ratio
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -827,6 +828,8 @@ class CameraController(private val context: Context) {
         settle()
         main.postDelayed(giveUp, GIVE_UP_MS + (manualExposureNs ?: 0L) / 1_000_000)
         // RAW 를 같이 남기면 파일이 둘이라 저장 알림도 두 번 온다
+        val job = ColorJob(look, cinema, keepOriginal, label, name, screenTurn, stamp)
+        var note: File? = null
         val files = ShotFiles(pair = _bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
         val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
@@ -838,15 +841,14 @@ class CameraController(private val context: Context) {
                 if (files.saved(isRaw)) received(no) else settle()
                 if (isRaw) return
                 if (!post || uri == null) {
+                    note?.delete()
                     if (released) return
                     onSaved(uri)
                     if (files.onlyPhoto) onFail(RAW_LOST, false)
                     return
                 }
-                val job = ColorJob(uri.toString(), look, cinema, keepOriginal, label, name, screenTurn, stamp)
-                val note = ColorJobs.add(context, job)
                 ioExecutor.execute {
-                    val out = color(context, job)
+                    val out = color(context, uri, job)
                     note?.delete()
                     main.post {
                         waiting -= 1
@@ -864,6 +866,7 @@ class CameraController(private val context: Context) {
 
             override fun onError(exception: ImageCaptureException) {
                 files.failed()
+                note?.delete()
                 received(no)
                 if (exception.imageCaptureError != ImageCapture.ERROR_FILE_IO) return tell("사진 한 장을 저장하지 못했어요")
                 // 깨진 사진을 치운 다음에 알린다. 먼저 알리면 마지막 사진으로 그것을 집는다
@@ -888,6 +891,8 @@ class CameraController(private val context: Context) {
             } else {
                 capture.takePicture(jpeg, mainExecutor, callback)
             }
+            // 셔터가 늦어지지 않게 찍으라고 한 다음에 적는다. 사진은 메인 스레드로 오니 이보다 먼저 올 수 없다
+            if (needPost) note = ColorJobs.add(context, job)
         } catch (_: Exception) {
             received(no)
             onFail("찍지 못했어요", true)
@@ -921,8 +926,8 @@ class CameraController(private val context: Context) {
 
         private const val RAW_LOST = "사진은 저장했지만 RAW는 저장하지 못했어요"
 
-        private fun color(context: Context, job: ColorJob): Uri? = try {
-            PostProcess.apply(context, Uri.parse(job.uri), job.params, job.cinema, job.keepOriginal, job.label, job.name, job.screenTurn, job.stamp)
+        private fun color(context: Context, uri: Uri, job: ColorJob): Uri? = try {
+            PostProcess.apply(context, uri, job.params, job.cinema, job.keepOriginal, job.label, job.name, job.screenTurn, job.stamp)
         } catch (_: Throwable) {
             null
         }
@@ -944,7 +949,8 @@ class CameraController(private val context: Context) {
             for (note in ColorJobs.left(app)) POST.execute {
                 val job = runCatching { note.readText() }.getOrNull()?.let { ColorJob.parse(it, look) }
                 note.delete()
-                if (job != null && color(app, job) != null) _caughtUp.value += 1
+                val photo = job?.let { runCatching { ColorJobs.photo(app, it) }.getOrNull() } ?: return@execute
+                if (color(app, photo, job) != null) _caughtUp.value += 1
             }
         }
 
