@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.derivedStateOf
@@ -236,7 +237,7 @@ fun CameraScreen(
     val labelPref = remember { prefs.labelStyle }
     val labelStyle = labelPref.at(uiLevel)
     val feedback = remember { prefs.feedback }
-    val soundLevel = remember { prefs.soundLevel }
+    val feel = remember { prefs.feel }
     val showGrid = remember { prefs.grid }
     val showLevel = remember { prefs.level }
     val showHistogram = remember { prefs.histogram }
@@ -305,6 +306,8 @@ fun CameraScreen(
     val bound by controller.bound.collectAsState()
     val trouble by controller.trouble.collectAsState()
     val busy by controller.busy.collectAsState()
+    val capturing by controller.capturing.collectAsState()
+    val ready by controller.ready.collectAsState()
     var notice by remember { mutableStateOf<Notice?>(null) }
     fun notifyUser(text: String) { notice = Notice(text) }
     // 저장 중 뒤로가기로 앱이 뒤로 가면 카메라가 닫혀 사진이 빠질 수 있다 (시트가 열려 있으면 시트가 먼저 닫힌다)
@@ -354,6 +357,12 @@ fun CameraScreen(
     var lastShot by remember { mutableStateOf<LastShot?>(null) }
     var landed by remember { mutableIntStateOf(0) }
     var flying by remember { mutableStateOf<LastShot?>(null) }
+    /** 오래 여는 사진(야간, 긴 셔터)을 찍는 중 */
+    var slowShot by remember { mutableStateOf(false) }
+    /** 찍지 못한 사진의 차례. 날리지 않는다 */
+    val lost = remember { intArrayOf(0) }
+    /** 카메라가 앞 사진을 넘겨주는 사이에 또 누른 때 */
+    val again = remember { longArrayOf(0L) }
     var previewAt by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var lastAt by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     /** 갤러리에서 지웠거나 새 사진(주인공 살리기, 결과 카드)이 생겼을 수 있으니 저장된 것 가운데 마지막 것으로 맞춘다 */
@@ -740,8 +749,11 @@ fun CameraScreen(
         }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
     }
 
+    /** 차례대로 한 장씩 찍는 때(자리 바꿔 찍기, 해 보기)는 저장이 끝나야 다음으로 간다. 그 밖에는 색을 입히는 동안에도 이어 찍는다 */
+    fun mayShoot(): Boolean = if (series != null || trying != null) !controller.busy.value else controller.ready.value
+
     fun takeNow() {
-        if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || controller.busy.value) return
+        if (!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || !mayShoot()) return
         if (!controller.bound.value.ready) {
             notifyUser("카메라를 준비하고 있어요")
             return
@@ -749,7 +761,11 @@ fun CameraScreen(
         // 막힌 까닭은 이미 화면에 떠 있다. 알림으로 또 남기면 풀린 뒤에도 막혔다고 나온다
         if (controller.trouble.value != null) return controller.retry()
         notice = null
-        shutterFx.shot(feedback, soundLevel)
+        // 야간은 여러 장을 겹치느라 1~3초 걸린다. 찰칵 하고 끝난 척하지 않고, 다 찍었을 때 칵 하고 닫는다
+        val long = mode == CaptureMode.NIGHT || manualOn && (info.exposureNs ?: 0L) >= 250_000_000L
+        slowShot = long
+        if (long) shutterFx.open(feel) else shutterFx.shot(feel)
+        val pressedAt = SystemClock.uptimeMillis()
         val l = look
         val p = LookParams(l, amount, warmth, texture, grade)
         val guideAtShot = if (framing.active) framing.guide else null
@@ -771,6 +787,7 @@ fun CameraScreen(
             stamp = prefs.stamp,
             label = l?.id ?: "",
             onSaved = { uri ->
+                if (uri == null) lost[0] = no
                 val text = if (worn != null) "\"" + worn.title + "\" 색감으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
                 if (uri != null && did != null) {
@@ -779,7 +796,10 @@ fun CameraScreen(
                     prefs.addPracticed(SHOT + did.id)
                 }
                 if (coachOn) prefs.habits = Habits.add(prefs.habits, missed)
-                if (film && uri != null) print = Print(uri, colorAtShot)
+                if (film && uri != null) {
+                    print = Print(uri, colorAtShot)
+                    if (!controller.capturing.value) shutterFx.wind(feel)
+                }
                 scope.launch {
                     val image = uri?.let { smallPhoto(context, it) }
                     if (no != shots) return@launch
@@ -814,6 +834,8 @@ fun CameraScreen(
                 }
             },
             onFail = { msg ->
+                lost[0] = no
+                slowShot = false
                 notifyUser(msg)
                 scope.launch {
                     if (no != shots) return@launch
@@ -827,17 +849,24 @@ fun CameraScreen(
         val view = previewView
         if (!film && view != null && controller.busy.value) scope.launch {
             val image = shotFrame(view, p, turned) ?: return@launch
+            // 막이 다시 열린 다음에 사진이 튀어나온다. 오래 여는 사진은 다 찍은 다음이다
+            if (long) controller.capturing.first { !it }
+            delay(BLINK_MS - (SystemClock.uptimeMillis() - pressedAt))
             // 그 사이에 저장이 끝났거나 찍지 못했으면 날리지 않는다
-            if (no == shots && controller.busy.value) flying = LastShot(no, null, image)
+            if (no == shots && lost[0] != no && (long || controller.busy.value)) flying = LastShot(no, null, image)
         }
     }
 
     fun shoot() {
-        if (controller.busy.value) return
         val running = timerJob
         if (running != null && running.isActive) {
             running.cancel()
             countdown = 0
+            return
+        }
+        if (!mayShoot()) {
+            // 앞 사진을 받는 사이에 누른 것은 버리지 않고, 받자마자 찍는다
+            if (controller.capturing.value && !slowShot && series == null && trying == null) again[0] = SystemClock.uptimeMillis()
             return
         }
         if (timer <= 0) {
@@ -847,12 +876,24 @@ fun CameraScreen(
         timerJob = scope.launch {
             for (s in timer downTo 1) {
                 countdown = s
-                shutterFx.tick(feedback, soundLevel)
+                shutterFx.tick(feel)
                 delay(1000)
             }
             countdown = 0
             takeNow()
         }
+    }
+
+    LaunchedEffect(capturing) {
+        if (capturing) return@LaunchedEffect
+        if (slowShot) {
+            slowShot = false
+            shutterFx.close(feel)
+        }
+        // 누른 지 오래됐으면 찍고 싶던 순간이 지난 것이다
+        val waited = SystemClock.uptimeMillis() - again[0]
+        again[0] = 0L
+        if (waited < 1_000) shoot()
     }
 
     // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
@@ -1118,11 +1159,13 @@ fun CameraScreen(
             val hearing = voiceState
             val taken = series
             val learning = trying
+            val still = slowShot && capturing
             val face = when {
                 bound.failed -> Face("failed") {
                     StatusBar("카메라를 열지 못했어요", null, "다시 시도") { previewView?.let { controller.bind(owner, it, cfg) } }
                 }
                 stuck != null -> Face("trouble") { StatusBar(stuck.text, null, "다시 시도") { controller.retry() } }
+                still -> Face("still") { StatusBar("찍고 있어요. 폰을 그대로 들고 있어 주세요.", null) }
                 busy -> if (slow) Face("busy") { StatusBar("사진을 저장하고 있어요", null) } else null
                 left > 0 -> Face("count") { StatusBar("${left}초 뒤에 찍어요", null, "취소") { cancelTimer() } }
                 hearing != VoiceState.Idle -> Face("voice") { VoiceCard(hearing, null) { voice.cancel() } }
@@ -1248,8 +1291,10 @@ fun CameraScreen(
             Box(Modifier.weight(1f)) {
                 LookButton(look = look, active = !params.isIdentity, labels = bottomLabels, film = film, upright = landscape, modifier = Modifier.rotateLayout(quarter)) { showLooks = true }
             }
-            ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn, busy = busy, countdown = countdown, rot = rot,
-                left = (countdown - 1).coerceAtLeast(0) / timer.coerceAtLeast(1).toFloat(), shots = shots, onClick = ::shoot)
+            ShutterButton(good = if (framing.active) aim?.aligned == true else good && coachOn,
+                slow = slowShot && capturing, blocked = if (series != null || trying != null) busy else !ready, saving = busy, countdown = countdown, rot = rot,
+                left = (countdown - 1).coerceAtLeast(0) / timer.coerceAtLeast(1).toFloat(), shots = shots,
+                onPress = { if (countdown == 0 && mayShoot()) shutterFx.press(feel) }, onClick = ::shoot)
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).onGloballyPositioned { lastAt = it.boundsInRoot() }) {
                     shownLast?.let { last ->
@@ -1344,6 +1389,7 @@ fun CameraScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .hazeSource(haze)
+                    .recoil(shots)
                     .graphicsLayer {
                         renderEffect = if (params.isIdentity) {
                             null
@@ -1513,6 +1559,7 @@ fun CameraScreen(
                 if (flying === f) flying = null
                 if (lastShot?.no != f.no) lastShot = f
                 landed += 1
+                if (!controller.capturing.value || !slowShot) shutterFx.land(feel)
             }
             if (from != null && to != null) PhotoFlight(f.image, from, to, rot, land) else LaunchedEffect(f) { land() }
         }

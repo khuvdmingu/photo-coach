@@ -874,6 +874,107 @@ def motion():
                     shot("practice_marked")
 
 
+def buzz(name, n=8):
+    """마지막 진동 기록. 갈래(usage)와 울렸는지(status)를 본다"""
+    got = [l.strip() for l in adb("shell", "dumpsys", "vibrator_manager").splitlines() if "photocoach" in l]
+    log("진동 " + name + " (" + str(len(got)) + "줄):")
+    for l in got[-n:]:
+        log("  " + l[:330])
+
+
+def feel():
+    """12-27 셔터 손맛: 막, 눌리는 버튼, 두 박자 진동, 이어 찍기, 야간의 여닫기"""
+    names = lambda: sorted(n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith(".jpg"))
+    film("feel_shot", at("사진 찍기"), start=0.9, fps=30, take=48)
+    until("마지막에 찍은 사진 열기", seconds=40)
+    until("사진 찍기", seconds=40)
+    buzz("한 장")
+    # 누르고 있는 동안 가운데가 들어가 있다가, 떼면 찍힌다
+    p = find("사진 찍기", exact=True)
+    if p:
+        n = photos()
+        hold_on = subprocess.Popen(["adb", "shell", "input", "swipe"] + [str(v) for v in (p[0], p[1], p[0], p[1], 5000)])
+        time.sleep(2.5)
+        shot("feel_held")
+        log("누르고 있을 때: %d장에서 %d장" % (n, photos()))
+        hold_on.wait(timeout=30)
+        time.sleep(8)
+        log("뗀 뒤: %d장" % photos())
+    # 폰의 터치 진동을 꺼도 셔터는 울려야 한다
+    adb("shell", "settings", "put", "system", "haptic_feedback_enabled", "0")
+    until("사진 찍기", seconds=40)
+    tap("사진 찍기", exact=True, wait=6)
+    buzz("터치 진동을 껐을 때", 4)
+    adb("shell", "settings", "put", "system", "haptic_feedback_enabled", "1")
+    # 색감을 입히는 동안 이어 찍기
+    if tap("색감 고르기", wait=4):
+        tap("추천", wait=2)
+        tap("안개 낀 산", wait=4)
+        tap("닫기", exact=True, wait=3)
+    until("사진 찍기", seconds=40)
+    p = find("사진 찍기", exact=True)
+    if p:
+        old = names()
+        for gap in (0.3, 1.5, 1.5, 1.5, 1.5):
+            adb("shell", "input", "tap", str(p[0]), str(p[1]))
+            time.sleep(gap)
+        shot("feel_burst")
+        time.sleep(5)
+        end = time.time() + 120
+        while time.time() < end and find("사진 저장 중", exact=True):
+            time.sleep(3)
+        time.sleep(12)
+        new = [n for n in names() if n not in old]
+        log("다섯 번 이어 누름: 새 사진 %d장 %s" % (len(new), " ".join(new)))
+        shot("feel_burst_done")
+        seen("마지막에 찍은 사진 열기")
+        if tap("마지막에 찍은 사진 열기", exact=True, wait=6):
+            shot("feel_burst_last")
+            back()
+            time.sleep(2)
+    # 야간: 다 찍을 때까지 눌린 채로 있고, 다 찍으면 닫힌다
+    if tap("야간", exact=True, wait=6):
+        film("feel_night", at("사진 찍기"), secs=8, fps=10, start=0.9, take=56)
+        until("마지막에 찍은 사진 열기", seconds=60)
+        until("사진 찍기", seconds=60)
+        shot("feel_night_done")
+        buzz("야간", 4)
+        n = photos()
+        tap("사진 찍기", exact=True, wait=0)
+        for _ in range(6):
+            if seen("그대로 들고", "야간을 찍는 동안"):
+                break
+        time.sleep(15)
+        log("야간: %d장에서 %d장" % (n, photos()))
+        tap("사진", exact=True, wait=5)
+    # 필름 카메라: 인화지가 나올 때 필름이 감긴다
+    style("필름 카메라")
+    until("사진 찍기", seconds=40)
+    film("feel_film", at("사진 찍기"), secs=10, fps=6, start=0.9, take=48)
+    buzz("필름 카메라", 9)
+    # 설정: 소리와 진동, 세기
+    if tap("설정", exact=True, wait=3):
+        for _ in range(6):
+            if find("진동 세기", exact=True):
+                break
+            swipe_up()
+        shot("feel_settings")
+        tap("소리와 진동", exact=True, wait=2)
+        shot("feel_settings_both")
+        tap("보통", exact=True, wait=2)
+        buzz("세기를 고를 때", 3)
+        tap("무음", exact=True, wait=2)
+        shot("feel_settings_none")
+        tap("진동", exact=True, wait=2)
+        back()
+        time.sleep(4)
+    # 2초 영상
+    if tap("2초 영상", wait=6):
+        tap("2초 찍기", exact=True, wait=6)
+        shot("feel_vlog")
+    until("사진으로", seconds=20)
+
+
 def glossary():
     """12-27 용어 모음의 찾기와 갈래"""
     if not tap("용어 모음", exact=True, wait=4):
@@ -1100,6 +1201,9 @@ def main():
         return
     if "motion" in sys.argv[3:]:
         motion()
+        return
+    if "feel" in sys.argv[3:]:
+        feel()
         return
     # 찍은 장수가 3, 6 이면 돌아보기 대신 도움말이 뜬다. 그 장수는 돌아보지 않는다
     look_back("look_back")

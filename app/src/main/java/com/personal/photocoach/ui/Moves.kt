@@ -12,6 +12,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -44,9 +45,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
+import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.streaming
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -70,17 +74,49 @@ import kotlin.math.roundToInt
  * 폰 설정에서 애니메이션을 끄면 Compose 가 모두 바로 끝낸다.
  */
 
-/** 찍는 순간 화면이 짧게 어두워졌다 돌아온다. 무음이나 피드백 없음이어도 찍힌 것을 알 수 있다. [shots] 가 늘 때마다 한 번 */
+/** 막이 다 닫힐 때까지, 그리고 다시 다 열릴 때까지 (ms). 다 닫히는 때가 소리와 진동의 둘째 박자다 */
+private const val CLOSED_MS = ShutterFeedback.CLOSE_MS
+private const val OPENED_MS = 115
+const val BLINK_MS = CLOSED_MS + OPENED_MS
+
+/**
+ * 찍는 순간 셔터막이 위에서 내려와 화면을 덮고, 이어서 아래로 빠지며 다시 열린다.
+ * 무음이나 피드백 없음이어도 찍힌 것을 알 수 있다. [shots] 가 늘 때마다 한 번
+ */
 @Composable
 fun ShutterBlink(shots: Int) {
     val first = remember { shots }
-    val dark = remember { Animatable(0f) }
+    // 0 열림, 1 다 덮음, 2 다시 열림
+    val at = remember { Animatable(2f) }
     LaunchedEffect(shots) {
         if (shots == first) return@LaunchedEffect
-        dark.snapTo(0.9f)
-        dark.animateTo(0f, tween(240, easing = LinearOutSlowInEasing))
+        at.snapTo(0f)
+        at.animateTo(1f, tween(CLOSED_MS, easing = LinearEasing))
+        at.animateTo(2f, tween(OPENED_MS, easing = FastOutSlowInEasing))
     }
-    Canvas(Modifier.fillMaxSize()) { if (dark.value > 0f) drawRect(Ink.Bg, alpha = dark.value) }
+    Canvas(Modifier.fillMaxSize()) {
+        val v = at.value
+        if (v <= 0f || v >= 2f) return@Canvas
+        val top = size.height * (v - 1f).coerceAtLeast(0f)
+        val bottom = size.height * v.coerceAtMost(1f)
+        drawRect(Ink.Bg, Offset(0f, top), Size(size.width, bottom - top))
+    }
+}
+
+/** 셔터를 누르면 미리보기가 살짝 움츠렸다 튕겨 돌아온다. 손에 온 진동이 화면에서도 보인다 */
+@Composable
+fun Modifier.recoil(shots: Int): Modifier {
+    val first = remember { shots }
+    val kick = remember { Animatable(1f) }
+    LaunchedEffect(shots) {
+        if (shots == first) return@LaunchedEffect
+        kick.animateTo(0.97f, tween(CLOSED_MS))
+        kick.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 380f))
+    }
+    return graphicsLayer {
+        scaleX = kick.value
+        scaleY = kick.value
+    }
 }
 
 /** 마지막에 찍은 사진. [uri] 가 없으면 아직 저장하는 중이다. [no] 는 몇 번째로 찍은 것인지 */
@@ -109,13 +145,16 @@ fun LastPhoto(shot: LastShot, bump: Int, rot: Float, modifier: Modifier = Modifi
     ) { Image(shot.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
 }
 
-/** 찍은 사진이 미리보기([from])에서 아래 작은 사진([to])으로 날아간다. 그림은 정사각형이고, 폰을 든 방향([rot])으로 바로 세운다 */
+/**
+ * 찍은 사진이 흰 테두리를 두른 한 장으로 잠깐 멈췄다가, 미리보기([from])에서 아래 작은 사진([to])으로 날아간다.
+ * 그림은 정사각형이고, 폰을 든 방향([rot])으로 바로 세운다
+ */
 @Composable
 fun PhotoFlight(image: ImageBitmap, from: Rect, to: Rect, rot: Float, onLand: () -> Unit) {
     val land by rememberUpdatedState(onLand)
     val go = remember(image) { Animatable(0f) }
     LaunchedEffect(image) {
-        go.animateTo(1f, tween(440, easing = FastOutSlowInEasing))
+        go.animateTo(1f, tween(400, delayMillis = 90, easing = FastOutSlowInEasing))
         land()
     }
     val hole = remember { Path() }
@@ -138,6 +177,8 @@ fun PhotoFlight(image: ImageBitmap, from: Rect, to: Rect, rot: Float, onLand: ()
                     dstSize = IntSize(side.roundToInt(), side.roundToInt()),
                 )
             }
+            // 내려앉는 작은 사진의 테두리와 이어진다
+            drawPath(hole, Ink.Text, style = Stroke(lerp(4.dp.toPx(), 1.5.dp.toPx(), t)))
         }
     }
 }

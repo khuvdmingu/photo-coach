@@ -114,7 +114,7 @@ import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
-import com.personal.photocoach.data.Feedback
+import com.personal.photocoach.data.Feel
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.Chip
@@ -162,7 +162,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -332,7 +332,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                         }
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
-                            fx.good(feedback)
+                            fx.good(feel.pref)
                         } else {
                             part.delete()
                             // 놓아준 컷은 까닭을 이미 알렸다
@@ -567,7 +567,7 @@ fun VlogScreen(words: Map<String, String>, feedback: Feedback, volumeKeys: Boole
                 val near = stops.lastOrNull { zoom + 0.05f >= it }
                 for (z in stops) ZoomDot(z, z == near) { camera.setZoomRatio(z) }
             }
-            RecordButton(recording != null, filled, enabled = exporting == null) { onShutter() }
+            RecordButton(recording != null, filled, enabled = exporting == null, onPress = { fx.press(feel) }) { onShutter() }
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 androidx.compose.animation.AnimatedVisibility(clips.isNotEmpty() && exporting == null && recording == null, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut()) {
                     PillButton("잇기", tone = Tone.PRIMARY, height = 48.dp) { export() }
@@ -666,11 +666,11 @@ private fun ZoomDot(z: Float, on: Boolean, onClick: () -> Unit) {
 
 /** 누르면 2초 찍는다. 찍는 동안 둘레가 차오른다 */
 @Composable
-private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onClick: () -> Unit) {
+private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onPress: () -> Unit, onClick: () -> Unit) {
     val f by animateFloatAsState(filled, label = "record")
     Box(
         Modifier.semantics { contentDescription = if (on) "찍는 중" else "2초 찍기" }
-            .press { if (enabled && !on) onClick() }.size(76.dp),
+            .press({ if (enabled && !on) onClick() }) { if (it && enabled && !on) onPress() }.size(76.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize().padding(4.dp)) {
