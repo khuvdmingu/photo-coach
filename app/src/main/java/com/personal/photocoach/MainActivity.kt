@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
                         }
                         OnboardingScreen(
                             initialScene = prefs.scene,
+                            about = content.scenes,
                             onDone = { scene ->
                                 prefs.scene = scene
                                 prefs.onboarded = true

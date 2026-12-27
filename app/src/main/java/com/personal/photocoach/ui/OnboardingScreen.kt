@@ -41,7 +41,12 @@ import kotlin.math.roundToInt
 
 /** 권한 없이 예시를 먼저 만져 보고 실제로 카메라를 열 때만 허용을 요청한다. */
 @Composable
-fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
+fun OnboardingScreen(
+    initialScene: Scene,
+    /** 장면마다 무엇을 알려 주는지 (tips.json 의 scenes) */
+    about: Map<String, String>,
+    onDone: (Scene) -> Unit,
+) {
     val context = LocalContext.current
     var page by rememberSaveable { mutableIntStateOf(0) }
     var scene by rememberSaveable { mutableStateOf(initialScene) }
@@ -90,7 +95,7 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                     Txt("선택한 장면에 맞춰 한 번에 하나씩 알려 드려요. 카메라 화면에서 언제든 바꿀 수 있어요.", Type.Soft)
                     VGap(20.dp)
                     for (s in Scene.entries) {
-                        SceneOption(s, s == scene) { scene = s }
+                        SceneOption(s, about[s.id].orEmpty(), s == scene) { scene = s }
                         VGap(8.dp)
                     }
                 }
@@ -145,15 +150,7 @@ fun HorizonLesson(onDone: () -> Unit = {}) {
 }
 
 @Composable
-private fun SceneOption(scene: Scene, chosen: Boolean, onClick: () -> Unit) {
-    val desc = when (scene) {
-        Scene.LANDSCAPE -> "수평과 하늘 밝기"
-        Scene.PEOPLE -> "얼굴 밝기와 배경 흐림"
-        Scene.FULLBODY -> "카메라 높이와 발끝 위치"
-        Scene.FOOD -> "그릇 위에서 찍는 각도"
-        Scene.TRAVEL -> "사람과 풍경을 함께 담는 구도"
-        Scene.OBJECT -> "소품의 모양과 빛 반사"
-    }
+private fun SceneOption(scene: Scene, desc: String, chosen: Boolean, onClick: () -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     Row(
         Modifier.fillMaxWidth().semantics { selected = chosen }.press(onClick).clip(shape)
