@@ -4,37 +4,37 @@ INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 31773 ms
+INFO         | Boot completed in 37573 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
 INFO         | Initialized camera with name: environment
 INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
 INFO         | createView
-INFO         | removeView: view=0x55fe1f037b80
+INFO         | removeView: view=0x5591febbac60
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fe16930bb0
+INFO         | removeView: view=0x559225bb8370
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fe253a24d0
+INFO         | removeView: view=0x559209d03c30
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fe253a24d0
+INFO         | removeView: view=0x559209d03c30
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55fe21a9afd0
+INFO         | removeView: view=0x5591febbbd90
 INFO         | Initialized camera with name: environment
 INFO         | createView
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 dlopen "libcuda.so" failed!
 Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
-[h264 @ 0x55fe2dccda80] no frame!
-[h264 @ 0x55fe2dccda80] no frame!
-[h264 @ 0x55fe2dccda80] no frame!
-[h264 @ 0x55fe1d136880] no frame!
-[h264 @ 0x55fe1d136880] no frame!
-[h264 @ 0x55fe1b5ef680] no frame!
-[h264 @ 0x55fe1b5ef680] no frame!
-INFO         | removeView: view=0x55fe2ea9fef0
+[h264 @ 0x5592217d4000] no frame!
+[h264 @ 0x5592217d4000] no frame!
+[h264 @ 0x5592217d4000] no frame!
+[h264 @ 0x559228243b00] no frame!
+[h264 @ 0x559228243b00] no frame!
+[h264 @ 0x55922df11680] no frame!
+[h264 @ 0x55922df11680] no frame!
+INFO         | removeView: view=0x5591febbbd90
 INFO         | Initialized camera with name: environment
 INFO         | createView
