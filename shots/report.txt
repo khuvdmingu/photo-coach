@@ -8,25 +8,25 @@ Success
 찍음: camera_ready
 녹화: feel_shot
 진동 한 장 (4줄):
-  12-27 02:15:46.302 |   effect |   ignored_superseded | duration:    12ms | start:              | end: 02:15:46.314 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:15:46.159 |   effect | cancelled_superseded | duration:   155ms | start: 02:15:46.163 | end: 02:15:46.315 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:15:46.314 |   effect |             finished | duration:   125ms | start: 02:15:46.316 | end: 02:15:46.439 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:15:47.825 |   effect |             finished | duration:   125ms | start: 02:15:47.837 | end: 02:15:47.950 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 09:59:43.612 |   effect | cancelled_superseded | duration:    96ms | start: 09:59:43.658 | end: 09:59:43.708 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 09:59:43.707 |   effect | cancelled_superseded | duration:     5ms | start: 09:59:43.709 | end: 09:59:43.712 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
+  12-27 09:59:43.710 |   effect |             finished | duration:   106ms | start: 09:59:43.712 | end: 09:59:43.816 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
+  12-27 09:59:45.698 |   effect |             finished | duration:   108ms | start: 09:59:45.705 | end: 09:59:45.806 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
 찍음: feel_held
 누르고 있을 때: 1장에서 1장
 뗀 뒤: 2장
 누름: 사진 찍기
 진동 터치 진동을 껐을 때 (12줄):
-  12-27 02:16:30.109 |   effect | cancelled_superseded | duration:    30ms | start: 02:16:30.127 | end: 02:16:30.140 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:16:30.139 |   effect |             finished | duration:    60ms | start: 02:16:30.141 | end: 02:16:30.200 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:16:30.203 |   effect |             finished | duration:   140ms | start: 02:16:30.207 | end: 02:16:30.344 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:16:31.485 |   effect |             finished | duration:   113ms | start: 02:16:31.485 | end: 02:16:31.598 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:00:24.899 |   effect |             finished | duration:   112ms | start: 10:00:24.903 | end: 10:00:25.011 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:00:25.013 |   effect |             finished | duration:    33ms | start: 10:00:25.014 | end: 10:00:25.046 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:00:25.055 |   effect |             finished | duration:   153ms | start: 10:00:25.056 | end: 10:00:25.208 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:00:26.165 |   effect |             finished | duration:   142ms | start: 10:00:26.166 | end: 10:00:26.307 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
 누름: 색감 고르기
 누름: 추천
 누름: 안개 낀 산
 누름: 닫기
 찍음: feel_burst
-다섯 번 이어 누름: 새 사진 3장 PhotoCoach_20261227_021754_y2026m.jpg PhotoCoach_20261227_021757_y2026m.jpg PhotoCoach_20261227_021759_y2026m.jpg
+다섯 번 이어 누름: 새 사진 3장 PhotoCoach_20261227_100122_y2026m.jpg PhotoCoach_20261227_100124_y2026m.jpg PhotoCoach_20261227_100128_y2026m.jpg
 찍음: feel_burst_done
 보임: 마지막에 찍은 사진 열기 = 마지막에 찍은 사진 열기
 누름: 마지막에 찍은 사진 열기
@@ -47,10 +47,10 @@ Success
 녹화: feel_night
 찍음: feel_night_done
 진동 야간 (36줄):
-  12-27 02:17:54.506 |   effect | cancelled_superseded | duration:     8ms | start: 02:17:54.515 | end: 02:17:54.515 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:17:54.507 |   effect |             finished | duration:    50ms | start: 02:17:54.516 | end: 02:17:54.556 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:17:54.575 |   effect |             finished | duration:   137ms | start: 02:17:54.576 | end: 02:17:54.713 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:17:56.444 |   effect |             finished | duration:   144ms | start: 02:17:56.445 | end: 02:17:56.587 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:01:22.147 |   effect |             finished | duration:    33ms | start: 10:01:22.148 | end: 10:01:22.180 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:01:22.189 |   effect |             finished | duration:   101ms | start: 10:01:22.189 | end: 10:01:22.290 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:01:23.894 |   effect |             finished | duration:   128ms | start: 10:01:23.895 | end: 10:01:24.022 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:01:24.713 |   effect |             finished | duration:    34ms | start: 10:01:24.713 | end: 10:01:24.747 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
 누름: 사진 찍기
 안 보임: 야간을 찍는 동안
 안 보임: 야간을 찍는 동안
@@ -65,25 +65,25 @@ Success
 못 찾음: 필름 카메라
 누름: 필름 카메라
 녹화: feel_film
-진동 필름 카메라 (49줄):
-  12-27 02:17:59.355 |   effect |             finished | duration:   190ms | start: 02:17:59.410 | end: 02:17:59.544 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:18:01.512 |   effect |             finished | duration:   173ms | start: 02:18:01.532 | end: 02:18:01.684 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:19:31.093 |   effect |             finished | duration:    40ms | start: 02:19:31.093 | end: 02:19:31.132 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:19:31.150 |   effect |             finished | duration:   117ms | start: 02:19:31.164 | end: 02:19:31.268 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:19:32.908 |   effect |             finished | duration:   146ms | start: 02:19:32.944 | end: 02:19:33.055 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:20:30.339 |   effect | cancelled_superseded | duration:    44ms | start: 02:20:30.365 | end: 02:20:30.383 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:20:30.381 |   effect |             finished | duration:    34ms | start: 02:20:30.384 | end: 02:20:30.415 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:20:30.424 |   effect |             finished | duration:   108ms | start: 02:20:30.427 | end: 02:20:30.532 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
-  12-27 02:20:32.469 |   effect |             finished | duration:   120ms | start: 02:20:32.470 | end: 02:20:32.589 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+진동 필름 카메라 (50줄):
+  12-27 10:01:29.723 |   effect |             finished | duration:   106ms | start: 10:01:29.724 | end: 10:01:29.829 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:02:51.278 |   effect | cancelled_superseded | duration:    12ms | start: 10:02:51.282 | end: 10:02:51.290 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:02:51.290 |   effect |             finished | duration:    38ms | start: 10:02:51.290 | end: 10:02:51.327 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:02:51.340 |   effect |             finished | duration:   104ms | start: 10:02:51.342 | end: 10:02:51.444 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:02:53.049 |   effect |             finished | duration:   173ms | start: 10:02:53.050 | end: 10:02:53.222 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:03:41.721 |   effect | cancelled_superseded | duration:    39ms | start: 10:03:41.760 | end: 10:03:41.760 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:03:41.722 |   effect | cancelled_superseded | duration:    64ms | start: 10:03:41.763 | end: 10:03:41.786 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:03:41.778 |   effect |             finished | duration:   109ms | start: 10:03:41.786 | end: 10:03:41.887 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=CLICK(MEDIUM, with fallback) | original: null
+  12-27 10:03:43.568 |   effect |             finished | duration:   108ms | start: 10:03:43.570 | end: 10:03:43.676 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
 누름: 설정
 찍음: feel_settings
 누름: 소리와 진동
 찍음: feel_settings_both
 누름: 보통
-진동 세기를 고를 때 (53줄):
-  12-27 02:21:19.469 |   effect |             finished | duration:   175ms | start: 02:21:19.470 | end: 02:21:19.645 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:22:34.829 |   effect | cancelled_superseded | duration:   149ms | start: 02:22:34.960 | end: 02:22:34.978 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
-  12-27 02:22:34.977 |   effect |             finished | duration:    55ms | start: 02:22:34.978 | end: 02:22:35.032 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
+진동 세기를 고를 때 (54줄):
+  12-27 10:04:20.529 |   effect |             finished | duration:   129ms | start: 10:04:20.530 | end: 10:04:20.658 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:04:21.583 |   effect |             finished | duration:   140ms | start: 10:04:21.583 | end: 10:04:21.722 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=TICK(MEDIUM, with fallback) | original: null
+  12-27 10:05:23.614 |   effect |             finished | duration:    34ms | start: 10:05:23.616 | end: 10:05:23.648 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: PHYSICAL_EMULATION | com.personal.photocoach (uid=10209, deviceId=0) | reason: null | played: Prebaked=HEAVY_CLICK(MEDIUM, with fallback) | original: null
 누름: 무음
 찍음: feel_settings_none
 누름: 진동
@@ -93,5 +93,4 @@ Success
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-27 02:15:00.547   551  1929 E TransitionController: Set visible without transition ActivityRecord{153893f u0 com.personal.photocoach/.MainActivity t8} playing=false caller=com.android.server.wm.EnsureActivitiesVisibleHelper.makeVisibleAndRestartIfNeeded:238 
-12-27 02:15:22.333  3562  3956 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-27 09:59:28.118  3513  3955 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
