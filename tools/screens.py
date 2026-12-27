@@ -1028,7 +1028,8 @@ def safe():
     # 색을 입히는 중에 앱이 꺼진다 (최근 앱에서 밀어 닫기와 같다). 다시 열었을 때 고른 색이 입혀지나
     if tap("색감 고르기", wait=4) and tap("안개 낀 산", wait=4):
         tap("닫기", exact=True, wait=3)
-    for n in (1, 2):
+    # 갤러리에 들어오자마자 끊는 것이라 앱이 사진을 받았다는 것을 알기 전일 때도 있다. 여러 번 해 본다
+    for n in (1, 1, 1, 2, 1):
         until("사진 찍기", seconds=40)
         p = find("사진 찍기", exact=True)
         before = saved()
@@ -1040,7 +1041,7 @@ def safe():
         while time.time() < end and len([k for k in saved() if k not in before]) < n:
             time.sleep(0.2)
         adb("shell", "am", "force-stop", APP)
-        log("%d장 찍고 꺼짐: %s" % (n, sorted(k for k in saved() if k not in before)))
+        log("%d장 찍고 꺼짐: %s, 적어 둔 것 %s" % (n, sorted(k for k in saved() if k not in before), adb("shell", "run-as", APP, "ls", "files/color_jobs").split()))
         launch()
         time.sleep(40)
         log("다시 연 뒤: %s" % sorted(k for k in saved() if k not in before))
