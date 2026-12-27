@@ -3,6 +3,7 @@ package com.personal.photocoach
 import com.personal.photocoach.coach.*
 import com.personal.photocoach.ui.GuideSession
 import org.json.JSONObject
+import com.personal.photocoach.ui.Series
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -97,6 +98,15 @@ class SceneTest {
         // 앞 단계는 그대로다
         assertEquals(4f, a[0], 0f)
         assertEquals(12f, a[2], 0.001f)
+    }
+
+    @Test fun seriesTakesOnlyItsOwnPhotos() {
+        val going = listOf("a")
+        assertEquals(going, Series.joining(going, going))
+        // 묶음을 시작하기 전에 찍은 사진, 그만두거나 새로 시작한 뒤에 끝난 사진
+        assertNull(Series.joining(null, going))
+        assertNull(Series.joining(going, null))
+        assertNull(Series.joining(going, listOf("b")))
     }
 
     @Test fun rotatesLikeSpots() {

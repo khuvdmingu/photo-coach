@@ -799,6 +799,7 @@ fun CameraScreen(
         shots += 1
         val no = shots
         val did = trying.takeIf { series == null }
+        val seriesAtShot = series
         val turned = quarter
         val colorAtShot = if (p.isIdentity) "원본" else worn?.title ?: grade.name.ifBlank { if (grade.isIdentity) "색온도 조절" else "내가 만든 색" }
         controller.takePhoto(
@@ -837,7 +838,7 @@ fun CameraScreen(
                         findLast()
                     }
                 }
-                val going = series
+                val going = Series.joining(seriesAtShot, series)
                 val word = if (late) null else when {
                     going != null && uri != null -> {
                         val all = going + uri
