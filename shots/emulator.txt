@@ -1,0 +1,40 @@
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55beaaeb0160
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55beaaeb0e70
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55beaac018c0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55beaac018c0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55be94be2000
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55beadc1a0b0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55beaac01b80
+INFO         | Initialized camera with name: environment
+INFO         | createView
+dlopen "libcuda.so" failed!
+dlopen "libcuda.so" failed!
+dlopen "libcuda.so" failed!
+Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
+[h264 @ 0x55bec2b1a480] no frame!
+[h264 @ 0x55bec2b1a480] no frame!
+[h264 @ 0x55bec2b1a480] no frame!
+ERROR        | Failed to find ColorBuffer: 2042
+ERROR        | Failed to bind to texture: invalid color buffer.
+[h264 @ 0x55bec2b1d180] no frame!
+[h264 @ 0x55bec2b1d180] no frame!
+[h264 @ 0x55becd246880] no frame!
+[h264 @ 0x55becd246880] no frame!
+[h264 @ 0x55becd246880] no frame!
+INFO         | removeView: view=0x55be94be2370
+INFO         | Initialized camera with name: environment
+INFO         | createView
