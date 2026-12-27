@@ -1011,6 +1011,23 @@ def safe():
         log("다시 연 뒤: %s" % sorted(k for k in saved() if k not in before))
         shot("safe_reopen")
 
+    # 앞 사진에 색을 입히는 사이에 자리가 떨어져 뒤 사진을 잃는다. 잃었다는 말이 보이나
+    until("사진 찍기", seconds=40)
+    p, before = find("사진 찍기", exact=True), saved()
+    if p:
+        adb("shell", "input", "tap", str(p[0]), str(p[1]))
+        end = time.time() + 30
+        while time.time() < end and len(saved()) <= len(before):
+            time.sleep(0.2)
+        left = int(adb("shell", "df", "-k", "/data").split("\n")[1].split()[3])
+        adb("shell", "fallocate -l %dK /data/local/tmp/fill; input tap %d %d" % (left - one // 2, *p), timeout=120)
+        for i in range(5):
+            texts = [t for t, _, _, _ in nodes() if "저장" in t]
+            log("뒤 사진을 잃은 뒤 %d: %s" % (i + 1, texts))
+        shot("safe_lost_second")
+        adb("shell", "rm", "-f", "/data/local/tmp/fill")
+        time.sleep(10)
+
     # 영상을 만드는 중에 홈으로 나가 아이콘 바로 가기로 다른 화면을 연다
     if tap("2초 영상", wait=6):
         for i in (1, 2, 3):
@@ -1024,6 +1041,18 @@ def safe():
             until("영상 보기", "만들지 못했어요", seconds=150)
             shot("safe_export_after")
             log("영상 만드는 중 바로 가기: 늘어난 영상 %d개" % (movies() - before))
+        # 폰에서 마이크를 막아 둔 채로 한 컷
+        if not find("2초 찍기", exact=True):
+            launch()
+            tap("2초 영상", wait=6)
+        log("마이크 막기: " + adb("shell", "cmd", "sensor_privacy", "enable", "0", "microphone").strip())
+        time.sleep(2)
+        tap("2초 찍기", exact=True, wait=3)
+        shot("safe_mic_off")
+        time.sleep(6)
+        seen("소리 없이", "소리가 빠졌다는 말")
+        shot("safe_mic_off_after")
+        adb("shell", "cmd", "sensor_privacy", "disable", "0", "microphone")
 
 
 def feel():

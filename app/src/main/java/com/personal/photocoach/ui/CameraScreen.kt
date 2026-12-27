@@ -100,6 +100,7 @@ import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.PhotoMetaReader
 import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.camera.ShotNews
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.untilNewPicture
@@ -151,7 +152,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** [ms] 를 비우면 버튼이 있는 알림은 5.5초, 글만 있는 알림은 읽을 만큼(짧아도 2.4초) 띄운다 */
-private class Notice(val text: String, val label: String? = null, ms: Long? = null, val action: (() -> Unit)? = null) {
+private class Notice(val text: String, val label: String? = null, ms: Long? = null, val bad: Boolean = false, val action: (() -> Unit)? = null) {
     val ms: Long = ms ?: if (action != null) 5500L else maxOf(2400L, text.length * 120L)
 }
 
@@ -361,10 +362,8 @@ fun CameraScreen(
     var flying by remember { mutableStateOf<LastShot?>(null) }
     /** 오래 여는 사진(야간, 긴 셔터)을 찍는 중 */
     var slowShot by remember { mutableStateOf(false) }
-    /** 찍지 못한 사진의 차례. 날리지 않는다 */
-    val lost = remember { intArrayOf(0) }
-    /** 저장을 알린 사진 가운데 가장 나중 차례. 앞 사진의 색 입히기가 더 늦게 끝나도 화면이 뒤로 가지 않게 한다 */
-    val told = remember { intArrayOf(0) }
+    /** 저장한 것과 못 한 것의 차례. 앞 사진의 색 입히기가 더 늦게 끝나도 화면이 뒤로 가지 않게 한다 */
+    val news = remember { ShotNews() }
     /** 셔터막이 다시 열린 사진의 차례 */
     var opened by remember { mutableIntStateOf(0) }
     /** 카메라가 앞 사진을 넘겨주는 사이에 또 누른 때 */
@@ -384,6 +383,9 @@ fun CameraScreen(
     LaunchedEffect(owner) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { if (!controller.busy.value) findLast() }
     }
+    // 지난번에 앱이 꺼져 못 입힌 색을 마저 입혔으면, 왼쪽 아래의 작은 사진도 그것으로 바꾼다
+    val caughtUp by CameraController.caughtUp.collectAsState()
+    LaunchedEffect(caughtUp) { if (caughtUp > 0) findLast() }
     BackHandler(framing.active && countdown == 0) { framing.toggle() }
     // 자리를 바꿔 찍는 중에 뒤로 가면 앱이 닫히며 모은 사진을 잃는다. 그것만 멈춘다
     BackHandler(series != null && !busy && countdown == 0) {
@@ -543,6 +545,8 @@ fun CameraScreen(
 
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
+        // 사진을 잃었다는 말은 다른 안내에 가려 있는 동안 시간을 세지 않는다
+        if (current.bad) snapshotFlow { trouble == null && !(slowShot && capturing) }.first { it }
         // 개발용 판은 가상 폰이 느려서 알림을 오래 띄운다 (tools/screens.py)
         delay(current.ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
         if (notice === current) notice = null
@@ -777,7 +781,8 @@ fun CameraScreen(
         }
         // 막힌 까닭은 이미 화면에 떠 있다. 알림으로 또 남기면 풀린 뒤에도 막혔다고 나온다
         if (controller.trouble.value != null) return controller.retry()
-        notice = null
+        // 앞 사진을 잃었다는 말은 이어 찍어도 읽을 만큼 둔다
+        if (notice?.bad != true || series != null || trying != null) notice = null
         // 야간은 여러 장을 겹치느라 1~3초 걸린다. 찰칵 하고 끝난 척하지 않고, 다 찍었을 때 칵 하고 닫는다
         val long = mode == CaptureMode.NIGHT || manualOn && (info.exposureNs ?: 0L) >= 250_000_000L
         slowShot = long
@@ -803,9 +808,8 @@ fun CameraScreen(
             stamp = prefs.stamp,
             label = l?.id ?: "",
             onSaved = { uri ->
-                if (uri == null) lost[0] = no
-                val late = no < told[0]
-                if (!late) told[0] = no
+                if (uri == null) news.failed(no)
+                val late = !news.saved(no)
                 val text = if (worn != null) "\"" + worn.title + "\" 색감으로 저장했어요" else "저장했어요"
                 prefs.shots += 1
                 if (uri != null && did != null) {
@@ -834,7 +838,7 @@ fun CameraScreen(
                     }
                 }
                 val going = series
-                if (!late) notice = when {
+                val word = if (late) null else when {
                     going != null && uri != null -> {
                         val all = going + uri
                         if (all.size > Series.steps.size) {
@@ -854,13 +858,13 @@ fun CameraScreen(
                     }
                     else -> Notice(text, "사진 보기") { openGallery(uri) }
                 }
+                if (!late && notice?.bad != true) notice = word
             },
-            onFail = { msg ->
-                lost[0] = no
+            onFail = { msg, gone ->
+                if (!gone || news.failed(no)) notice = Notice(msg, bad = true)
                 // 앞 사진의 색 입히기가 늦게 실패한 것이면, 지금 찍고 있는 사진은 그대로 둔다
                 if (no == shots) slowShot = false
-                notifyUser(msg)
-                scope.launch {
+                if (gone) scope.launch {
                     if (no != shots) return@launch
                     flying = null
                     lastShot = null
@@ -877,7 +881,7 @@ fun CameraScreen(
             // 시계로 재면 화면이 밀렸을 때 막보다 사진이 먼저 나온다. 막이 다 열렸다는 말을 기다린다
             withTimeoutOrNull(800) { snapshotFlow { opened }.first { it >= no } }
             // 그 사이에 저장이 끝났거나 찍지 못했으면 날리지 않는다
-            if (no == shots && lost[0] != no && (long || controller.busy.value)) flying = LastShot(no, null, image)
+            if (no == shots && !news.isLost(no) && (long || controller.busy.value)) flying = LastShot(no, null, image)
         }
     }
 
@@ -1201,10 +1205,8 @@ fun CameraScreen(
                 }
                 stuck != null -> Face("trouble") { StatusBar(stuck.text, null, "다시 시도") { controller.retry() } }
                 still -> Face("still") { StatusBar("찍고 있어요. 폰을 그대로 들고 있어 주세요.", null) }
-                busy -> if (slow) Face("busy") { StatusBar("사진을 저장하고 있어요", null) } else null
-                left > 0 -> Face("count") { StatusBar("${left}초 뒤에 찍어요", null, "취소") { cancelTimer() } }
-                hearing != VoiceState.Idle -> Face("voice") { VoiceCard(hearing, null) { voice.cancel() } }
-                message != null -> key(message.text) {
+                // 사진을 잃었다는 말은 다음 사진을 저장하는 중에도 가리지 않는다
+                message != null && (message.bad || !busy && left <= 0 && hearing == VoiceState.Idle) -> key(message.text) {
                     Face("notice " + message.text) {
                         StatusBar(message.text, null, message.label) {
                             notice = null
@@ -1212,6 +1214,9 @@ fun CameraScreen(
                         }
                     }
                 }
+                busy -> if (slow) Face("busy") { StatusBar("사진을 저장하고 있어요", null) } else null
+                left > 0 -> Face("count") { StatusBar("${left}초 뒤에 찍어요", null, "취소") { cancelTimer() } }
+                hearing != VoiceState.Idle -> Face("voice") { VoiceCard(hearing, null) { voice.cancel() } }
                 taken != null -> key(taken.size) {
                     Face("series " + taken.size) {
                         StatusBar(Series.say(content.series, taken.size), null, "그만두기") {
