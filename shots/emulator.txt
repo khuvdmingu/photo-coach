@@ -1,0 +1,40 @@
+INFO         | createView
+INFO         | removeView: view=0x56237557def0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56237557def0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56238c92a160
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56239c4104d0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5623890869a0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5623890869a0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56237586ef20
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56237586ef20
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5623890869a0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x5623890869a0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56237fc4b130
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56237fc4b3f0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x56237fc4b130
+INFO         | Initialized camera with name: environment
+INFO         | createView

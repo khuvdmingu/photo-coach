@@ -1,0 +1,81 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+찍음: no_permission
+누름: 카메라 허용하기
+찍음: permission_ask
+누름: Don’t allow
+찍음: permission_denied
+찍음: permission_later
+home_1: 늘어난 사진 1장
+찍음: home_1
+home_2: 늘어난 사진 1장
+찍음: home_2
+home_3: 늘어난 사진 1장
+찍음: home_3
+sleep: 늘어난 사진 1장
+찍음: sleep
+call_like_recents: 늘어난 사진 1장
+찍음: call_like_recents
+카메라 set-uid-state com.personal.photocoach idle: 
+막힘 안내: 다시 시도
+찍음: blocked
+누름: 사진 찍기
+찍음: blocked_shutter
+막힌 채 찍음: 늘어난 사진 0장
+카메라 reset-uid-state com.personal.photocoach: 
+찍음: unblocked
+누름: 다시 시도
+찍음: unblocked_retry
+누름: 사진 찍기
+풀린 뒤 찍음: 늘어난 사진 1장
+찍음: unblocked_photo
+찍자마자 글자 크기: 늘어난 사진 1장
+찍음: font_change
+안 나옴: 카메라가 멈췄어요, 다시 시도
+5초 나갔다 옴, 헛알림: None
+안 나옴: 카메라가 멈췄어요, 다시 시도
+14초 나갔다 옴, 헛알림: None
+누름: 2초 영상
+누름: 2초 찍기
+영상 막히기 전: 1컷, 12초
+카메라 set-uid-state com.personal.photocoach idle: 
+누름: 2초 찍기
+찍음: vlog_blocked
+영상 막힘 안내: 막고 있어요
+찍음: vlog_blocked_after
+카메라 reset-uid-state com.personal.photocoach: 
+누름: 다시 시도
+찍음: vlog_retry
+누름: 2초 찍기
+영상 풀린 뒤: 2컷, 11초
+찍음: vlog_unblocked
+누름: 2초 찍기
+영상 한 번 더: 3컷, 12초
+찍음: vlog_third
+누름: 2초 찍기
+찍음: vlog_home
+누름: 사진으로
+누름: 색감 고르기
+누름: 안개 낀 산
+누름: 닫기
+남은 자리 4749 MB
+채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
+누름: 사진 찍기
+찍음: full_6mb
+자리 6MB: 늘어난 사진 1장
+남은 자리 4763 MB
+채운 뒤: /dev/block/dm-46   6082144 5938916      1016 100% /data/user/0
+누름: 사진 찍기
+찍음: full_1mb
+자리 1MB: 늘어난 사진 0장
+누름: 사진 찍기
+찍음: full_after
+---- 꺼진 기록 ----
+없음
+---- 앱 오류 줄 ----

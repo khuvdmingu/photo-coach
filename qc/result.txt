@@ -1,0 +1,9 @@
+
+com.personal.photocoach.CardSwapTest:.
+com.personal.photocoach.SavedColorTest:...........
+
+Time: 521.34
+
+OK (12 tests)
+
+
