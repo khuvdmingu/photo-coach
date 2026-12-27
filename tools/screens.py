@@ -574,7 +574,8 @@ def spot():
 def looks():
     """12-28 더한 것: 색감 즐겨찾기, 색감마다 기억하는 세기, 찍은 사진에 색감 입히기, 처음 고른 모드의 설명"""
     log("== 색감 ==")
-    a, b = "1990 풍경 슬라이드", "1998 후지 슈퍼리아"
+    # 알갱이가 움직이는 색감을 고르면 화면 읽기가 멈춘다. 알갱이 없는 것으로 본다
+    a, b = "2026 안개 낀 산", "1998 후지 슈퍼리아"
     tap("색감 고르기", wait=3)
     shot("looks")
     tap(a, exact=True, wait=3)
@@ -596,6 +597,8 @@ def looks():
     tap("색감 고르기", wait=3)
     if tap("화면 보며 고르기", exact=True, wait=3):
         shot("strip")
+        if not find(a, exact=True):
+            log("띠에서 즐겨찾기가 맨 앞이 아님")
         tap(a, exact=True, wait=3)
         shot("strip_on")
         adb("shell", "input", "swipe", "560", "700", "160", "700", "250")
@@ -621,11 +624,11 @@ def looks():
 
     if dress("recolor"):
         shot("recolor_open")
-        tap(a.split(" ", 1)[1], exact=True, wait=3, last=True)
+        tap(a, exact=True, wait=3, last=True)
         seen("세기 5", "즐겨찾기에서 고른 색감의 세기")
         shot("recolor_on")
         tap("추천", exact=True, wait=2, last=True)
-        tap(b.split(" ", 1)[1], exact=True, wait=3, last=True)
+        tap(b, exact=True, wait=3, last=True)
         slide("색온도 느낌", 0.9)
         shot("recolor_warm")
         tap("원본 보기", exact=True, wait=2, last=True)
