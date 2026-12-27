@@ -7,26 +7,66 @@ Success
 찍음: camera_middle
 찍음: camera_ready
 누름: 사진 찍기
-남긴 자리 445 KB (사진 0.80장, 찍기 직전 256 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 529 KB (사진 0.95장, 찍기 직전 500 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 612 KB (사진 1.10장, 찍기 직전 600 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 696 KB (사진 1.25장, 찍기 직전 688 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 779 KB (사진 1.40장, 찍기 직전 772 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 863 KB (사진 1.55장, 찍기 직전 856 KB): 저장했어요, 새 사진 [571893], 깨진 것 0장
-남긴 자리 946 KB (사진 1.70장, 찍기 직전 940 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 1030 KB (사진 1.85장, 찍기 직전 1024 KB): 저장 공간, 새 사진 [], 깨진 것 0장
-남긴 자리 1114 KB (사진 2.00장, 찍기 직전 1108 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+남긴 자리 611 KB (사진 1.10장, 찍기 직전 488 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+    12-27 09:44:22.984 D/FileUtils(  554): Rounded bytes from 4110737408 to 8000000000
+    12-27 09:44:28.210 E/MDD     ( 1341): DownloaderCallbackImpl: Failed to apply download transform for file android://com.google.android.inputmethod.latin/files/datadownload/shared/public/datadownloadfi
+    12-27 09:44:28.212 W/SharedPreferencesImpl( 1341): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:28.212 W/SharedPreferencesImpl( 1341): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:28.357 W/SharedPreferencesImpl( 1228): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:28.357 W/SharedPreferencesImpl( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:28.358 W/AsyncOperation( 1228): Caused by: java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:28.358 W/AsyncOperation( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+남긴 자리 683 KB (사진 1.23장, 찍기 직전 716 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+    12-27 09:44:47.763 W/SharedPreferencesImpl( 1228): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:47.763 W/SharedPreferencesImpl( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:47.764 W/AsyncOperation( 1228): Caused by: java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:47.764 W/AsyncOperation( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:49.159 W/SharedPreferencesImpl( 1228): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:49.159 W/SharedPreferencesImpl( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:49.186 W/SharedPreferencesImpl( 1228): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:44:49.186 W/SharedPreferencesImpl( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+남긴 자리 756 KB (사진 1.36장, 찍기 직전 752 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+    12-27 09:45:04.832 D/FileUtils(  554): Rounded bytes from 4110737408 to 8000000000
+    12-27 09:45:09.666 D/FileUtils(  554): Rounded bytes from 4110737408 to 8000000000
+    12-27 09:45:09.780 D/FileUtils(  554): Rounded bytes from 4110737408 to 8000000000
+    12-27 09:45:11.580 E/keystore2(  170):                     VALUES (?, ?, ?);] database or disk is full
+    12-27 09:45:11.580 E/keystore2(  170):     7: database or disk is full
+    12-27 09:45:11.859 E/keystore2(  170):                     VALUES (?, ?, ?);] database or disk is full
+    12-27 09:45:11.859 E/keystore2(  170):     7: database or disk is full
+    12-27 09:45:12.929 D/FileUtils(  554): Rounded bytes from 4110737408 to 8000000000
+남긴 자리 828 KB (사진 1.49장, 찍기 직전 824 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+
+남긴 자리 900 KB (사진 1.62장, 찍기 직전 896 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+    12-27 09:45:54.405 W/SharedPreferencesImpl( 1228): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.405 W/SharedPreferencesImpl( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.405 W/AsyncOperation( 1228): Caused by: java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.405 W/AsyncOperation( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.407 W/SharedPreferencesImpl( 1228): java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.407 W/SharedPreferencesImpl( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.408 W/AsyncOperation( 1228): Caused by: java.io.IOException: write failed: ENOSPC (No space left on device)
+    12-27 09:45:54.408 W/AsyncOperation( 1228): Caused by: android.system.ErrnoException: write failed: ENOSPC (No space left on device)
+남긴 자리 973 KB (사진 1.75장, 찍기 직전 968 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+
+남긴 자리 1045 KB (사진 1.88장, 찍기 직전 1040 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+
+남긴 자리 1117 KB (사진 2.01장, 찍기 직전 1112 KB): 저장 공간, 새 사진 [], 깨진 것 0장
+    숨은 파일: []
+
+남긴 자리 1189 KB (사진 2.14장, 찍기 직전 1184 KB): 저장했어요, 새 사진 [570873], 깨진 것 0장
+    숨은 파일: []
 안 나옴: 저장 공간, 저장했어요, 저장하지 못했어요, 찍지 못했어요
-남긴 자리 1197 KB (사진 2.15장, 찍기 직전 1192 KB): None, 새 사진 [572498], 깨진 것 0장
-남긴 자리 1281 KB (사진 2.30장, 찍기 직전 1276 KB): 저장했어요, 새 사진 [572698], 깨진 것 0장
-남긴 자리 1364 KB (사진 2.45장, 찍기 직전 1360 KB): 저장했어요, 새 사진 [569068], 깨진 것 0장
-안 나옴: 저장 공간, 저장했어요, 저장하지 못했어요, 찍지 못했어요
-남긴 자리 1448 KB (사진 2.60장, 찍기 직전 1440 KB): None, 새 사진 [569845], 깨진 것 0장
-남긴 자리 1531 KB (사진 2.75장, 찍기 직전 1524 KB): 저장했어요, 새 사진 [571368], 깨진 것 0장
-남긴 자리 1615 KB (사진 2.90장, 찍기 직전 1608 KB): 저장했어요, 새 사진 [570913], 깨진 것 0장
-남긴 자리 1698 KB (사진 3.05장, 찍기 직전 1692 KB): 저장했어요, 새 사진 [570966], 깨진 것 0장
+남긴 자리 1262 KB (사진 2.27장, 찍기 직전 1256 KB): None, 새 사진 [571438], 깨진 것 0장
+    숨은 파일: []
+남긴 자리 1334 KB (사진 2.40장, 찍기 직전 1328 KB): 저장했어요, 새 사진 [570525], 깨진 것 0장
+    숨은 파일: []
 깨진 채 남은 사진: 모두 0장
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-27 09:31:26.158  3195  3701 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
