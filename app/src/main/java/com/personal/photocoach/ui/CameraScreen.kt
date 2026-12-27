@@ -1813,7 +1813,7 @@ fun CameraScreen(
                     target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
                     amountOf = { LookMemory.amountOf(prefs.lookAmounts, it.id) },
                     skinAtStart = keepSkin,
-                    saving = recolorSaving,
+                    saving = recolorSaving, low = landscape,
                     onOther = ::chooseRecolor,
                     onClose = { recolor = null },
                     onSave = { saveRecolor(target, it) },
