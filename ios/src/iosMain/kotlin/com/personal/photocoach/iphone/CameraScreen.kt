@@ -770,7 +770,7 @@ internal fun CameraScreen(
                         comparing = true
                     }),
                     thumbs = if (liveThumbs) thumbs else null,
-                    maxListHeight = if (wide) (all - 190.dp).coerceAtLeast(160.dp) else null,
+                    maxListHeight = if (wide) (all - 208.dp).coerceAtLeast(160.dp) else null,
                 )
             }
 

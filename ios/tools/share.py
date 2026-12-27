@@ -168,7 +168,7 @@ FILES = {
         # 이 사진처럼 찍기, 찍은 사진에 입히기, 화면 보며 고르기는 아이폰판에 아직 없다
         rep("val head = if (group == null && !fav) 1 else 0", "val head = 0"),
         cut('        if (group == null && !fav) item(key = "photo") {', "        if (cameras) {"),
-        cut("        // 뒤에 두면 잘려서 있는 줄 모른다", '        LinkButton(if (labOn) "만든 색 고치기"'),
+        rep('        LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)\n'),
         cut("    /** 이미 찍은 사진을 골라 색감을 입히기 */", "    /** null 이면 우표 그림 */"),
     ],
     "ui/TermCard.kt": [
