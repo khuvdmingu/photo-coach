@@ -79,6 +79,10 @@ FILES = {
         drop("java.time.LocalDateTime"),
     ],
     "data/Looks.kt": [],
+    "data/LookMemory.kt": [
+        drop("java.util.Locale"),
+        rep('"%.2f".format(Locale.US, it.value)', "((it.value * 100 + 0.5f).toInt() / 100f).toString()"),
+    ],
     "data/Prefs.kt": [
         drop("android.content.Context"),
         rep("class Prefs(context: Context)", "class Prefs(private val sp: com.personal.photocoach.ios.Store)"),
@@ -161,8 +165,11 @@ FILES = {
     "ui/LooksSheet.kt": [
         rep("import androidx.compose.ui.platform.LocalConfiguration", "import androidx.compose.ui.platform.LocalWindowInfo"),
         rep("(LocalConfiguration.current.screenHeightDp * 0.5f).dp", "(LocalWindowInfo.current.containerDpSize.height * 0.5f)"),
-        rep(" + if (group == null) 1 else 0", "", 2),
-        cut('        if (group == null) item(key = "photo") {', "        if (cameras) {"),
+        # 이 사진처럼 찍기, 찍은 사진에 입히기, 화면 보며 고르기는 아이폰판에 아직 없다
+        rep("val head = if (group == null && !fav) 1 else 0", "val head = 0"),
+        cut('        if (group == null && !fav) item(key = "photo") {', "        if (cameras) {"),
+        cut("        // 뒤에 두면 잘려서 있는 줄 모른다", '        LinkButton(if (labOn) "만든 색 고치기"'),
+        cut("    /** 이미 찍은 사진을 골라 색감을 입히기 */", "    /** null 이면 우표 그림 */"),
     ],
     "ui/TermCard.kt": [
         rep('String.format(java.util.Locale.US, "%.1f초", ns / 1e9)', FIXED % "ns / 1e9" + ' + "초"'),

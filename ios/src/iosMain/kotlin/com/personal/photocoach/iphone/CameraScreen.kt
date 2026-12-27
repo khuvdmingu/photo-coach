@@ -63,6 +63,7 @@ import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.data.Look
+import com.personal.photocoach.data.LookMemory
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.Ratio
 import com.personal.photocoach.data.Scene
@@ -212,6 +213,8 @@ internal fun CameraScreen(
     var amount by remember { mutableFloatStateOf(prefs.lookAmount) }
     var texture by remember { mutableFloatStateOf(prefs.lookTexture) }
     var warmth by remember { mutableFloatStateOf(prefs.lookWarmth) }
+    var keepSkin by remember { mutableStateOf(prefs.keepSkin) }
+    var favorites by remember { mutableStateOf(LookMemory.favorites(prefs.favoriteLooks)) }
     var grade by remember { mutableStateOf(Grade.parse(prefs.grade)) }
     var mine by remember { mutableStateOf(Grade.list(prefs.myGrades)) }
 
@@ -229,7 +232,7 @@ internal fun CameraScreen(
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     val pinch = remember { Pinch() }
 
-    val params = LookParams(look, amount, warmth, texture, grade)
+    val params = LookParams(look, amount, warmth, texture, grade, keepSkin)
     val canCompare = !params.isIdentity && (look == null || amount > 0.001f || !grade.isIdentity)
     val clear = comparing || labOpen
     val simple = uiLevel == UiLevel.SIMPLE
@@ -337,9 +340,9 @@ internal fun CameraScreen(
     fun pickLook(l: Look?) {
         look = l
         prefs.lookId = l?.id ?: ""
-        if (l != null && amount <= 0.05f) {
-            amount = 1f
-            prefs.lookAmount = 1f
+        if (l != null) {
+            amount = LookMemory.amountOf(prefs.lookAmounts, l.id)
+            prefs.lookAmount = amount
         }
     }
     fun applySetup(l: Look) {
@@ -411,7 +414,7 @@ internal fun CameraScreen(
         if (feedback.haptic) hub.device.vibrate(0)
         val did = mission
         val l = look
-        val p = LookParams(l, amount, warmth, texture, grade)
+        val p = LookParams(l, amount, warmth, texture, grade, keepSkin)
         val missed = pick.warning?.id
         val info = hub.info.value
         val lesson = lookBack(pick.warning.takeIf { coachOn }, pick.idle.takeIf { coachOn }, info.iso, info.exposureNs, CaptureMode.PHOTO.id)
@@ -734,10 +737,21 @@ internal fun CameraScreen(
                     scene = scene.label,
                     current = look, amount = amount, warmth = warmth,
                     onPick = ::pickLook,
-                    onAmount = { amount = it; prefs.lookAmount = it },
+                    onAmount = { a ->
+                        amount = a
+                        prefs.lookAmount = a
+                        look?.let { prefs.lookAmounts = LookMemory.remember(prefs.lookAmounts, it.id, a) }
+                    },
                     onWarmth = { warmth = it; prefs.lookWarmth = it },
                     texture = texture,
                     onTexture = { texture = it; prefs.lookTexture = it },
+                    keepSkin = keepSkin,
+                    onKeepSkin = { keepSkin = it; prefs.keepSkin = it },
+                    favorites = favorites,
+                    onFavorite = { l ->
+                        prefs.favoriteLooks = LookMemory.toggle(prefs.favoriteLooks, l.id)
+                        favorites = LookMemory.favorites(prefs.favoriteLooks)
+                    },
                     onApplySetup = { applySetup(it); showLooks = false },
                     onTerm = ::openTermById,
                     onClose = { showLooks = false },
