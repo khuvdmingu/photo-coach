@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.camera.ColorJob
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.Receiving
 import com.personal.photocoach.camera.ShotFiles
 import com.personal.photocoach.camera.ShotNews
 import com.personal.photocoach.color.Grade
@@ -60,6 +61,30 @@ class ShotFilesTest {
         assertTrue(ShotFiles(pair = false).saved(isRaw = false))
         val lost = ShotFiles(pair = false).apply { failed() }
         assertFalse(lost.onlyPhoto || lost.onlyRaw)
+    }
+
+    @Test fun rawLossKeepsColorNote() {
+        // 사진이 먼저 와서 색을 기다리는데 RAW 를 잃었다. 색 메모를 지우면 그 사이 앱이 꺼졌을 때 색이 빠진다
+        assertFalse(ShotFiles(pair = true).apply { saved(isRaw = false); failed() }.noPhoto)
+        // RAW 를 먼저 잃어도 사진은 뒤이어 올 수 있다
+        assertFalse(ShotFiles(pair = true).apply { failed() }.noPhoto)
+        assertTrue(ShotFiles(pair = false).apply { failed() }.noPhoto)
+        assertFalse(ShotFiles(pair = false).noPhoto)
+    }
+
+    @Test fun leftScreenDoesNotEndNewShot() {
+        val r = Receiving()
+        val left = Any()
+        val now = Any()
+        r.set(left, true)
+        r.set(left, false)
+        assertFalse(r.on.value)
+        // 새 화면이 사진을 받는 중에, 떠난 화면의 색 입히기가 끝난다
+        r.set(now, true)
+        r.set(left, false)
+        assertTrue(r.on.value)
+        r.set(now, false)
+        assertFalse(r.on.value)
     }
 
     @Test fun colorJobSurvivesRestart() {

@@ -767,7 +767,7 @@ class CameraController(private val context: Context) {
     }
 
     private fun settle() {
-        _receiving.value = _capturing.value
+        RECEIVING.set(this, _capturing.value && !released)
         _busy.value = _capturing.value || waiting > 0
         _ready.value = !_capturing.value && waiting < MAX_WAITING
     }
@@ -866,7 +866,7 @@ class CameraController(private val context: Context) {
 
             override fun onError(exception: ImageCaptureException) {
                 files.failed()
-                note?.delete()
+                if (files.noPhoto) note?.delete()
                 received(no)
                 if (exception.imageCaptureError != ImageCapture.ERROR_FILE_IO) return tell("사진 한 장을 저장하지 못했어요")
                 // 깨진 사진을 치운 다음에 알린다. 먼저 알리면 마지막 사진으로 그것을 집는다
@@ -901,7 +901,7 @@ class CameraController(private val context: Context) {
 
     fun release() {
         released = true
-        _receiving.value = false
+        RECEIVING.set(this, false)
         previewView = null
         main.removeCallbacks(giveUp)
         main.removeCallbacks(closedCheck)
@@ -917,10 +917,10 @@ class CameraController(private val context: Context) {
     }
 
     companion object {
-        private val _receiving = MutableStateFlow(false)
+        private val RECEIVING = Receiving()
 
         /** 카메라가 사진을 넘겨주는 중인가. 카메라 화면 밖(아이콘 바로 가기)에서 화면을 옮겨도 되는지 볼 때 쓴다 */
-        val receiving: StateFlow<Boolean> = _receiving
+        val receiving: StateFlow<Boolean> = RECEIVING.on
 
         private val POST: ExecutorService = Executors.newSingleThreadExecutor()
 
