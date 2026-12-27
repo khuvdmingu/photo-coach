@@ -18,6 +18,7 @@ import androidx.camera.core.CameraState
 import androidx.camera.core.DynamicRange
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.video.AudioStats
 import androidx.camera.video.FallbackStrategy
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Quality
@@ -315,6 +316,8 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         day = today
         filled = 0f
         var mine: Recording? = null
+        // 통화 중이거나 폰에서 마이크를 막아 두면 소리 없이 찍힌다. 그 순간의 소리는 나중에 되살릴 수 없으니 바로 알린다
+        var heard = !mic
         try {
             mine = camera.startRecording(
                 FileOutputOptions.Builder(part).setDurationLimitMillis(CLIP_MS).build(),
@@ -322,7 +325,10 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                 context.mainExecutor,
             ) { e ->
                 when (e) {
-                    is VideoRecordEvent.Status -> if (recording === mine) filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
+                    is VideoRecordEvent.Status -> {
+                        if (e.recordingStats.audioStats.audioState == AudioStats.AUDIO_STATE_ACTIVE) heard = true
+                        if (recording === mine) filled = (e.recordingStats.recordedDurationNanos / 1e6f / CLIP_MS).coerceIn(0f, 1f)
+                    }
                     is VideoRecordEvent.Finalize -> {
                         // 놓아준 컷이 늦게 끝나면서 그사이 새로 찍기 시작한 컷을 건드리지 않게
                         val gaveUp = recording !== mine
@@ -333,6 +339,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
                             fx.good(feel.pref)
+                            if (!heard && !gaveUp) message = words["no_sound"]
                         } else {
                             part.delete()
                             // 놓아준 컷은 까닭을 이미 알렸다
@@ -396,9 +403,9 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         progress = 0
         exporting = scope.launch {
             try {
-                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) {
-                    saved = it
-                    message = words["done"]
+                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) { uri, word ->
+                    saved = uri
+                    message = words[word]
                 }
             } catch (e: CancellationException) {
                 throw e

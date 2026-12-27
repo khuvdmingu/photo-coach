@@ -2,6 +2,7 @@ package com.personal.photocoach.ui
 
 import android.content.ContentUris
 import android.content.Context
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
@@ -239,9 +240,17 @@ internal fun squareOf(src: android.graphics.Bitmap, px: Int, deg: Float): androi
     return android.graphics.Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side, m, true)
 }
 
-/** 사진 한 장을 작게 연다. 지웠거나 못 열면 null */
+/**
+ * 사진 한 장을 작게 연다. 지웠거나 못 열면 null.
+ * 저장 공간이 하나도 없으면 안드로이드가 작은 사진 파일을 만들지 못한다. 그때는 원본을 바로 줄여서 연다.
+ */
 suspend fun smallPhoto(context: Context, uri: Uri): ImageBitmap? = withContext(Dispatchers.IO) {
-    runCatching { context.contentResolver.loadThumbnail(uri, android.util.Size(240, 240), null).asImageBitmap() }.getOrNull()
+    val cr = context.contentResolver
+    runCatching { cr.loadThumbnail(uri, android.util.Size(240, 240), null) }.recoverCatching {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(cr, uri)) { d, info, _ ->
+            d.setTargetSampleSize((minOf(info.size.width, info.size.height) / 240).coerceAtLeast(1))
+        }
+    }.getOrNull()?.asImageBitmap()
 }
 
 /** 이 앱이 마지막으로 저장한 사진. 앱이 만든 사진은 권한 없이 볼 수 있다. 색을 입힌 사진은 원본보다 나중에 저장된다 */
