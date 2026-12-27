@@ -835,7 +835,8 @@ fun CameraScreen(
             },
             onFail = { msg ->
                 lost[0] = no
-                slowShot = false
+                // 앞 사진의 색 입히기가 늦게 실패한 것이면, 지금 찍고 있는 사진은 그대로 둔다
+                if (no == shots) slowShot = false
                 notifyUser(msg)
                 scope.launch {
                     if (no != shots) return@launch
