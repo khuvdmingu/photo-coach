@@ -588,8 +588,11 @@ def looks():
     tap("즐겨찾기에 넣기", exact=True, wait=2)
     seen("즐겨찾기에서 빼기")
     shot("looks_favorite")
-    tap(b, exact=True, wait=3)
+    # 추천에는 알갱이 없는 색감이 하나뿐이다. 시대 묶음의 이웃을 고른다
+    tap("시대", exact=True, wait=3)
+    tap("2026 도시의 초록", exact=True, wait=3)
     seen("세기 100%", "만지지 않은 색감의 세기")
+    shot("looks_era")
     tap(a, exact=True, wait=3)
     seen("세기 5", "다시 고른 색감의 세기")
     tap("즐겨찾기", exact=True, wait=3)
@@ -615,7 +618,11 @@ def looks():
         tap("사진 찍기", exact=True, wait=2)
         until("돌아보기", "열어 보기", "알림", seconds=60)
         shot("strip_shot")
-        tap("원래 색", exact=True, wait=2)
+        # 원래 색 칸은 왼쪽으로 밀려나 있을 수 있다. 화면을 밀어 돌아간다
+        for _ in range(4):
+            adb("shell", "input", "swipe", "160", "700", "560", "700", "250")
+            time.sleep(2)
+        shot("strip_none")
         tap("닫기", exact=True, wait=2)
         seen("인물", "띠를 닫은 뒤의 모드 띠")
 
