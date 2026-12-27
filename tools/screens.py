@@ -587,10 +587,10 @@ def person(name):
 
 
 SHELF = {
-    "어디에 설까요?": ("구도 찾기", "3분할", "리딩라인", "프레임 구도", "전경", "여백 두기", "대칭 구도", "스케일"),
-    "폰을 어떻게 들까요?": ("로우 앵글", "촬영 각도", "헤드룸", "수평", "세로선 기울어짐", "플랫레이", "광각과 망원"),
-    "빛은 어디서 오나요?": ("역광", "옆빛", "골든아워", "플래시", "야간 모드", "화이트밸런스"),
-    "무엇이 달라 보이나요?": ("심도", "인물 왜곡", "배경 정리", "관절 자르기", "움직임 흐림", "삼각형 구도"),
+    "어디에 설까요?": ("구도 찾기", "3분할", "리딩라인", "프레임 구도", "전경", "여백 두기", "대칭 구도", "스케일", "곡선 구도", "레이어", "반복 무늬"),
+    "폰을 어떻게 들까요?": ("로우 앵글", "촬영 각도", "헤드룸", "수평", "세로선 기울어짐", "플랫레이", "광각과 망원", "방사형 구도", "기울여 찍기"),
+    "빛은 어디서 오나요?": ("역광", "옆빛", "골든아워", "플래시", "야간 모드", "화이트밸런스", "노출 보정", "HDR", "ISO 감도"),
+    "무엇이 달라 보이나요?": ("심도", "인물 왜곡", "배경 정리", "관절 자르기", "움직임 흐림", "삼각형 구도", "초점"),
 }
 
 
@@ -651,6 +651,7 @@ def practice():
             shot("pair_" + name)
             seen("맞아요", name + " 답")
             back()
+    pairs35()
     if tile("구도 찾기"):
         for photo, names in (("gate", ("3분할", "리딩라인", "프레임 구도")), ("snow", ("전경", "3분할", "여백 두기"))):
             tap("다음 사진", exact=True, wait=2, last=True)
@@ -662,6 +663,16 @@ def practice():
         tap("다음 사진", exact=True, wait=2, last=True)
         shot("quiz_again")
         back()
+
+
+def pairs35():
+    """12-27 더한 연습 아홉 쌍"""
+    for name in ("노출 보정", "HDR", "ISO 감도", "초점", "반복 무늬", "레이어", "곡선 구도", "방사형 구도", "기울여 찍기"):
+        if tile(name):
+            tap("사진 A" if name in ("노출 보정", "ISO 감도", "반복 무늬", "곡선 구도", "기울여 찍기") else "사진 B", exact=True, wait=2)
+            shot("pair_" + name)
+            seen("맞아요", name + " 답")
+            back()
 
 
 def film(name, act, secs=5, fps=12, start=0.0, take=24, crop=None):
@@ -1198,6 +1209,19 @@ def main():
         return
     if "practice" in sys.argv[3:]:
         practice()
+        return
+    if "pairs" in sys.argv[3:]:
+        # 새 연습 쌍만. 목록을 내린 채 찾아도 이름이 맞는 것이 맨 위에 오는지도 본다
+        if tap("용어 모음", wait=4):
+            shot("shelf")
+            pairs35()
+            for _ in range(4):
+                swipe_up()
+            shot("scrolled")
+            if tap("용어 찾기", exact=True, wait=2):
+                adb("shell", "input", "text", "iso")
+                time.sleep(3)
+                shot("scrolled_find")
         return
     if "motion" in sys.argv[3:]:
         motion()
