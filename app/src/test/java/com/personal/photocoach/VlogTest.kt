@@ -1,10 +1,12 @@
 package com.personal.photocoach
 
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.vlog.ExportDesk
 import com.personal.photocoach.vlog.LookCube
 import com.personal.photocoach.vlog.VlogStore
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +18,22 @@ import java.time.LocalTime
 class VlogTest {
     @get:Rule val tmp = TemporaryFolder()
     private val day = LocalDate.of(2026, 12, 22)
+
+    @Test fun overlappingExportsKeepTheirFiles() {
+        // 지난번에 만들다가 꺼진 것
+        val old = File(tmp.root, "vlog_export.mp4").apply { writeText("old") }
+        val desk = ExportDesk()
+        val first = desk.open(tmp.root).apply { writeText("1") }
+        assertFalse(old.exists())
+        val second = desk.open(tmp.root).apply { writeText("2") }
+        assertTrue(first.exists())
+        // 먼저 끝난 쪽이 뒤의 것을 지우거나 끝난 것으로 바꾸지 않는다
+        desk.close(first)
+        assertEquals("2", second.readText())
+        assertTrue(desk.busy.value)
+        desk.close(second)
+        assertFalse(desk.busy.value || second.exists())
+    }
 
     @Test fun keepsClipsByDayInOrder() {
         val s = VlogStore(tmp.root)

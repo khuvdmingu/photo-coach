@@ -54,10 +54,10 @@ object VlogExport {
     /** 제목은 한 줄이라 이만큼만 */
     const val TITLE_MAX = 20
 
-    private val _making = MutableStateFlow(false)
+    private val desk = ExportDesk()
 
     /** 만드는 중인가. 이때 화면을 옮기면 만들던 것이 사라진다 */
-    val making: StateFlow<Boolean> = _making
+    val making: StateFlow<Boolean> = desk.busy
 
     /**
      * 메인 스레드에서 부른다 (Transformer 가 만든 스레드에서만 다룰 수 있다). 취소하면 만들던 것도 멈춘다.
@@ -68,10 +68,9 @@ object VlogExport {
      * @param onSaved 갤러리에 저장된 영상 주소와 알릴 말의 열쇠(tips.json 의 vlog). 옮기는 중에 취소해도 부른다
      */
     suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, title: String, sharp: Boolean, onProgress: (Int) -> Unit, onSaved: (Uri, String) -> Unit) {
-        val temp = File(context.cacheDir, "vlog_export.mp4")
         var muted = false
         var smaller = false
-        _making.value = true
+        val temp = desk.open(context.cacheDir)
         try {
             // 소리가 없는 컷이 섞이면 그 컷만 무음으로 채워 잇는다. 그게 안 되면 예전처럼 모두 소리 없이
             val withSound = withContext(Dispatchers.IO) {
@@ -129,8 +128,7 @@ object VlogExport {
                 onSaved(uri, if (muted) "done_muted" else if (smaller) "done_smaller" else "done")
             }
         } finally {
-            _making.value = false
-            temp.delete()
+            desk.close(temp)
         }
     }
 
