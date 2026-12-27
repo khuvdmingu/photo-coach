@@ -133,21 +133,22 @@ fun ColumnScope.LooksContent(
         if (onCompare != null) LinkButton("전후 비교", color = Ink.Primary, onClick = onCompare)
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
-    Spacer(Modifier.size(4.dp))
-    Txt(if (compareLater) "저장이 끝나면 원래 색과 비교할 수 있어요." else if (onCompare == null) "색감을 고르면 원래 색과 비교할 수 있어요." else "전후 비교에서 선을 밀어 색 차이를 확인해 보세요.", Type.Meta)
-    Spacer(Modifier.size(12.dp))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Chip(scene + " 추천", group == null && !fav) { fav = false; group = null }
-        if (favorites.isNotEmpty() || fav) Chip("즐겨찾기", fav) { fav = true }
-        // 뒤에 두면 잘려서 있는 줄 모른다
+    if (compareLater) Txt("저장이 끝나면 원래 색과 비교할 수 있어요.", Type.Meta)
+    // 묶음 고르기와 섞어 두면 시대, 필름, 영화가 화면 밖으로 밀려서 줄을 나눈다. 안쪽 여백만큼 당겨 제목과 줄을 맞춘다
+    Row(Modifier.offset(x = (-12).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
-        for (g in LookGroup.entries) Chip(g.label, g == group && !fav, Modifier.keepInView(g == group && !fav)) { fav = false; group = g }
-        LinkButton("원래대로", color = if (current == null && warmth == 0f && !labOn) Ink.TextFaint else Ink.OnSecondary) {
+        if (current != null || warmth != 0f || labOn) LinkButton("원래대로") {
             onPick(null)
             onWarmth(0f)
             onLabReset()
         }
+    }
+    Spacer(Modifier.size(4.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Chip(scene + " 추천", group == null && !fav) { fav = false; group = null }
+        if (favorites.isNotEmpty() || fav) Chip("즐겨찾기", fav) { fav = true }
+        for (g in LookGroup.entries) Chip(g.label, g == group && !fav, Modifier.keepInView(g == group && !fav)) { fav = false; group = g }
     }
     Spacer(Modifier.size(12.dp))
     // 색감 없이 색온도만 남아 있으면 막대를 따로 보인다 (막대가 고른 색감 안에만 있어서 고칠 곳이 없다).
