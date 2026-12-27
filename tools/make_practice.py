@@ -3,8 +3,9 @@
   python tools/make_practice.py <원본 폴더>          # 첫 묶음
   python tools/make_practice.py <원본 폴더> stand    # 어디에 설까요 다섯 가지와 구도 찾기
   python tools/make_practice.py <원본 폴더> hold     # 폰을 어떻게 들까요, 빛 등 열두 가지와 구도 찾기 둘
+  python tools/make_practice.py <원본 폴더> more     # 밝기, 초점, 곡선 등 아홉 가지
 
-원본: work/photo-coach-assets/looks-2026-12-22/practice, stand-2026-12-24, people-2026-12-26 (저장소 밖). 왼쪽이 아쉬운 쪽, 오른쪽이 권하는 쪽.
+원본: work/photo-coach-assets/looks-2026-12-22/practice, stand-2026-12-24, people-2026-12-26, practice-2026-12-27 (저장소 밖). 왼쪽이 아쉬운 쪽, 오른쪽이 권하는 쪽.
 관절 자르기는 따로 뽑지 않고 low_angle 의 전신 사진을 발목과 허벅지에서 잘라 만든다.
 """
 import os
@@ -63,6 +64,11 @@ if "hold" in sys.argv[2:]:
     # 오른쪽과 위를 잘라 사람을 왼쪽 1/3 선에, 눈밭 끝을 아래 1/3 선에 둔다
     s = load("quiz_snow").crop((0, 168, 1018, 1086))
     save(s.resize((1080, round(1080 * s.height / s.width)), Image.LANCZOS), "quiz_snow")
+    sys.exit()
+
+if "more" in sys.argv[2:]:
+    for k in ("exposure", "hdr", "iso", "focus", "pattern", "layers", "s_curve", "radial", "dutch_angle"):
+        pair(k)
     sys.exit()
 
 for k in ("low_angle", "clean_bg", "side_light", "motion_blur"):
