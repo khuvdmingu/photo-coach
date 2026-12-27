@@ -5,6 +5,7 @@ import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.Receiving
 import com.personal.photocoach.camera.ShotFiles
 import com.personal.photocoach.camera.ShotNews
+import com.personal.photocoach.camera.countSafely
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Looks
 import org.junit.Assert.assertEquals
@@ -70,6 +71,10 @@ class ShotFilesTest {
         assertFalse(ShotFiles(pair = true).apply { failed() }.noPhoto)
         assertTrue(ShotFiles(pair = false).apply { failed() }.noPhoto)
         assertFalse(ShotFiles(pair = false).noPhoto)
+    }
+
+    @Test fun oneMissingFileDoesNotStopTheRest() {
+        assertEquals(1, listOf("사라진 사진", "깨진 RAW").countSafely { if (it == "사라진 사진") throw java.io.FileNotFoundException() else true })
     }
 
     @Test fun leftScreenDoesNotEndNewShot() {

@@ -49,6 +49,9 @@ class Receiving {
     }
 }
 
+/** [test] 가 하나에서 예외를 내도 나머지를 마저 센다 */
+internal inline fun <T> List<T>.countSafely(test: (T) -> Boolean): Int = count { runCatching { test(it) }.getOrDefault(false) }
+
 /** 한 번 찍으면 파일이 하나(사진)나 둘(사진과 RAW) 온다. 한쪽만 실패했을 때 무엇이 남았는지 맞게 알리려고 센다 */
 class ShotFiles(private val pair: Boolean) {
     private var photo = false
@@ -91,7 +94,8 @@ object HalfSaved {
             MediaStore.MediaColumns.DISPLAY_NAME + " IN (?, ?) AND " + MediaStore.MediaColumns.RELATIVE_PATH + " = ?",
             arrayOf("$name.jpg", "$name.dng", "Pictures/PhotoCoach/"), null,
         )?.use { c -> buildList { while (c.moveToNext()) add(ContentUris.withAppendedId(all, c.getLong(0)) to c.getString(1).endsWith(".dng")) } }.orEmpty()
-        return found.count { (uri, raw) -> broken(context, uri, raw) && cr.delete(uri, null, null) > 0 }
+        // 하나씩 따로 본다. 앞 사진이 그 사이에 색을 입히고 지워졌어도 뒤의 깨진 RAW 는 치워야 한다
+        return found.countSafely { (uri, raw) -> broken(context, uri, raw) && cr.delete(uri, null, null) > 0 }
     }
 
     private fun broken(context: Context, uri: Uri, raw: Boolean): Boolean {
