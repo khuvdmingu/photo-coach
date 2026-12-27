@@ -64,7 +64,6 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
             } else LinkButton("이전") { page-- }
             Spacer(Modifier.weight(1f))
             if (page == 0) LinkButton("건너뛰기", color = Ink.TextSoft, onClick = openCamera)
-            else Txt("2 / 2", Type.Label, color = Ink.TextSoft)
         }
         VGap(16.dp)
         AnimatedContent(
