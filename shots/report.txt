@@ -9,37 +9,36 @@ Success
 누름: 사진 찍기
 사진 한 장 557 KB
 누름: 사진 찍기
-자리 2.4장, 1번째: 저장했어요, 새 사진 1장, 깨진 사진 0장 [570341]
-누름: 사진 찍기
-자리 2.4장, 2번째: 저장 공간, 새 사진 0장, 깨진 사진 0장 []
+자리 2.4장, 1번째: 저장 공간, 새 사진 0장, 깨진 사진 0장 []
 찍음: safe_full
 누름: 사진 찍기
-자리 3.2장, 1번째: 저장 공간, 새 사진 0장, 깨진 사진 0장 []
+자리 3.2장, 1번째: 저장 공간, 새 사진 1장, 깨진 사진 0장 [571475]
 찍음: safe_full
 누름: 사진 찍기
-자리 1.5장, 1번째: 저장 공간, 새 사진 1장, 깨진 사진 0장 [570952]
+자리 1.5장, 1번째: 저장 공간, 새 사진 0장, 깨진 사진 0장 []
 찍음: safe_full
 깨진 채 남은 사진: 0장
 누름: 색감 고르기
 누름: 안개 낀 산
 누름: 닫기
-1장 찍고 꺼짐: ['PhotoCoach_20261227_093111.jpg']
-다시 연 뒤: ['PhotoCoach_20261227_093111_y2026m.jpg']
+1장 찍고 꺼짐: ['PhotoCoach_20261227_094622.jpg']
+다시 연 뒤: ['PhotoCoach_20261227_094622_y2026m.jpg']
 찍음: safe_reopen
-2장 찍고 꺼짐: ['PhotoCoach_20261227_093221_y2026m.jpg', 'PhotoCoach_20261227_093224.jpg']
-다시 연 뒤: ['PhotoCoach_20261227_093221_y2026m.jpg', 'PhotoCoach_20261227_093224_y2026m.jpg']
+2장 찍고 꺼짐: ['PhotoCoach_20261227_094732_y2026m.jpg', 'PhotoCoach_20261227_094735.jpg']
+다시 연 뒤: ['PhotoCoach_20261227_094732_y2026m.jpg', 'PhotoCoach_20261227_094735_y2026m.jpg']
 찍음: safe_reopen
-뒤 사진을 잃은 뒤 1: ['사진 한 장을 저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요.']
+뒤 사진을 잃은 뒤 1: []
 뒤 사진을 잃은 뒤 2: ['사진 한 장을 저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요.']
 뒤 사진을 잃은 뒤 3: ['사진 한 장을 저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요.']
 뒤 사진을 잃은 뒤 4: ['사진 한 장을 저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요.']
-뒤 사진을 잃은 뒤 5: []
+뒤 사진을 잃은 뒤 5: ['사진 한 장을 저장하지 못했어요. 폰 저장 공간이 넉넉한지 확인해 주세요.']
 찍음: safe_lost_second
+안 보임: 앞 사진을 여는 버튼
 누름: 2초 영상
 누름: 2초 찍기
-컷 1: 1컷, 13초
+컷 1: 1컷, 11초
 누름: 2초 찍기
-컷 2: 2컷, 13초
+컷 2: 2컷, 12초
 누름: 2초 찍기
 컷 3: 3컷, 13초
 누름: 잇기
@@ -49,68 +48,10 @@ Success
 마이크 막기: 
 누름: 2초 찍기
 찍음: safe_mic_off
-안 보임: 소리가 빠졌다는 말
+누름: Cancel
+보임: 소리가 빠졌다는 말 = 이 컷은 소리 없이 찍혔어요. 통화 중이거나 폰에서 마이크를 막아 두었는지 확인해 주세요.
 찍음: safe_mic_off_after
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-27 09:36:10.819   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=376
-12-27 09:36:10.961   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=377
-12-27 09:36:11.101   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=378
-12-27 09:36:11.244   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=379
-12-27 09:36:11.372   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=380
-12-27 09:36:11.513   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=381
-12-27 09:36:11.626   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=382
-12-27 09:36:11.750   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=383
-12-27 09:36:11.869   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=384
-12-27 09:36:11.990   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=385
-12-27 09:36:12.096   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=386
-12-27 09:36:12.211   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=387
-12-27 09:36:12.314   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=388
-12-27 09:36:12.457   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=389
-12-27 09:36:12.580   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=390
-12-27 09:36:12.728   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=391
-12-27 09:36:12.847   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=392
-12-27 09:36:12.946   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=393
-12-27 09:36:13.112   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=394
-12-27 09:36:13.214   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=395
-12-27 09:36:13.361   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=396
-12-27 09:36:13.448   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=397
-12-27 09:36:13.582   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=398
-12-27 09:36:13.662   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=399
-12-27 09:36:13.844   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=400
-12-27 09:36:13.907   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=401
-12-27 09:36:14.128   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=402
-12-27 09:36:14.198   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=403
-12-27 09:36:14.378   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=404
-12-27 09:36:14.480   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=405
-12-27 09:36:14.599   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=406
-12-27 09:36:14.761   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=407
-12-27 09:36:14.905   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=408
-12-27 09:36:15.011   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=409
-12-27 09:36:15.111   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=410
-12-27 09:36:15.250   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=411
-12-27 09:36:15.369   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=412
-12-27 09:36:15.511   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=413
-12-27 09:36:15.595   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=414
-12-27 09:36:15.723   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=415
-12-27 09:36:15.853   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=416
-12-27 09:36:16.018   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=417
-12-27 09:36:16.147   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=418
-12-27 09:36:16.253   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=419
-12-27 09:36:16.365   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=420
-12-27 09:36:16.413   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=421
-12-27 09:36:16.611   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=422
-12-27 09:36:16.745   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=423
-12-27 09:36:16.861   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=424
-12-27 09:36:17.033   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=425
-12-27 09:36:17.166   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=426
-12-27 09:36:17.328   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=427
-12-27 09:36:17.362   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=428
-12-27 09:36:17.582   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=429
-12-27 09:36:17.723   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=430
-12-27 09:36:17.861   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=431
-12-27 09:36:18.328   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=432
-12-27 09:36:18.678   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=433
-12-27 09:36:18.795   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=434
-12-27 09:36:18.894   434   434 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.personal.photocoach/com.personal.photocoach.MainActivity#385 parentId=384} producedId=1 frameNumber=1409 -> producedId=1 frameNumber=435
+12-27 09:51:20.649   572  1376 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=RECORD_AUDIO
