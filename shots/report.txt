@@ -1,0 +1,90 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+누름: 사진 찍기
+누름: 돌아보기
+0번째: 버튼 자리 (118, 1441)
+찍음: before_0
+찍음: tapped_0
+0번째: 카드 0 -> 1
+찍음: after_0
+누름: 사진 찍기
+누름: 돌아보기
+1번째: 버튼 자리 (26, 887)
+찍음: before_1
+찍음: tapped_1
+1번째: 카드 1 -> 2
+찍음: after_1
+누름: 사진 찍기
+안 나옴: 돌아보기
+누름: 사진 찍기
+누름: 돌아보기
+3번째: 버튼 자리 (83, 887)
+찍음: before_3
+찍음: tapped_3
+3번째: 카드 2 -> 3
+찍음: after_3
+누름: 사진 찍기
+누름: 돌아보기
+4번째: 버튼 자리 (83, 887)
+찍음: before_4
+찍음: tapped_4
+4번째: 카드 3 -> 4
+찍음: after_4
+누름: 사진 찍기
+안 나옴: 돌아보기
+누름: 사진 찍기
+누름: 돌아보기
+6번째: 버튼 자리 (28, 887)
+찍음: before_6
+찍음: tapped_6
+6번째: 카드 4 -> 5
+찍음: after_6
+누름: 사진 찍기
+누름: 돌아보기
+7번째: 버튼 자리 (17, 887)
+찍음: before_7
+찍음: tapped_7
+7번째: 카드 5 -> 6
+찍음: after_7
+누름: 사진 찍기
+누름: 돌아보기
+8번째: 버튼 자리 (83, 887)
+찍음: before_8
+찍음: tapped_8
+8번째: 카드 6 -> 7
+찍음: after_8
+누름: 사진 찍기
+누름: 돌아보기
+9번째: 버튼 자리 (118, 1441)
+찍음: before_9
+찍음: tapped_9
+9번째: 카드 7 -> 8
+찍음: after_9
+--------- beginning of main
+12-27 18:43:58.304  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000020 만드는 중=false
+12-27 18:43:58.932  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000020 -> content://media/external/images/media/1000000021
+12-27 18:44:44.790  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000022 만드는 중=false
+12-27 18:44:45.335  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000022 -> content://media/external/images/media/1000000023
+12-27 18:46:43.545  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000025 만드는 중=false
+12-27 18:46:43.763  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000025 -> content://media/external/images/media/1000000026
+12-27 18:47:32.928  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000027 만드는 중=false
+12-27 18:47:33.289  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000027 -> content://media/external/images/media/1000000028
+12-27 18:49:29.699  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000030 만드는 중=false
+12-27 18:49:30.081  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000030 -> content://media/external/images/media/1000000031
+12-27 18:50:12.703  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000032 만드는 중=false
+12-27 18:50:13.189  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000032 -> content://media/external/images/media/1000000033
+12-27 18:51:00.575  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000034 만드는 중=false
+12-27 18:51:00.863  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000034 -> content://media/external/images/media/1000000035
+12-27 18:51:42.579  3573  3573 W photocoach-card: 누름 content://media/external/images/media/1000000036 만드는 중=false
+12-27 18:51:43.073  3573  4166 W photocoach-card: 끝 content://media/external/images/media/1000000036 -> content://media/external/images/media/1000000037
+
+---- 꺼진 기록 ----
+없음
+---- 앱 오류 줄 ----
+12-27 18:43:16.574  3573  4164 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
