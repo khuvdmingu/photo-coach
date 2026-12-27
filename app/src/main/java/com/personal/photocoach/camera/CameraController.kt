@@ -827,9 +827,9 @@ class CameraController(private val context: Context) {
         _capturing.value = true
         settle()
         main.postDelayed(giveUp, GIVE_UP_MS + (manualExposureNs ?: 0L) / 1_000_000)
-        // RAW 를 같이 남기면 파일이 둘이라 저장 알림도 두 번 온다
         val job = ColorJob(look, cinema, keepOriginal, label, name, screenTurn, stamp)
         var note: File? = null
+        // RAW 를 같이 남기면 파일이 둘이라 저장 알림도 두 번 온다
         val files = ShotFiles(pair = _bound.value.format == ImageCapture.OUTPUT_FORMAT_RAW_JPEG)
         val callback = object : ImageCapture.OnImageSavedCallback {
             override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
