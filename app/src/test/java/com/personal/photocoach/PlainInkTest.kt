@@ -32,8 +32,8 @@ class PlainInkTest {
     /** 눈밭이나 흰 벽 위에서도 읽혀야 한다 */
     @Test fun readsOverAWhiteScene() {
         Ink.plain = true
-        assertTrue(contrast(Ink.Text, Ink.GlassSolid.compositeOver(Color.White)) >= 4.5f)
-        assertTrue(contrast(Ink.Text, Ink.Over.compositeOver(Color.White)) >= 3f)
+        assertTrue(contrast(Ink.Text, Ink.Over.compositeOver(Color.White)) >= 4.5f)
+        for (c in listOf(Ink.Text, Ink.TextSoft, Ink.TextFaint, Ink.Danger)) assertTrue(contrast(c, Ink.GlassSolid.compositeOver(Color.White)) >= 4.5f)
         for (c in listOf(Ink.TextSoft, Ink.TextFaint, Ink.OnSecondary)) assertTrue(contrast(c, Ink.Muted) >= 4.5f)
     }
 

@@ -79,6 +79,8 @@ fun ColumnScope.SpotlightCard(
     words: Map<String, String>,
     kinds: Set<Int>,
     saving: Boolean,
+    /** 저장하지 못했으면 그 말 */
+    unsaved: String?,
     mood: SpotMood,
     onMood: (SpotMood) -> Unit,
     onOther: () -> Unit,
@@ -148,6 +150,7 @@ fun ColumnScope.SpotlightCard(
             Txt(words.getValue("crowd"), Type.Soft)
         }
         VGap(12.dp)
+        Unsaved(unsaved)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.offset(x = (-12).dp)) { LinkButton("다른 사진", onClick = onOther) }
             Spacer(Modifier.weight(1f))
