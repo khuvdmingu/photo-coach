@@ -148,7 +148,7 @@ private fun Zoomed(uri: Uri, quarter: Int, hint: String, onClose: () -> Unit) {
                 }
             }
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-                Box(Modifier.align(Alignment.TopEnd).background(Ink.GlassSolid, CircleShape).padding(horizontal = 4.dp)) { LinkButton("닫기", onClick = onClose) }
+                Box(Modifier.align(Alignment.TopStart)) { CloseButton(onClose) }
                 androidx.compose.animation.AnimatedVisibility(scale <= 1.05f, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
                     Txt(hint, Type.Label, Modifier.background(Ink.GlassSolid, CircleShape).padding(horizontal = 20.dp, vertical = 12.dp))
                 }

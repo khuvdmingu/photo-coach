@@ -295,10 +295,7 @@ fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: (
     // 찾은 것은 쉼표로 이어 적는다 (화면을 돌려도 남게)
     var found by rememberSaveable(page) { mutableStateOf("") }
     val got = found.split(',').filter { it.isNotEmpty() }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose)
     VGap(8.dp)
     Txt(words.getValue("ask"), Type.Body)
     VGap(12.dp)

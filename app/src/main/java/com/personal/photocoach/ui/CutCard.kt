@@ -86,11 +86,7 @@ fun ColumnScope.CutCard(
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     val tall = if (low) 148.dp else 320.dp
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("다른 사진", onClick = onOther)
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = opened?.image
     if (photo == null) {
         Box(Modifier.fillMaxWidth().height(tall).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {

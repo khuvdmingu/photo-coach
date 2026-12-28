@@ -73,15 +73,17 @@ class TryControls(
 /** 용어 카드 내용. 시트 안에서 부른다 */
 @Composable
 fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>, onOther: (Term) -> Unit, onPractice: () -> Unit, onGo: () -> Unit, onClose: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    Row {
+        CloseButton(onClose)
+        HGap(12.dp)
+        // 긴 이름이 두 줄이 되어도 닫기 버튼은 첫 줄 옆에 있다
+        Column(Modifier.weight(1f).padding(top = 6.dp)) {
             Txt(term.title, Type.Display.copy(fontSize = 22.sp))
             if (term.plain.isNotBlank()) {
                 VGap(2.dp)
                 Txt("쉽게 말해 " + term.plain, Type.Soft, color = Ink.Primary)
             }
         }
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     VGap(12.dp)
     Txt(term.oneLine, Type.Body)

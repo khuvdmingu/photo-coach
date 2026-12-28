@@ -358,16 +358,7 @@ val VoiceExamples = listOf(
 
 @Composable
 fun BackRow(label: String, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.press(onBack).clip(CircleShape).padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Ic.ArrowBack, tint = Ink.OnSecondary, size = 20.dp)
-            HGap(4.dp)
-            Txt(label, Type.Label, color = Ink.OnSecondary)
-        }
-    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { BackButton(label, onBack) }
 }
 
 /** 묶음 안의 작은 제목 */

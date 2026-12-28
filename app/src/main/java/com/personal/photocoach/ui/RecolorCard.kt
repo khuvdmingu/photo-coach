@@ -97,11 +97,7 @@ fun ColumnScope.RecolorCard(
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("다른 사진", onClick = onOther)
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = image
     if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
         Txt(words.getValue("reading"), Type.Soft)

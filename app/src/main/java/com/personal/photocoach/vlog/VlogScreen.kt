@@ -121,7 +121,10 @@ import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.data.Feel
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
+import com.personal.photocoach.ui.BackButton
 import com.personal.photocoach.ui.Chip
+import com.personal.photocoach.ui.HGap
+import com.personal.photocoach.ui.SheetHead
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
@@ -441,7 +444,8 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
     // 제목을 쓸 때 자판이 올라와도 카메라 화면이 줄지 않게 자판 자리는 빼고 비운다
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            LinkButton("사진으로") { leave() }
+            BackButton("사진으로") { leave() }
+            HGap(8.dp)
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (d in days) Chip(dayName(d), d == day) {
                     if (exporting == null && recording == null) {
@@ -649,10 +653,7 @@ private fun Options(
             Chip(yes, on) { set(true) }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("영상 설정", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("영상 설정", onClose)
     VGap(8.dp)
     Txt("제목", Type.Label)
     VGap(8.dp)

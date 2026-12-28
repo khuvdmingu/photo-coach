@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -388,6 +390,39 @@ fun BoxScope.Sheet(
                 content = content,
             )
         }
+    }
+}
+
+/** 시트를 닫는 동그란 버튼. 어느 시트든 왼쪽 위 같은 자리에 있다 */
+@Composable
+fun CloseButton(onClick: () -> Unit) {
+    Box(
+        Modifier.semantics { contentDescription = "닫기" }.press(onClick).size(44.dp).clip(CircleShape).background(Ink.Muted),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Ic.Close, tint = Ink.TextIdle, size = 20.dp) }
+}
+
+/** 시트 맨 위 줄: 왼쪽에 닫기, 그다음 제목, 오른쪽 끝에 이 시트에서 할 일([actions]) */
+@Composable
+fun SheetHead(title: String, onClose: () -> Unit, style: TextStyle = Type.Title, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CloseButton(onClose)
+        HGap(12.dp)
+        Txt(title, style, Modifier.weight(1f))
+        actions()
+    }
+}
+
+/** 앞 화면으로 돌아가는 버튼. 화살표와 어디로 가는지를 같이 보인다 */
+@Composable
+fun BackButton(label: String, onBack: () -> Unit) {
+    Row(
+        Modifier.press(onBack).heightIn(min = 44.dp).clip(CircleShape).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Ic.ArrowBack, tint = Ink.OnSecondary, size = 20.dp)
+        HGap(4.dp)
+        Txt(label, Type.Label, color = Ink.OnSecondary)
     }
 }
 

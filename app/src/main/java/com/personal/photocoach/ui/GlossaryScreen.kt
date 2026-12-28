@@ -90,9 +90,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LinkButton("뒤로", onClick = onBack)
-            }
+            BackRow("뒤로", onBack)
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Txt("용어 모음", Type.Display)
                 VGap(4.dp)
