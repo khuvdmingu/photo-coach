@@ -665,14 +665,14 @@ def looks():
         shot("person_skin_on")
         tap("피부색 지키기", exact=True, wait=4, last=True)
         shot("person_skin_off")
-        back()
+        shut()
         time.sleep(3)
     hold("left")
     if dress("recolor_land"):
         shot("recolor_land")
         tap("추천", exact=True, wait=8, last=True)
         shot("recolor_land_pick")
-        back()
+        shut()
     hold("up")
     tap("색감 고르기", wait=3)
     tap("추천", wait=2)
@@ -680,7 +680,7 @@ def looks():
         if tap("Photo taken", wait=6):
             seen("이미 고친 사진", "고친 사진을 골랐을 때의 말")
             shot("recolor_edited")
-        back()
+        shut()
     for m in ("야간", "HDR", "야간"):
         tap(m, exact=True, wait=3)
         seen(m + ": ", m + " 설명")
@@ -767,11 +767,11 @@ def cutting():
             shot("cut_other")
         slide("사진 기울기", 0.8)
         shot("cut_slide")
-        back()
+        shut()
     hold("left")
     if snap() and tap("자르기", exact=True, wait=6, last=True):
         shot("cut_land")
-        back()
+        shut()
     hold("up")
 
 
@@ -886,6 +886,49 @@ def pairs35():
             shot("pair_" + name)
             seen("맞아요", name + " 답")
             back()
+
+
+def shut():
+    """연 시트를 닫는다. 돌아보기에서 연 고치기는 닫으면 돌아보기로 가니 그것까지 닫는다"""
+    back()
+    time.sleep(3)
+    if find("크게 보기", exact=True):
+        back()
+        time.sleep(2)
+
+
+def micro():
+    """12-28 더한 움직임: 결과 카드 봉투, 바로 서는 사진, 색감 띠와 이름, 돌아보기로 돌아오기"""
+    log("== 작은 움직임 ==")
+    if snap():
+        shot("review_tools")
+        go = at("결과 카드 만들기", last=True)
+        film("card", go, secs=9, fps=9, start=1.0, take=64)
+        shot("card_open")
+        seen("결과 카드를 새 사진으로", "카드를 만든 뒤의 말")
+        tap("닫기", exact=True, wait=3, last=True)
+        seen("자리 바꿔 찍기", "카드를 닫은 뒤 돌아보기")
+        shot("card_back")
+        # 고치기 하나를 닫고 이어서 다른 것을 연다
+        if tap("색감 바꾸기", exact=True, wait=6, last=True):
+            tap("추천", exact=True, wait=6, last=True)
+            film("wash", at("안개 낀 산", last=True), secs=6, fps=9, start=1.0, take=32)
+            back()
+            time.sleep(3)
+            seen("자리 바꿔 찍기", "색감을 닫은 뒤 돌아보기")
+        back()
+        time.sleep(2)
+    lean(7)
+    if snap():
+        film("level", at("바로 세우기", last=True), secs=8, fps=8, start=1.0, take=48)
+        film("square", at("1:1", last=True), secs=5, fps=9, start=1.0, take=24)
+        shut()
+    hold("up")
+    tap("색감 고르기", wait=3)
+    film("strip_in", at("화면 보며 고르기"), secs=5, fps=9, start=1.0, take=24)
+    film("strip_name", lambda: adb("shell", "input", "swipe", "560", "700", "160", "700", "200"), secs=6, fps=9, start=1.0, take=32)
+    shot("strip_after")
+    tap("닫기", exact=True, wait=3)
 
 
 def film(name, act, secs=5, fps=12, start=0.0, take=24, crop=None):
@@ -1568,6 +1611,7 @@ def result_card(file="91_card"):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "/tmp/card.jpg", "-vf", "scale=720:-2", os.path.join(out, file + ".jpg")])
         else:
             log("!! 결과 카드 파일이 없음")
+        shut()
     else:
         shot("card_missed")
 
@@ -1612,6 +1656,9 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
+    if "micro" in sys.argv[3:]:
+        micro()
+        return
     if "cut" in sys.argv[3:]:
         cutting()
         return

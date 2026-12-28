@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -265,10 +266,20 @@ private fun Ends(left: String, right: String) {
     }
 }
 
-/** 손가락으로 끌어 값을 고르는 막대. 0..1 */
+/** 손가락으로 끌어 값을 고르는 막대. 0..1. 양 끝과 [notch](가운데처럼 '그대로'인 자리)를 지날 때 손끝에 톡 온다 */
 @Composable
-fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier = Modifier) {
-    val set by rememberUpdatedState(onFraction)
+fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier = Modifier, notch: Float? = null) {
+    val report by rememberUpdatedState(onFraction)
+    val tap by rememberUpdatedState(LocalTap.current)
+    val last = remember { floatArrayOf(fraction) }
+    // 막대가 아닌 곳(즐겨찾기, 저절로 맞추기)에서 바뀐 값도 이어서 센다
+    last[0] = fraction
+    val set = { v: Float ->
+        val from = last[0]
+        if (v != from && (v <= 0f || v >= 1f || notch != null && from != notch && (from - notch) * (v - notch) <= 0f)) tap()
+        last[0] = v
+        report(v)
+    }
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier

@@ -2,9 +2,11 @@ package com.personal.photocoach.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -51,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
@@ -83,6 +86,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** 값이 걸리는 자리(막대의 끝과 가운데)나 켜고 끌 때 손끝에 톡. 진동을 꺼 두었으면 아무것도 하지 않는다. 카메라 화면이 채운다 */
+val LocalTap = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
 @Composable
@@ -190,17 +196,20 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
 /** 고르기 칩 (장면, 배율, 색 프리셋) */
 @Composable
 fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
+    val fill by animateColorAsState(if (selected) Ink.Primary else Ink.Muted, tween(140), label = "chip")
+    val ink by animateColorAsState(if (selected) Ink.OnPrimary else Ink.Text, tween(140), label = "chip text")
     Box(
         modifier
             .press(onClick)
             .clip(CircleShape)
             .semantics { this.selected = selected }
-            .background(if (selected) Ink.Primary else Ink.Muted)
+            .background(fill)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Txt(label, Type.Label.copy(fontSize = 14.sp), color = if (selected) Ink.OnPrimary else Ink.Text, maxLines = 1)
+        Txt(label, Type.Label.copy(fontSize = 14.sp), color = ink, maxLines = 1)
     }
 }
 

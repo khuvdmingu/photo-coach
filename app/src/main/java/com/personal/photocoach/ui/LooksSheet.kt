@@ -86,8 +86,8 @@ fun ColumnScope.LooksContent(
     onFavorite: (Look) -> Unit,
     /** 이미 찍은 사진을 골라 색감을 입히기 */
     onRecolor: () -> Unit,
-    /** 시트를 접고 카메라 화면을 보며 고르는 띠로 */
-    onStrip: () -> Unit,
+    /** 시트를 접고 카메라 화면을 보며 고르는 띠로. null 이면 띠를 놓을 자리가 없다 */
+    onStrip: (() -> Unit)?,
     /** null 이면 우표 그림 */
     thumbs: Map<String, ImageBitmap>? = null,
     /** 목록 대신 카메라 그림을 네 개씩 늘어놓는다 (화면 모양 필름 카메라) */
@@ -133,7 +133,7 @@ fun ColumnScope.LooksContent(
     if (compareLater) Txt("저장이 끝나면 원래 색과 비교할 수 있어요.", Type.Meta)
     // 묶음 고르기와 섞어 두면 시대, 필름, 영화가 화면 밖으로 밀려서 줄을 나눈다. 안쪽 여백만큼 당겨 제목과 줄을 맞춘다
     Row(Modifier.offset(x = (-12).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-        LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)
+        if (onStrip != null) LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
         if (current != null || warmth != 0f || labOn) LinkButton("원래대로") {
             onPick(null)
@@ -380,7 +380,7 @@ private fun hasTexture(l: Look): Boolean =
 @Composable
 internal fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {
     Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
-    ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
+    ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" }, notch = 0.5f)
     Row(Modifier.fillMaxWidth()) {
         Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
         Txt("따뜻하게", Type.Meta)
