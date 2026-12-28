@@ -2,6 +2,9 @@ package com.personal.photocoach.ui
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -63,6 +66,9 @@ fun ColumnScope.RecolorCard(
     var skin by remember(uri) { mutableStateOf(skinAtStart) }
     var before by remember(uri) { mutableStateOf(false) }
     val params = LookParams(look, amount, warmth, skin = skin)
+    // 카메라에서 색감을 고를 때처럼 원래 색에서 물든다. 저장하는 값은 늘 고른 그대로다
+    val wash = remember(look?.id) { Animatable(0f) }
+    LaunchedEffect(wash) { wash.animateTo(1f, tween(420, easing = LinearOutSlowInEasing)) }
     val list = remember(shelf, looks, picks, favorites) {
         when (shelf) {
             "pick" -> picks.mapNotNull { id -> looks.firstOrNull { it.id == id } }
@@ -103,7 +109,7 @@ fun ColumnScope.RecolorCard(
         Image(photo, if (look == null) "고른 사진" else "고른 사진에 " + look?.title + " 색감을 입힌 모습", Modifier.fillMaxSize().graphicsLayer {
             clip = true
             renderEffect = if (before || params.isIdentity || size.width < 1f || size.height < 1f) null
-            else LookShader.photoEffect(params, size.width, size.height).asComposeRenderEffect()
+            else LookShader.photoEffect(if (wash.value >= 1f || look == null) params else params.copy(amount = amount * wash.value), size.width, size.height).asComposeRenderEffect()
         })
     }
     VGap(12.dp)
