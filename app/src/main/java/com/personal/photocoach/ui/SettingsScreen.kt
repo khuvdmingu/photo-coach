@@ -60,6 +60,7 @@ import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.data.UiLevel
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.SoundLevel
+import com.personal.photocoach.voice.VoiceExamples
 
 /**
  * 설정. 화면 모양, 찍을 때 알림, 안내선, 저장 형식, 음성 명령 도움말, 기기 점검.
@@ -354,14 +355,6 @@ private fun PlaceRows(on: Boolean, onChange: (Boolean) -> Unit) {
         Txt("도시 자료: GeoNames(geonames.org), CC BY 4.0. 한국과 일본만 골라 줄였어요.", Type.Meta)
     }
 }
-
-val VoiceExamples = listOf(
-    "\"1970년대\", \"1880년 세피아\", \"옛날 일회용 카메라\"",
-    "\"웨스 앤더슨\", \"왕가위 색감\", \"기생충\"",
-    "\"따뜻하게\", \"더 밝게\", \"원래대로\"",
-    "\"야간 모드\", \"인물 모드\", \"두 배\", \"광각\"",
-    "\"정사각형\", \"3초 뒤 찍어\", \"플래시 켜\"",
-)
 
 @Composable
 fun BackRow(label: String, onBack: () -> Unit) {
