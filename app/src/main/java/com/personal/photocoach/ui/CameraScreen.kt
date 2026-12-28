@@ -365,6 +365,8 @@ fun CameraScreen(
     var recolor by remember { mutableStateOf<Uri?>(null) }
     /** 바로 세우고 자를 사진과, 센서로 아는 각도 */
     var cutting by remember { mutableStateOf<Pair<Uri, Float?>?>(null) }
+    /** 방금 만든 결과 카드 */
+    var made by remember { mutableStateOf<Uri?>(null) }
     var cutSaving by remember { mutableStateOf(false) }
     var recolorSaving by remember { mutableStateOf(false) }
     var favorites by remember { mutableStateOf(LookMemory.favorites(prefs.favoriteLooks)) }
@@ -476,7 +478,7 @@ fun CameraScreen(
         else -> 0
     }
 
-    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null
+    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null && made == null
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
@@ -486,7 +488,7 @@ fun CameraScreen(
     if (coachOn && !framing.active && trackingView != null && bound.ready && (scene == Scene.PEOPLE || scene == Scene.FULLBODY || scene == Scene.TRAVEL)) {
         WatchCrowd(
             trackingView, quarter,
-            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || clear,
+            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || clear,
             kinds = content.subjects.keys,
         ) { crowd = it }
     }
@@ -690,7 +692,7 @@ fun CameraScreen(
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null &&
+        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null && made == null &&
             !busy && countdown == 0 && voiceState == VoiceState.Idle,
     )
     val placeOn = remember { prefs.placeNudge }
@@ -990,7 +992,7 @@ fun CameraScreen(
     }
 
     // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
-    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || zoomed != null
+    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || zoomed != null
     val pressed by rememberUpdatedState { shoot() }
     DisposableEffect(covered) {
         if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
@@ -1153,6 +1155,7 @@ fun CameraScreen(
                 .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
         }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
     }
+    val coveredNow by rememberUpdatedState(covered)
     fun saveCard(uri: Uri, facts: List<Pair<String, String>>) {
         if (cardSaving) return
         cardSaving = true
@@ -1160,8 +1163,15 @@ fun CameraScreen(
         scope.launch {
             val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.card(context, uri, facts) }.getOrNull() }
             cardSaving = false
-            notice = if (saved == null) Notice(content.card.getValue("failed"))
-                else Notice(content.card.getValue("saved"), "보내기", ms = 9000L) { share(saved) }
+            // 만드는 사이에 다른 것을 열었거나 찍고 있으면 그 위로 튀어나오지 않고 알림만 띄운다
+            when {
+                saved == null -> notice = Notice(content.card.getValue("failed"))
+                coveredNow || controller.capturing.value || countdown > 0 -> notice = Notice(content.card.getValue("saved"), "보내기", ms = 9000L) { share(saved) }
+                else -> {
+                    notice = null
+                    made = saved
+                }
+            }
             if (saved != null) findLast()
         }
     }
@@ -1846,7 +1856,7 @@ fun CameraScreen(
                     onRecolor = { backTo = shot; review = null; recolor = shot.uri },
                     onCut = { backTo = shot; review = null; cutting = shot.uri to shot.turn },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
-                    onCard = { review = null; saveCard(shot.uri, it) },
+                    onCard = { backTo = shot; review = null; saveCard(shot.uri, it) },
                     tried = tries[shot.uri],
                     onAgain = { review = null; tryOut(it) },
                     low = landscape,
@@ -1872,6 +1882,12 @@ fun CameraScreen(
                     onClose = { spot = null; review = backTo },
                     onSave = { g, p -> saveSpot(focused, g, p) },
                 )
+            }
+            val shownMade = keepLast(made)
+            Sheet(visible = made != null, onDismiss = { made = null; review = backTo }, haze = hz, side = sheetSide) {
+                val card = shownMade
+                if (card != null) CardReveal(card, content.card.getValue("saved"), low = landscape,
+                    onOpen = { shutterFx.paper(feel) }, onSend = { share(card) }, onClose = { made = null; review = backTo })
             }
             val shownRecolor = keepLast(recolor)
             Sheet(visible = recolor != null, onDismiss = { recolor = null; review = backTo }, haze = hz, side = sheetSide) {
