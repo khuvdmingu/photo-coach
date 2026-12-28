@@ -1622,7 +1622,8 @@ fun CameraScreen(
                 },
                 cinema = look?.cinemaRatio?.takeIf { amount > 0f },
                 radial = (showGrid || coachOn) && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) && lookingUp,
-                marks = !bare,
+                // 수평을 해 보는 중에는 이어진 선을 봐야 하니 지우지 않는다
+                marks = !bare || trying != null,
             )
             if (!clear) focusAt?.let { at ->
                 val sun = exposure?.takeIf { !manualOn && it.maxIndex > it.minIndex }?.let { evIndex / (if (evIndex >= 0) it.maxIndex else -it.minIndex).coerceAtLeast(1).toFloat() }
