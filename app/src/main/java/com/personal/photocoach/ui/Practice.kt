@@ -44,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.personal.photocoach.R
 import com.personal.photocoach.data.Content
@@ -287,16 +288,14 @@ private fun PracticeTile(id: String, name: String, done: Boolean, shot: Boolean,
 @Composable
 fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: () -> Unit) {
     val words = content.quiz
+    val tap = LocalTap.current
     var page by rememberSaveable { mutableIntStateOf(0) }
     val quiz = quizzes[page]
     var picked by rememberSaveable(page) { mutableStateOf("") }
     // 찾은 것은 쉼표로 이어 적는다 (화면을 돌려도 남게)
     var found by rememberSaveable(page) { mutableStateOf("") }
     val got = found.split(',').filter { it.isNotEmpty() }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose)
     VGap(8.dp)
     Txt(words.getValue("ask"), Type.Body)
     VGap(12.dp)
@@ -313,6 +312,7 @@ fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: (
                     Chip(term.name, picked == id) {
                         picked = id
                         if (id in quiz.marks && id !in got) {
+                            tap()
                             found = (got + id).joinToString(",")
                             if (got.size + 1 == quiz.marks.size) onDone()
                         }
@@ -343,6 +343,15 @@ fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: (
 fun PairPractice(term: Term, onDone: () -> Unit) {
     val pair = pairs[term.id] ?: return
     var answer by rememberSaveable { mutableIntStateOf(-1) }
+    // 고른 사진이 맞으면 한 번 튀고, 아니면 좌우로 짧게 흔들린다. 누른 횟수로 세서 시트를 다시 열 때는 움직이지 않는다
+    var picks by remember { mutableIntStateOf(0) }
+    val nudge = remember { Animatable(0f) }
+    LaunchedEffect(picks) {
+        if (picks == 0) return@LaunchedEffect
+        nudge.snapTo(1f)
+        nudge.animateTo(0f, spring(dampingRatio = 0.32f, stiffness = 420f))
+    }
+    val tap = LocalTap.current
     if (term.ask.isNotBlank()) {
         VGap(16.dp)
         Txt(term.ask, Type.Label)
@@ -352,8 +361,15 @@ fun PairPractice(term: Term, onDone: () -> Unit) {
         for ((at, i) in (if (pair.flip) listOf(1, 0) else listOf(0, 1)).withIndex()) {
             val chosen = answer == i
             val accent = if (i == 1) Ink.Good else Ink.Warn
-            Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i; onDone() }) {
-                Box(Modifier.fillMaxWidth().aspectRatio(pair.ratio).clip(tile)
+            Column(Modifier.weight(1f).semantics { selected = chosen }.press { answer = i; picks++; tap(); onDone() }) {
+                Box(Modifier
+                    .graphicsLayer {
+                        if (answer != i) return@graphicsLayer
+                        if (i == 1) {
+                            scaleX = 1f + 0.05f * nudge.value
+                            scaleY = scaleX
+                        } else translationX = 8.dp.toPx() * nudge.value
+                    }.fillMaxWidth().aspectRatio(pair.ratio).clip(tile)
                     .then(if (chosen) Modifier.border(3.dp, accent, tile) else Modifier)) {
                     Image(half(term.id, i == 1), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     // 답을 고른 뒤에만 권하는 쪽에 자리를 그린다

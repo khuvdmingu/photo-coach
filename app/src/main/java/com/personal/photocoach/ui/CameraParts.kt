@@ -153,7 +153,7 @@ fun IconBtn(
         if (badge != null) {
             Txt(
                 badge,
-                Type.Meta.copy(fontSize = 10.sp, lineHeight = 10.sp),
+                Type.Meta.copy(fontSize = 11.sp, lineHeight = 11.sp),
                 color = tint,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 4.dp),
             )
@@ -173,13 +173,13 @@ fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier
         ReadoutItem("ISO", iso?.toString() ?: "-") { onTerm("iso") }
         ReadoutItem("셔터", exposureNs?.let { shutterLabel(it) } ?: "-") { onTerm("shutter") }
         ReadoutItem("밝기", signed(ev)) { onTerm("exposure") }
-        Box(Modifier.press { onTerm("lens") }.padding(vertical = 8.dp)) { Txt(lensName, Type.Meta, color = Ink.Text) }
+        Box(Modifier.press { onTerm("lens") }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) { Txt(lensName, Type.Meta, color = Ink.Text) }
     }
 }
 
 @Composable
 private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
-    Row(Modifier.press(onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.press(onClick).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(label, Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout)
@@ -551,7 +551,7 @@ fun TipCard(
             val a = tip.action
             if (a != null) {
                 Spacer(Modifier.size(8.dp))
-                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 36.dp) { onAction(a) }
+                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 44.dp) { onAction(a) }
             }
             Box(Modifier.semantics { contentDescription = "이 안내 1분간 숨기기" }.press(onSnooze).size(48.dp), contentAlignment = Alignment.Center) {
                 Icon(Ic.Close, tint = Ink.TextSoft, size = 18.dp)
@@ -582,7 +582,7 @@ fun TipCard(
             }
             if (tip.why.isNotBlank()) LinkButton(if (expanded) "접기" else "왜요?") { expanded = !expanded }
             tip.action?.let { action ->
-                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 40.dp) { onAction(action) }
+                PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 44.dp) { onAction(action) }
             }
         }
     }
@@ -617,7 +617,7 @@ fun GoodBadge(
                 val a = idle.action
                 if (a != null) {
                     Spacer(Modifier.size(8.dp))
-                    PillButton(idle.actionLabel ?: "해 보기", tone = Tone.SECONDARY, height = 36.dp) { onAction(a) }
+                    PillButton(idle.actionLabel ?: "해 보기", tone = Tone.SECONDARY, height = 44.dp) { onAction(a) }
                 }
             }
         }
@@ -642,7 +642,7 @@ fun GoodBadge(
             if (a != null) {
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.padding(start = 18.dp)) {
-                    PillButton(idle.actionLabel ?: "해 보기", tone = Tone.SECONDARY, height = 36.dp) { onAction(a) }
+                    PillButton(idle.actionLabel ?: "해 보기", tone = Tone.SECONDARY, height = 44.dp) { onAction(a) }
                 }
             }
         }

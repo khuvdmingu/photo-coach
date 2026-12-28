@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,15 +73,17 @@ class TryControls(
 /** 용어 카드 내용. 시트 안에서 부른다 */
 @Composable
 fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>, onOther: (Term) -> Unit, onPractice: () -> Unit, onGo: () -> Unit, onClose: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    Row {
+        CloseButton(onClose)
+        HGap(12.dp)
+        // 긴 이름이 두 줄이 되어도 닫기 버튼은 첫 줄 옆에 있다
+        Column(Modifier.weight(1f).padding(top = 6.dp)) {
             Txt(term.title, Type.Display.copy(fontSize = 22.sp))
             if (term.plain.isNotBlank()) {
                 VGap(2.dp)
                 Txt("쉽게 말해 " + term.plain, Type.Soft, color = Ink.Primary)
             }
         }
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     VGap(12.dp)
     Txt(term.oneLine, Type.Body)
@@ -265,10 +268,20 @@ private fun Ends(left: String, right: String) {
     }
 }
 
-/** 손가락으로 끌어 값을 고르는 막대. 0..1 */
+/** 손가락으로 끌어 값을 고르는 막대. 0..1. 양 끝과 [notch](가운데처럼 '그대로'인 자리)를 지날 때 손끝에 톡 온다 */
 @Composable
-fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier = Modifier) {
-    val set by rememberUpdatedState(onFraction)
+fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier = Modifier, notch: Float? = null) {
+    val report by rememberUpdatedState(onFraction)
+    val tap by rememberUpdatedState(LocalTap.current)
+    val last = remember { floatArrayOf(fraction) }
+    // 막대가 아닌 곳(즐겨찾기, 저절로 맞추기)에서 바뀐 값도 이어서 센다
+    last[0] = fraction
+    val set = { v: Float ->
+        val from = last[0]
+        if (v != from && (v <= 0f || v >= 1f || notch != null && from != notch && (from - notch) * (v - notch) <= 0f)) tap()
+        last[0] = v
+        report(v)
+    }
     val density = LocalDensity.current
     BoxWithConstraints(
         modifier
@@ -289,7 +302,7 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
         val w = maxWidth
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Ink.Muted))
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(Ink.Primary))
-        val knob = 20.dp
+        val knob = 28.dp
         val x = with(density) { ((w - knob) * fraction.coerceIn(0f, 1f)).toPx().roundToInt() }
         Box(
             Modifier

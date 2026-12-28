@@ -14,6 +14,11 @@ import com.personal.photocoach.sensors.Whereabouts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -358,16 +363,7 @@ val VoiceExamples = listOf(
 
 @Composable
 fun BackRow(label: String, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.press(onBack).clip(CircleShape).padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Ic.ArrowBack, tint = Ink.OnSecondary, size = 20.dp)
-            HGap(4.dp)
-            Txt(label, Type.Label, color = Ink.OnSecondary)
-        }
-    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { BackButton(label, onBack) }
 }
 
 /** 묶음 안의 작은 제목 */
@@ -409,9 +405,10 @@ private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: 
 
 @Composable
 private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    val tap = LocalTap.current
     Row(Modifier.fillMaxWidth().toggleable(
         value = on, role = Role.Switch, indication = null,
-        interactionSource = remember { MutableInteractionSource() }, onValueChange = onChange,
+        interactionSource = remember { MutableInteractionSource() }, onValueChange = { tap(); onChange(it) },
     ).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, tint = if (on) Ink.Primary else Ink.TextSoft, size = 22.dp)
         HGap(12.dp)
@@ -424,13 +421,17 @@ private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolea
     }
 }
 
+/** 켜고 끄는 스위치. 색만이 아니라 손잡이의 자리로도 켜졌는지 알 수 있고, 미끄러지며 바뀐다 */
 @Composable
 private fun Switch(on: Boolean) {
+    val at by animateDpAsState(if (on) 20.dp else 0.dp, spring(dampingRatio = 0.75f, stiffness = 700f), label = "switch")
+    val track by animateColorAsState(if (on) Ink.Primary else Ink.Line, label = "switch track")
+    val knob by animateColorAsState(if (on) Ink.OnPrimary else Ink.Text, label = "switch knob")
     Box(
-        Modifier.size(width = 44.dp, height = 26.dp).clip(CircleShape).background(if (on) Ink.Primary else Ink.Muted).padding(3.dp),
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        Modifier.size(width = 51.dp, height = 31.dp).clip(CircleShape).background(track).padding(2.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) Ink.OnPrimary else Ink.TextSoft))
+        Box(Modifier.offset { IntOffset(at.roundToPx(), 0) }.size(27.dp).clip(CircleShape).background(knob))
     }
 }
 
