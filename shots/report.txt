@@ -6,260 +6,160 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
+찍음: no_permission
+누름: 카메라 허용하기
+찍음: permission_ask
+누름: Don’t allow
+찍음: permission_denied
+찍음: permission_later
+home_1: 늘어난 사진 1장
+찍음: home_1
+home_2: 늘어난 사진 1장
+찍음: home_2
+home_3: 늘어난 사진 1장
+찍음: home_3
+sleep: 늘어난 사진 1장
+찍음: sleep
+call_like_recents: 늘어난 사진 1장
+찍음: call_like_recents
+카메라 set-uid-state com.personal.photocoach idle: 
+막힘 안내: 다시 시도
+찍음: blocked
 누름: 사진 찍기
-누름: 돌아보기
-찍음: look_back
-누름: 주인공 살리기
-찍음: spotlight
-누름: 영화처럼
-찍음: spotlight_film
-안 보임: 영화처럼 설명
-누름: 원본 보기
-찍음: spotlight_before
-누름: 새 사진으로 저장
-찍음: spotlight_saved
+찍음: blocked_shutter
+막힌 채 찍음: 늘어난 사진 0장
+카메라 reset-uid-state com.personal.photocoach: 
+찍음: unblocked
+누름: 다시 시도
+찍음: unblocked_retry
 누름: 사진 찍기
-누름: 돌아보기
-누름: 결과 카드 만들기
-찍음: card_saved
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-찍음: series_1
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 사진 찍기
-찍음: series_four
-누름: 옆으로 돌아
-찍음: series_liked
-누름: 닫기
-누름: 색감 고르기
-누름: 추천
-찍음: looks_picks
-누름: 영화
-찍음: looks_film
-누름: 추천
-누름: 이 사진처럼 찍기
-찍음: photo_picker
-누름: Photo taken
-찍음: recipe
-못 찾음: 느낌 맞추기
-찍음: recipe_applied
-누름: 닫기
-누름: 색감 고르기
-누름: 색 만들기
-누름: 내 필터
-찍음: lab_mine
-누름: 빛
-찍음: lab_light
-누름: 색깔별
-찍음: lab_bands
-누름: 내 필터
-누름: 필터 파일 가져오기
-누름: swap.cube
-찍음: lab_cube
-누름: 원래대로
-찍음: lab_reset
-누름: 완료
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-누름: 사진 찍기
-찍음: series_back
-누름: 사진 찍기
-찍음: save_back
-안 나옴: 돌아보기, 사진 보기
-찍음: save_back_after
-찍음: switch_now
-찍자마자 야간: 늘어난 사진 1장
-찍음: switch_after
-누름: 사진
-누름: 용어 모음
-찍음: glossary
-찍음: glossary_2
-찍음: glossary_3
-누름: 3분할
-찍음: stand_before
-누름: 사진 B
-찍음: stand_1
-누름: 리딩라인
-누름: 사진 A
-찍음: stand_2
-누름: 프레임 구도
-누름: 사진 B
-찍음: stand_3
-누름: 전경
-누름: 사진 A
-찍음: stand_4
-누름: 여백 두기
-누름: 사진 B
-찍음: stand_5
-누름: 구도 찾기
-찍음: quiz
-누름: 프레임 구도
-찍음: quiz_1
-누름: 3분할
-찍음: quiz_2
-누름: 리딩라인
-찍음: quiz_3
-누름: 전경
-찍음: quiz_4
-누름: 여백 두기
-찍음: quiz_5
-누름: 관절 자르기
-찍음: practice_pair
-누름: 사진 B
-찍음: practice_answer
-누름: 화이트밸런스
-찍음: practice_white
-누름: 설정
-찍음: settings_1
-찍음: settings_2
-찍음: settings_3
-찍음: settings_4
-찍음: settings_5
+풀린 뒤 찍음: 늘어난 사진 1장
+찍음: unblocked_photo
+찍자마자 글자 크기: 늘어난 사진 1장
+찍음: font_change
+안 나옴: 카메라가 멈췄어요, 다시 시도
+5초 나갔다 옴, 헛알림: None
+안 나옴: 카메라가 멈췄어요, 다시 시도
+14초 나갔다 옴, 헛알림: None
 누름: 2초 영상
-찍음: vlog_empty
 누름: 2초 찍기
-찍음: vlog_recording
+영상 막히기 전: 1컷, 10초
+카메라 set-uid-state com.personal.photocoach idle: 
 누름: 2초 찍기
+찍음: vlog_blocked
+영상 막힘 안내: 막고 있어요
+찍음: vlog_blocked_after
+카메라 reset-uid-state com.personal.photocoach: 
+누름: 다시 시도
+찍음: vlog_retry
 누름: 2초 찍기
-찍음: vlog_three
-누름: 영상 설정
-찍음: vlog_options
-누름: 영상 제목
-찍음: vlog_typing
-누름: 닫기
-누름: 잇기
-찍음: vlog_exporting
-찍음: vlog_done
-누름: 영상 설정
-찍음: vlog_done_options
-누름: 닫기
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.620000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.915933|
-소리: n_samples: 0, n_samples: 47360, mean_volume: -91.0 dB, max_volume: -68.7 dB, histogram_68db: 1, histogram_69db: 1, histogram_70db: 5, histogram_71db: 10, histogram_72db: 11, histogram_73db: 26
+영상 풀린 뒤: 2컷, 11초
+찍음: vlog_unblocked
+누름: 2초 찍기
+영상 한 번 더: 3컷, 11초
+찍음: vlog_third
+누름: 2초 찍기
+찍음: vlog_home
 누름: 사진으로
-찍음: camera_back
-찍음: land_left
-찍음: land_right
 누름: 색감 고르기
-찍음: land_looks
-찍음: portrait_again
-누름: 사진 찍기
-누름: 돌아보기
-찍음: land_look_back
-누름: 닫기
-누름: 사진 찍기
-누름: 돌아보기
-누름: 결과 카드 만들기
-찍음: card_saved
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-찍음: land_series_1
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 사진 찍기
-찍음: land_series_four
-누름: 옆으로 돌아
-찍음: land_series_liked
-못 찾음: 닫기
-누름: 구도 안내 켜기
-찍음: framing
-찍음: framing_land
-누름: 구도 안내 끄기
-누름: 설정
-누름: 밝기 그래프
-찍음: histogram
-누름: 설정
-누름: 밝기 그래프
-찍음: big_camera
-누름: 사진 찍기
-누름: 돌아보기
-찍음: big_look_back
-누름: 닫기
-누름: 색감 고르기
-찍음: big_looks
-누름: 용어 모음
-찍음: big_glossary
-누름: 프레임 구도
-누름: 사진 B
-찍음: big_stand
-누름: 카메라에서 해 보기
-찍음: big_mission
-누름: 사진 찍기
-누름: 견주어 보기
-찍음: big_mission_review
-누름: 용어 모음
-누름: 구도 찾기
-누름: 3분할
-찍음: big_quiz
-누름: 설정
-찍음: big_settings
-누름: 2초 영상
-찍음: big_vlog
-누름: 영상 설정
-찍음: big_vlog_options
-누름: 사진으로
-찍음: big_land
-누름: 화면 단계
-찍음: camera_advanced
-누름: ISO
-찍음: term_iso
-누름: 프로
-찍음: pro_iso
-누름: 초점 
-찍음: pro_focus
-누름: 색온도 
-찍음: pro_white
-찍음: pro_land
-누름: 사진
-누름: 화면 단계
-찍음: camera_simple
-누름: 설정
-못 찾음: 필름 카메라
-못 찾음: 필름 카메라
-누름: 필름 카메라
-찍음: film_body
-찍음: film_land
-누름: 색감 고르기
-찍음: film_looks
-누름: 필름과 카메라
-찍음: film_group
-누름: 설정
-못 찾음: 열린 화면
-누름: 열린 화면
-누름: 화면 단계
-누름: 색감 고르기
-찍음: looks_picks
-누름: 필름과 카메라
-못 찾음: 아이폰 따뜻한 색
-못 찾음: 아이폰 따뜻한 색
-누름: 아이폰 따뜻한 색
-찍음: look_iphone
-누름: 추천
 누름: 안개 낀 산
-찍음: look_chosen
-누름: 전후 비교
-찍음: compare
-누름: 완료
-누름: 색감 고르기
 누름: 닫기
-찍음: camera_with_look
+남은 자리 4645 MB
+채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
 누름: 사진 찍기
-안 나옴: 돌아보기
-찍음: look_back_color_missed
-찍음: land_with_look
-누름: 2초 영상
-찍음: vlog_color
-누름: 잇기
-찍음: vlog_color_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=5.880000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.915933|
-소리: n_samples: 0, n_samples: 47360, mean_volume: -91.0 dB, max_volume: -68.7 dB, histogram_68db: 1, histogram_69db: 1, histogram_70db: 5, histogram_71db: 10, histogram_72db: 11, histogram_73db: 26
+찍음: full_6mb
+자리 6MB: 늘어난 사진 1장
+남은 자리 4660 MB
+채운 뒤: /dev/block/dm-46   6082144 5938932      1000 100% /data/user/0
+누름: 사진 찍기
+찍음: full_1mb
+자리 1MB: 늘어난 사진 0장
+누름: 사진 찍기
+찍음: full_after
+== 색감 ==
+누름: 색감 고르기
+찍음: looks
+누름: 2026 안개 낀 산
+못 찾음: 막대 색감 세기
+안 보임: 반으로 내린 세기
+못 찾음: 피부색 지키기
+찍음: looks_skin
+못 찾음: 즐겨찾기에 넣기
+안 보임: 즐겨찾기에서 빼기
+찍음: looks_favorite
+누름: 시대
+못 찾음: 2026 도시의 초록
+안 보임: 만지지 않은 색감의 세기
+찍음: looks_era
+못 찾음: 2026 안개 낀 산
+안 보임: 다시 고른 색감의 세기
+못 찾음: 즐겨찾기
+찍음: looks_shelf
+못 찾음: 원래대로
+누름: 닫기
+누름: 색감 고르기
+누름: 화면 보며 고르기
+찍음: strip
+누름: 2026 안개 낀 산
+찍음: strip_on
+보임: 민 뒤의 색감 = 색감 고르기. 지금 1998 후지 슈퍼리아
+찍음: strip_swiped
+찍음: strip_land
+누름: 사진 찍기
+안 나옴: 돌아보기, 열어 보기, 알림
+찍음: strip_shot
+찍음: strip_none
+누름: 닫기
+보임: 띠를 닫은 뒤의 모드 띠 = 인물
+누름: 사진 찍기
+누름: 돌아보기
+찍음: recolor_review
+누름: 색감 바꾸기
+찍음: recolor_open
+누름: 2026 안개 낀 산
+안 보임: 즐겨찾기에서 고른 색감의 세기
+찍음: recolor_on
+누름: 추천
+누름: 1998 후지 슈퍼리아
+막대: 색온도 느낌 0.90
+찍음: recolor_warm
+누름: 원본 보기
+찍음: recolor_before
+누름: 새 사진으로 저장
+찍음: recolor_saved
+누름: 사진 보기
+찍음: recolor_photo
+누름: 사진 찍기
+누름: 돌아보기
+찍음: recolor_person_review
+누름: 색감 바꾸기
+누름: 다른 사진
+누름: Photo taken
+찍음: person_open
+누름: 시대
+찍음: person_shelf
+못 찾음: 즐겨찾기
+못 찾음: 2026 안개 낀 산
+못 찾음: 막대 색감 세기
+찍음: person_skin_on
+못 찾음: 피부색 지키기
+찍음: person_skin_off
+누름: 사진 찍기
+누름: 돌아보기
+찍음: recolor_land_review
+못 찾음: 색감 바꾸기
+못 찾음: 색감 고르기
+못 찾음: 추천
+못 찾음: 찍은 사진에 입히기
+못 찾음: 야간
+안 보임: 야간 설명
+찍음: mode_야간
+못 찾음: HDR
+안 보임: HDR 설명
+찍음: mode_HDR
+못 찾음: 야간
+안 보임: 야간 설명
+찍음: mode_야간
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 01:08:42.346  3353  3990 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-28 01:22:55.256  3353  3353 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
-12-28 01:23:08.601  3353  3353 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
