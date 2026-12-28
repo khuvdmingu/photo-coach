@@ -2,9 +2,11 @@ package com.personal.photocoach.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -190,17 +192,20 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
 /** 고르기 칩 (장면, 배율, 색 프리셋) */
 @Composable
 fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
+    val fill by animateColorAsState(if (selected) Ink.Primary else Ink.Muted, tween(140), label = "chip")
+    val ink by animateColorAsState(if (selected) Ink.OnPrimary else Ink.Text, tween(140), label = "chip text")
     Box(
         modifier
             .press(onClick)
             .clip(CircleShape)
             .semantics { this.selected = selected }
-            .background(if (selected) Ink.Primary else Ink.Muted)
+            .background(fill)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Txt(label, Type.Label.copy(fontSize = 14.sp), color = if (selected) Ink.OnPrimary else Ink.Text, maxLines = 1)
+        Txt(label, Type.Label.copy(fontSize = 14.sp), color = ink, maxLines = 1)
     }
 }
 
