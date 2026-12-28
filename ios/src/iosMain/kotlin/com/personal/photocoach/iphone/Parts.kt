@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.Comparison
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
@@ -41,6 +40,7 @@ import com.personal.photocoach.ui.Icon
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.LinkButton
 import com.personal.photocoach.ui.Radii
+import com.personal.photocoach.ui.SheetHead
 import com.personal.photocoach.ui.SquircleShape
 import com.personal.photocoach.ui.Stamp
 import com.personal.photocoach.ui.Txt
@@ -83,7 +83,7 @@ internal fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, modifi
         else Box(Modifier.size(width = 48.dp, height = 40.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = Ink.Text, size = 22.dp) }
         if (showText) {
             Spacer(Modifier.width(8.dp))
-            Txt(now?.title?.substringAfter(" ") ?: "색감", Type.Label.copy(fontSize = 14.sp), Modifier.weight(1f, fill = false), color = Ink.Text, maxLines = 1)
+            Txt(now?.title?.substringAfter(" ") ?: "색감", Type.Label, Modifier.weight(1f, fill = false), color = Ink.Text, maxLines = 1)
             Spacer(Modifier.width(8.dp))
         }
     }
@@ -103,10 +103,7 @@ internal fun ColumnScope.TakenCard(
     onTerm: (Term) -> Unit,
     photos: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("돌아보기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", onClick = close)
-    }
+    SheetHead("돌아보기", close)
     shot.image?.let { bitmap ->
         Image(
             bitmap, "방금 찍은 사진",
