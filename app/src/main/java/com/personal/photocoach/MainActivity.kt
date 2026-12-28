@@ -37,6 +37,7 @@ import com.personal.photocoach.ui.Arrive
 import com.personal.photocoach.ui.CameraScreen
 import com.personal.photocoach.ui.DeviceCheckScreen
 import com.personal.photocoach.ui.GlossaryScreen
+import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.LocalTap
 import com.personal.photocoach.ui.OnboardingScreen
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) asked = intent.getStringExtra("open")
         val prefs = Prefs(this)
+        Ink.plain = prefs.layout == LayoutStyle.PLAIN
         val content = Content.load(this)
         CameraController.catchUp(this, content::look)
 
