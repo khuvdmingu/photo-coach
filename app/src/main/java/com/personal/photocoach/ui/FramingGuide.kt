@@ -493,7 +493,9 @@ fun HdrWindow(photo: ImageBitmap?) {
     }
 }
 
-data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
+data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson,
+    /** 찍을 때 폰이 기울어 있었으면 바로 세울 각도 ([Cut.turnFor]) */
+    val turn: Float? = null)
 
 @Composable
 fun ColumnScope.ShotCard(
@@ -509,6 +511,8 @@ fun ColumnScope.ShotCard(
     onSeries: () -> Unit,
     /** 다른 색감을 입혀 보기 */
     onRecolor: () -> Unit,
+    /** 바로 세우고 자르기 */
+    onCut: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
     /** 해 보기로 찍은 사진이면 그 용어 */
     tried: Term? = null,
@@ -538,6 +542,7 @@ fun ColumnScope.ShotCard(
     Row(Modifier.offset(x = (-12).dp)) {
         LinkButton("크게 보기", onClick = onZoom)
         LinkButton("색감 바꾸기", onClick = onRecolor)
+        if (shot.turn == null) LinkButton("자르기", onClick = onCut)
         if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
     }
     tried?.let { t ->
@@ -553,6 +558,13 @@ fun ColumnScope.ShotCard(
         Row(Modifier.offset(x = (-12).dp)) { LinkButton("한 번 더 해 보기", color = Ink.Primary) { onAgain(t) } }
         VGap(8.dp)
     }
+    // 이미 찍은 사진도 고칠 수 있으니 다음에 해 볼 것보다 먼저 보인다
+    if (shot.turn != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        Txt(words.getValue("leaning"), Type.Body, Modifier.weight(1f))
+        HGap(8.dp)
+        PillButton("바로 세우기", height = 40.dp, onClick = onCut)
+    }
+    if (shot.turn != null) VGap(12.dp)
     val l = shot.lesson
     if (l.good) {
         Txt(words.getValue("good"), Type.Body)

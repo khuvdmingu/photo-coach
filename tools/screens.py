@@ -12,6 +12,7 @@ safe 를 붙이면 찍은 것이 깨지거나 사라지는 때(자리가 모자�
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
+import math
 import os
 import re
 import subprocess
@@ -687,7 +688,61 @@ def looks():
         time.sleep(40)
 
 
-def person(name):
+def lean(deg):
+    """폰을 세로로 든 채 deg 도 기울인다 (+ 면 반시계 쪽)"""
+    r = math.radians(deg)
+    adb("emu", "sensor", "set", "acceleration", "%.3f:%.3f:0" % (9.8 * math.sin(r), 9.8 * math.cos(r)))
+    time.sleep(4)
+
+
+def cutting():
+    """12-28 더한 것: 기운 채 찍은 사진을 바로 세우기, 다른 사진을 저절로 맞추고 자르기"""
+    log("== 수평과 자르기 ==")
+    lean(5)
+    shot("cut_lean")
+    if snap() and shot("cut_review") is None and tap("바로 세우기", exact=True, wait=8, last=True):
+        seen("찍을 때 폰이 기운", "센서로 세웠을 때의 말")
+        shot("cut_sensor")
+        tap("원본 보기", exact=True, wait=2, last=True)
+        shot("cut_before")
+        tap("저절로 맞추기", exact=True, wait=4, last=True)
+        shot("cut_auto")
+        tap("1:1", exact=True, wait=3, last=True)
+        adb("shell", "input", "swipe", "360", "500", "520", "500", "400")
+        time.sleep(2)
+        shot("cut_square")
+        tap("새 사진으로 저장", exact=True, wait=3, last=True)
+        until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+        shot("cut_saved")
+        if tap("사진 보기", exact=True, wait=8):
+            shot("cut_photo")
+            back()
+            time.sleep(3)
+    hold("up")
+    if snap() and shot("cut_level_review") is None and tap("자르기", exact=True, wait=6, last=True):
+        shot("cut_level")
+        if person("mother", ready="새 사진으로 저장"):
+            tap("저절로 맞추기", exact=True, wait=4, last=True)
+            shot("cut_other")
+        slide("사진 기울기", 0.8)
+        shot("cut_slide")
+        back()
+    hold("left")
+    if snap() and tap("자르기", exact=True, wait=6, last=True):
+        shot("cut_land")
+        back()
+    hold("up")
+
+
+def snap():
+    """한 장 찍고 돌아보기를 연다"""
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=25) and tap("돌아보기", exact=True, wait=12):
+        return True
+    return tap("마지막에 찍은 사진 열기", exact=True, wait=10)
+
+
+def person(name, ready="새 사진으로 저장"):
     """시험용 사람 사진(만든 그림)을 갤러리에 넣고 주인공 살리기의 다른 사진에서 고른다. 방금 넣은 것이 맨 앞에 있다"""
     from PIL import Image
     p = "/tmp/%s.jpg" % name
@@ -696,7 +751,7 @@ def person(name):
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     time.sleep(3)
     if tap("다른 사진", exact=True, wait=5, last=True) and tap("Photo taken", wait=5):
-        until("새 사진으로 저장", seconds=60)
+        until(ready, seconds=60)
         time.sleep(2)
         return True
     shot("person_missed_" + name)
@@ -1516,6 +1571,9 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
+    if "cut" in sys.argv[3:]:
+        cutting()
+        return
     if "sturdy" in sys.argv[3:]:
         sturdy()
         return
