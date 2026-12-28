@@ -31,6 +31,8 @@ class Voice(private val context: Context) {
     private var onDevice = false
     /** 사용자가 멈췄다. 이 뒤의 오류로 다시 듣기 시작하지 않는다 */
     private var stopped = false
+    /** 멈추라고 하고 답을 기다리는 중 */
+    val stopping: Boolean get() = stopped && _state.value is VoiceState.Listening
     private var onResult: ((List<String>) -> Unit)? = null
 
     val available: Boolean

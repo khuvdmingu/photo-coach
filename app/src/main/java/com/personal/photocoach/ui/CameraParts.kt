@@ -1,7 +1,5 @@
 package com.personal.photocoach.ui
 
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -31,7 +29,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,10 +44,11 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -57,8 +58,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.semantics.*
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,24 +69,26 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.FrameStats
 import com.personal.photocoach.camera.ShutterFeedback
-import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.coach.Signals
+import com.personal.photocoach.data.LabelStyle
 import com.personal.photocoach.data.Scene
 import com.personal.photocoach.data.Term
 import com.personal.photocoach.data.Tip
@@ -95,11 +96,11 @@ import com.personal.photocoach.data.TipAction
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.voice.VoiceState
 import dev.chrisbanes.haze.HazeState
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.min
+import kotlinx.coroutines.delay
 
 /**
  * 90도 단위로 돌리면서 가로세로 자리도 바꿔 잡는다.
@@ -140,24 +141,29 @@ fun IconBtn(
     size: androidx.compose.ui.unit.Dp = 48.dp,
     onClick: () -> Unit,
 ) {
-    val tint = if (active) Ink.OnPrimary else Ink.Text
+    // 바탕은 서서히, 그림은 반을 넘을 때 한 번에. 둘 다 서서히 바꾸면 중간에 그림이 묻힌다
+    val lit by animateFloatAsState(if (active) 1f else 0f, tween(140), label = "lit")
+    val tint = if (lit > 0.5f) Ink.OnPrimary else Ink.Text
     Box(
         modifier
+            .popIn()
             .semantics { contentDescription = description }
             .press(onClick)
             .size(size)
-            .clip(CircleShape).background(if (active) Ink.Primary else over())
-            .graphicsLayer { rotationZ = rot },
+            .clip(CircleShape).background(lerp(over(), Ink.Primary, lit))
+            .upright(rot),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) Icon(icon, tint = tint, size = 22.dp)
-        if (text != null) Txt(text, Type.Label.copy(fontSize = 13.sp), color = tint, maxLines = 1)
+        if (icon != null) Swap(icon) { Icon(it, tint = tint, size = 24.dp) }
+        if (text != null) Swap(text) { Txt(it, Type.Label.copy(fontSize = 13.sp), color = tint, maxLines = 1) }
         if (badge != null) {
             Txt(
                 badge,
                 Type.Meta.copy(fontSize = 11.sp, lineHeight = 11.sp),
                 color = tint,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 4.dp),
+                // 동그라미 끝에 잘리지 않게 안쪽에 두고, 그림과 겹치는 곳은 버튼 바탕으로 가린다
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp)
+                    .clip(CircleShape).background(lerp(over(), Ink.Primary, lit)).padding(horizontal = 2.dp),
             )
         }
     }
@@ -368,6 +374,7 @@ fun FloatChoice(
     labels: LabelStyle = LabelStyle.BOTH,
     onClick: () -> Unit,
 ) {
+    val wordy = icon === Ic.HdrOn
     val showText = icon == null || when (labels) {
         LabelStyle.ICON -> false
         LabelStyle.BOTH, LabelStyle.AUTO -> true
@@ -387,8 +394,10 @@ fun FloatChoice(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, tint = color, size = 20.dp)
-        if (icon != null && showText) Spacer(Modifier.size(4.dp))
+        // HDR 그림은 글자라서 이름과 나란히 두면 같은 말이 두 번 보인다
+        val drawn = icon?.takeUnless { wordy && showText }
+        if (drawn != null) Icon(drawn, tint = color, size = 20.dp)
+        if (drawn != null && showText) Spacer(Modifier.size(4.dp))
         if (showText) {
             Txt(
                 label,
@@ -564,8 +573,8 @@ fun TipCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Warn))
-            Spacer(Modifier.size(10.dp))
-            Txt(tip.text, Type.Body.copy(fontSize = 15.sp, lineHeight = 21.sp), modifier = Modifier.weight(1f), maxLines = 3)
+            Spacer(Modifier.size(8.dp))
+            Txt(tip.text, Type.Body.copy(fontSize = 15.sp, lineHeight = 22.sp), modifier = Modifier.weight(1f), maxLines = 3)
             if (term != null) {
                 Spacer(Modifier.size(8.dp))
                 InfoDot { onTerm(term) }
@@ -576,7 +585,7 @@ fun TipCard(
                 PillButton(tip.actionLabel ?: "고치기", tone = Tone.PRIMARY, height = 44.dp) { onAction(a) }
             }
             Box(Modifier.semantics { contentDescription = "이 안내 1분간 숨기기" }.press(onSnooze).size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(Ic.Close, tint = Ink.TextSoft, size = 18.dp)
+                Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp)
             }
         }
         return
@@ -639,11 +648,11 @@ fun GoodBadge(
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     if (compact) {
         Row(
-            modifier.widthIn(max = 560.dp).glass(haze, shape).padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier.widthIn(max = 560.dp).glass(haze, shape).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Good))
-            Spacer(Modifier.size(10.dp))
+            Spacer(Modifier.size(8.dp))
             Txt("좋아요, 찍으세요", Type.Label, color = Ink.Good, maxLines = 1)
             if (idle != null) {
                 Spacer(Modifier.size(12.dp))
@@ -664,13 +673,13 @@ fun GoodBadge(
     Column(modifier.widthIn(max = 440.dp).fillMaxWidth().glass(haze, shape).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Good))
-            Spacer(Modifier.size(10.dp))
+            Spacer(Modifier.size(8.dp))
             Txt("좋아요, 찍으세요", Type.Label, color = Ink.Good)
         }
         if (idle != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f).padding(start = 18.dp))
+                Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f).padding(start = 16.dp))
                 idle.term?.let { id ->
                     Spacer(Modifier.size(8.dp))
                     InfoDot { onTerm(id) }
@@ -679,7 +688,7 @@ fun GoodBadge(
             val a = idle.action
             if (a != null) {
                 Spacer(Modifier.height(8.dp))
-                Row(Modifier.padding(start = 18.dp)) {
+                Row(Modifier.padding(start = 16.dp)) {
                     PillButton(idle.actionLabel ?: "해 보기", tone = Tone.SECONDARY, height = 44.dp) { onAction(a) }
                 }
             }
@@ -768,7 +777,7 @@ fun ShutterButton(
         if (countdown > 0) {
             AnimatedContent(countdown, contentAlignment = Alignment.Center, label = "count", transitionSpec = {
                 (fadeIn(tween(160)) + scaleIn(tween(220, easing = LinearOutSlowInEasing), 1.5f)).togetherWith(fadeOut(tween(120)))
-            }) { n -> Txt(n.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.graphicsLayer { rotationZ = rot }) }
+            }) { n -> Txt(n.toString(), Type.Display, color = Ink.OnPrimary, modifier = Modifier.upright(rot)) }
         }
     }
 }
@@ -846,12 +855,12 @@ fun ZoomBar(
         if (dragging) {
             ZoomDial(zoom = target, range = range, stops = stops)
             Box(
-                Modifier.clip(CircleShape).background(Ink.Primary).padding(horizontal = 12.dp, vertical = 6.dp)
-                    .graphicsLayer { rotationZ = rot },
+                Modifier.clip(CircleShape).background(Ink.Primary).padding(horizontal = 12.dp, vertical = 8.dp)
+                    .upright(rot),
             ) { Txt(zoomLabel(round1(target)), Type.Label.copy(fontSize = 14.sp), color = Ink.OnPrimary) }
         } else {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // 칩 사이 배율이면 가장 가까운 칩 자리에 그 값을 보여 준다
@@ -869,7 +878,7 @@ fun ZoomBar(
                             contentDescription = if (on && !exact) "지금 " + zoomLabel(round1(zoom)) + ". 누르면 " + zoomLabel(z) else zoomLabel(z)
                         }.press { onZoom(z) }.size(wide).clip(CircleShape)
                             .background(over())
-                            .graphicsLayer { rotationZ = rot },
+                            .upright(rot),
                         contentAlignment = Alignment.Center,
                     ) {
                         Txt(
@@ -932,7 +941,7 @@ fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier
                     is VoiceState.Listening -> {
                         Txt(if (state.partial.isBlank()) "듣고 있어요" else state.partial, Type.Label)
                         Spacer(Modifier.height(2.dp))
-                        Txt("예: 1970년대 따뜻하게, 웨스 앤더슨, 야간 모드, 두 배, 3초 뒤 찍어", Type.Meta)
+                        Txt(com.personal.photocoach.voice.VOICE_HINT, Type.Meta)
                     }
                     is VoiceState.Error -> Txt(state.message, Type.Label, color = Ink.Warn)
                     VoiceState.Idle -> Unit

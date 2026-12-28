@@ -3,25 +3,23 @@ package com.personal.photocoach.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,9 +29,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -46,16 +41,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -68,16 +64,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.semantics.*
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,6 +85,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,15 +99,18 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** 값이 걸리는 자리(막대의 끝과 가운데)나 켜고 끌 때 손끝에 톡. 진동을 꺼 두었으면 아무것도 하지 않는다. 카메라 화면이 채운다 */
 val LocalTap = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
+/**
+ * 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌).
+ * 크기에 맞춰 줄인다. 같은 비율로 줄이면 작은 버튼은 눌린 줄 모르고 넓은 줄은 크게 출렁인다.
+ */
 @Composable
 fun Modifier.press(onClick: () -> Unit): Modifier = press(onClick, null)
 
@@ -113,7 +118,8 @@ fun Modifier.press(onClick: () -> Unit): Modifier = press(onClick, null)
 @Composable
 fun Modifier.press(onClick: () -> Unit, held: ((Boolean) -> Unit)?): Modifier {
     val hold by rememberUpdatedState(held)
-    val scale = remember { Animatable(1f) }
+    // 0 그대로, 1 다 눌림
+    val down = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val click by rememberUpdatedState(onClick)
     return this
@@ -122,21 +128,41 @@ fun Modifier.press(onClick: () -> Unit, held: ((Boolean) -> Unit)?): Modifier {
             this.onClick { click(); true }
         }
         .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
+            val k = 1f - down.value * pressDepth(size.maxDimension, 4.dp.toPx())
+            scaleX = k
+            scaleY = k
         }
         .pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
                     hold?.invoke(true)
-                    scope.launch { scale.animateTo(0.96f, spring(stiffness = 900f)) }
+                    val going = scope.launch { down.animateTo(1f, tween(80)) }
                     tryAwaitRelease()
                     hold?.invoke(false)
-                    scope.launch { scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f)) }
+                    scope.launch {
+                        // 톡 치고 바로 떼도 눌린 것이 보이게, 다 눌린 다음에 돌아온다
+                        going.join()
+                        down.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 500f))
+                    }
                 },
                 onTap = { click() },
             )
         }
+}
+
+/** 누를 때 줄어드는 비율. 어느 크기든 [depth] 만큼 줄어 보이되 2~8% 안에서 */
+fun pressDepth(longSide: Float, depth: Float): Float = if (longSide <= 0f) 0f else (depth / longSide).coerceIn(0.02f, 0.08f)
+
+/**
+ * 줄이 바뀔 때 마지막 줄에 "보세요." 처럼 짧은 낱말 하나만 남지 않게, 문단의 끝 두 낱말을 붙여 둔다.
+ * 한 줄에 드는 글은 그대로 보인다
+ */
+fun keepLastWords(text: String): String = text.split('\n').joinToString("\n") { line ->
+    val at = line.lastIndexOf(' ')
+    if (line.length < 16 || at <= 0 || line.length - at - 1 > 5) return@joinToString line
+    // 앞 낱말까지 길면 붙인 덩어리가 커져 오른쪽이 휑하게 빈다
+    val before = line.lastIndexOf(' ', at - 1)
+    if (at - before - 1 > 8) line else line.substring(0, at) + '\u00A0' + line.substring(at + 1)
 }
 
 /** 글자. 넘치면 말줄임 */
@@ -149,7 +175,7 @@ fun Txt(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     BasicText(
-        text = text,
+        text = if (maxLines == 1) text else remember(text) { keepLastWords(text) },
         modifier = modifier,
         style = (if (color == Color.Unspecified) style else style.copy(color = color)).merge(KoreanWrap),
         overflow = TextOverflow.Ellipsis,
@@ -181,10 +207,11 @@ fun PillButton(
         Tone.SECONDARY -> Ink.OnSecondary
         Tone.GHOST -> Ink.TextSoft
     }
+    val shade by animateFloatAsState(if (!enabled && !busy) 0.4f else 1f, tween(160), label = "pill")
     Row(
         modifier
             .then(if (enabled) Modifier else Modifier.semantics { disabled() })
-            .dim(!enabled && !busy)
+            .graphicsLayer { alpha = shade }
             .press { if (enabled && !busy) onClick() }
             .height(height)
             .clip(CircleShape)
@@ -194,9 +221,12 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (busy) {
-            Spinner(fg)
-            HGap(8.dp)
+        // 도는 표시가 끼어들 때 이름이 툭 밀리지 않고 비켜난다
+        AnimatedVisibility(busy, enter = fadeIn(tween(160)) + expandHorizontally(tween(160)), exit = fadeOut(tween(100)) + shrinkHorizontally(tween(160))) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spinner(fg)
+                HGap(8.dp)
+            }
         }
         Txt(label, Type.Label, color = fg, maxLines = 1)
     }
@@ -242,7 +272,7 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
             .clip(CircleShape)
             .background(fill)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(label, Type.Label, color = ink, maxLines = 1)
@@ -300,6 +330,13 @@ fun InfoDot(modifier: Modifier = Modifier, onClick: () -> Unit) {
     }
 }
 
+/** 글머리 점. 글씨를 키워도 [style] 의 첫 줄 가운데에 온다 */
+@Composable
+fun Dot(style: TextStyle = Type.Soft) {
+    val line = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Box(Modifier.padding(top = ((line - 6.dp) / 2).coerceAtLeast(0.dp)).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
+}
+
 /** 얇은 나눔 줄 */
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
@@ -349,6 +386,8 @@ fun pullCloses(y: Float, height: Int, speed: Float, flick: Float): Boolean =
 fun BoxScope.Sheet(
     visible: Boolean,
     onDismiss: () -> Unit,
+    /** 화면 읽기가 시트가 열렸을 때 읽는 이름 */
+    name: String,
     haze: HazeState? = null,
     side: Int = 0,
     /** 시트를 연 채로 다른 것을 보일 때 바꾼다. 바뀌면 맨 위부터 보인다 */
@@ -370,7 +409,13 @@ fun BoxScope.Sheet(
                 .fillMaxSize()
                 // 끌어내린 만큼 뒤 화면이 밝아진다
                 .drawBehind { drawRect(Ink.Stage, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
-                .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
+                .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) }
+                // 화면 읽기: 바깥을 눌러 닫을 수 있고, 화면을 다 덮는 이 칸이 뒤의 셔터와 모드를 읽기 순서에서 가린다
+                .semantics {
+                    contentDescription = "시트 닫기"
+                    traversalIndex = 1f
+                    onClick { dismiss(); true }
+                },
         )
     }
     AnimatedVisibility(
@@ -386,11 +431,15 @@ fun BoxScope.Sheet(
         exit = if (side == 0) slideOutVertically(targetOffsetY = { it }) else slideOutHorizontally(targetOffsetX = { if (side > 0) it else -it }),
     ) {
         val scroll = key(page) { rememberScrollState() }
+        val pane = Modifier.semantics {
+            paneTitle = name
+            isTraversalGroup = true
+        }
         val shape = remember(side) { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
         if (side == 0) {
             DisposableEffect(Unit) { onDispose { pull.y = 0f } }
             Column(
-                Modifier
+                pane
                     .fillMaxWidth()
                     .offset { IntOffset(0, pull.y.roundToInt()) }
                     .onSizeChanged { pull.height = it.height }
@@ -413,7 +462,7 @@ fun BoxScope.Sheet(
             }
         } else {
             Column(
-                Modifier
+                pane
                     .padding(8.dp)
                     .fillMaxHeight()
                     .fillMaxWidth(0.55f)
@@ -494,15 +543,18 @@ fun KeepAwake(on: Boolean) {
     }
 }
 
-/** 새 화면이 열릴 때 살짝 올라오며 나타난다. 앞 화면과 겹치지 않아 카메라를 두 번 켜지 않는다 */
+/**
+ * 새 화면이 열릴 때 옆에서 살짝 미끄러져 온다. 들어갈 때는 오른쪽에서, 돌아올 때([back])는 왼쪽에서.
+ * 앞 화면과 겹치지 않아 카메라를 두 번 켜지 않는다
+ */
 @Composable
-fun Arrive(content: @Composable () -> Unit) {
+fun Arrive(back: Boolean = false, content: @Composable () -> Unit) {
     val come = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { come.animateTo(1f, spring(dampingRatio = 1f, stiffness = 380f)) }
+    LaunchedEffect(Unit) { Lively.ask(); come.animateTo(1f, spring(dampingRatio = 1f, stiffness = 380f)) }
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             alpha = come.value
-            translationY = 24.dp.toPx() * (1f - come.value)
+            translationX = (if (back) -32 else 32).dp.toPx() * (1f - come.value)
         },
     ) { content() }
 }

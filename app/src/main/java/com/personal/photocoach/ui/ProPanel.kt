@@ -143,7 +143,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 }
             }
             ProTab.WB -> {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in WbPreset.entries) {
                         val on = v.kelvin == null && p == v.wb
                         Chip(p.label, on) { c.setWb(p) }

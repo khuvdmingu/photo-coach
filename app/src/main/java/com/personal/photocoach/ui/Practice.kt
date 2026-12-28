@@ -185,7 +185,7 @@ fun LazyListScope.practiceShelf(content: Content, done: Set<String>, openQuiz: (
             Txt(when (tried) {
                 0 -> ids.size.toString() + "가지"
                 ids.size -> "모두 해 봤어요"
-                else -> ids.size.toString() + "가지 가운데 " + tried + "가지 해 봤어요"
+                else -> ids.size.toString() + "가지 가운데 " + tried + "가지"
             }, Type.Meta, color = if (tried == ids.size) Ink.Good else Ink.TextSoft)
         }
         VGap(12.dp)
@@ -320,7 +320,7 @@ fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: (
                 }
             }
         }
-        VGap(8.dp)
+        // 칩마다 누르는 자리가 위아래로 4dp 씩 넓어 줄 사이는 이미 8dp 다
     }
     // 글이 바뀔 때마다 시트 높이가 달라져 사진이 위아래로 움직이지 않게 자리를 미리 잡아 둔다
     Column(Modifier.fillMaxWidth().heightIn(min = 152.dp)) {

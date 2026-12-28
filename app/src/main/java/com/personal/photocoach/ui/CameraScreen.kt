@@ -31,7 +31,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -480,7 +479,9 @@ fun CameraScreen(
         if (d < -180f) d += 360f
         rotTarget += d
     }
-    val rot by animateFloatAsState(rotTarget, label = "rot")
+    // 도는 움직임은 버튼마다 그릴 때만 한다(upright). 여기서 하면 도는 동안 화면 전체를 프레임마다 다시 짠다
+    val rot = rotTarget
+    LaunchedEffect(rot) { Lively.ask() }
     val quarter = when (hold) {
         90 -> 3
         270 -> 1
@@ -947,8 +948,11 @@ fun CameraScreen(
     }
 
     /** 세는 사이나 말하는 사이에 모드를 바꿨으면 카메라가 그 모드로 열린 뒤에 찍는다 */
-    suspend fun untilReady() {
-        withTimeoutOrNull(4_000) { while (!mayShoot()) delay(50) }
+    suspend fun untilReady(): Boolean = withTimeoutOrNull(4_000) { while (!mayShoot()) delay(50) } != null
+
+    /** 기다려도 카메라가 준비되지 않았다. 찍힌 줄 알고 자리를 뜨지 않게 알린다 */
+    fun tellNotTaken() {
+        notice = Notice("카메라가 아직 준비되지 않아 찍지 못했어요. 다시 눌러 주세요.", bad = true)
     }
 
     fun shoot() {
@@ -975,14 +979,20 @@ fun CameraScreen(
                 delay(1000)
             }
             countdown = 0
-            untilReady()
+            if (!untilReady()) {
+                tellNotTaken()
+                return@launch
+            }
             takeNow()
             // 여럿이 찍을 때 눈 감은 사람이 없는 장을 고르게. 한 장씩 찍는 때와 오래 여는 사진은 뺀다. 셔터를 누르면 그만둔다
             // 오래 여는 사진인지는 누른 바로 뒤에 본다. 일찍 끝나거나 실패하면 표시가 먼저 지워진다
             if (!prefs.timerThree || series != null || trying != null || slowShot) return@launch
             repeat(2) {
                 delay(BURST_MS)
-                untilReady()
+                if (!untilReady()) {
+                    tellNotTaken()
+                    return@launch
+                }
                 takeNow()
                 if (slowShot) return@launch
             }
@@ -1007,6 +1017,12 @@ fun CameraScreen(
     // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
     val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || zoomed != null
     val pressed by rememberUpdatedState { shoot() }
+    // 시트를 열면 듣기도, 말로 시킨 촬영도 그만둔다. 시트 뒤에서 말없이 찍히지 않게
+    LaunchedEffect(covered) {
+        if (!covered) return@LaunchedEffect
+        voiceJob?.cancel()
+        voice.cancel()
+    }
     DisposableEffect(covered) {
         if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
         onDispose { ShutterKeys.onPress = null }
@@ -1027,13 +1043,14 @@ fun CameraScreen(
                 }
                 is VoiceCmd.Mode -> setMode(c.mode)
                 is VoiceCmd.Zoom -> controller.setZoom(c.ratio)
+                is VoiceCmd.ZoomBy -> controller.setZoom(controller.zoom.value * c.factor)
                 is VoiceCmd.Warm -> warm(warmth + 0.35f * c.dir)
                 is VoiceCmd.Bright -> controller.setExposureEv((controller.exposure.value?.evOf(controller.exposureIndex.value) ?: 0f) + 0.7f * c.dir)
                 is VoiceCmd.Timer -> setTimer(c.seconds)
                 is VoiceCmd.SetFlash -> flash = c.flash
                 is VoiceCmd.SetRatio -> setRatio(c.ratio)
                 is VoiceCmd.SetScene -> setScene(c.scene)
-                VoiceCmd.Shoot -> Unit
+                VoiceCmd.Shoot, VoiceCmd.Keep -> Unit
             }
         }
         notifyUser(parser.describe(cmds))
@@ -1043,8 +1060,12 @@ fun CameraScreen(
                 delay(700)
                 // "야간 모드로 찍어" 처럼 모드도 바꿨으면 카메라가 그 모드로 열린 뒤에 찍는다
                 withTimeoutOrNull(4000) { controller.bound.first { it.failed || it.ready && it.mode == mode } }
-                untilReady()
-                shoot()
+                // 세고 있던 타이머가 있으면 곧 찍히니 둔다. 다시 누르면 타이머가 멈춘다
+                when {
+                    timerJob?.isActive == true -> Unit
+                    untilReady() -> shoot()
+                    else -> tellNotTaken()
+                }
             }
         }
     }
@@ -1057,14 +1078,15 @@ fun CameraScreen(
     }
     LaunchedEffect(voiceState) {
         if (voiceState is VoiceState.Error) {
-            delay(2500)
+            delay(patience?.calculateRecommendedTimeoutMillis(2500L, containsText = true) ?: 2500L)
             voice.clearError()
         }
     }
 
     fun onMic() {
         when {
-            voiceState is VoiceState.Listening -> voice.stop()
+            // 멈추라고 했는데도 인식기가 답이 없으면, 한 번 더 누를 때 아주 끝낸다
+            voiceState is VoiceState.Listening -> if (voice.stopping) voice.cancel() else voice.stop()
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
                 voiceAsk += 1
             else -> askMic.launch(Manifest.permission.RECORD_AUDIO)
@@ -1292,7 +1314,7 @@ fun CameraScreen(
                 framing.toggle()
             }
             if (!simple && !few) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { move(onOpenGlossary) }
-            if (bare) IconBtn(if (more) Ic.Close else Ic.MoreHoriz, rot, if (more) "버튼 접기" else "버튼 더 보기") { more = !more }
+            if (bare) CompositionLocalProvider(LocalPop provides false) { IconBtn(if (more) Ic.Close else Ic.MoreHoriz, rot, if (more) "버튼 접기" else "버튼 더 보기") { more = !more } }
         }
     }
 
@@ -1670,7 +1692,7 @@ fun CameraScreen(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .statusBarsPadding(),
             ) {
-                CompositionLocalProvider(LocalOver provides bareTop) { topIcons() }
+                CompositionLocalProvider(LocalOver provides bareTop, LocalPop provides more) { topIcons() }
                 if (!landscape) {
                     if (!simple && !few) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
@@ -1820,7 +1842,7 @@ fun CameraScreen(
                     )
                 }
             }
-            Sheet(visible = showLooks && !clear, onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
+            Sheet(visible = showLooks && !clear, name = "색감", onDismiss = { showLooks = false }, haze = hz, side = sheetSide) {
                 LooksContent(
                     looks = content.looks,
                     picks = content.picks[scene.id].orEmpty(),
@@ -1883,7 +1905,7 @@ fun CameraScreen(
             if (shot != null) keptShot[0] = shot
             // 밖에서 정해 둬야 사진이 바뀔 때 시트 내용도 바뀐다 (배열만 잡으면 Compose 가 건너뛴다)
             val shownShot = shot ?: keptShot[0]
-            Sheet(visible = shot != null, onDismiss = { review = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = shot != null, name = "돌아보기", onDismiss = { review = null }, haze = hz, side = sheetSide) {
                 val shot = shownShot
                 if (shot != null) ShotCard(shot, content.framing, content.review, content.term(shot.lesson.term), numbers = uiLevel == UiLevel.ADVANCED,
                     close = { review = null },
@@ -1906,11 +1928,11 @@ fun CameraScreen(
             val lastFour = remember { arrayOfNulls<List<Uri>>(1) }
             if (four != null) lastFour[0] = four
             val shownFour = four ?: lastFour[0]
-            Sheet(visible = four != null, onDismiss = { compared = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = four != null, name = content.series.getValue("title"), onDismiss = { compared = null }, haze = hz, side = sheetSide) {
                 if (shownFour != null) SeriesCard(shownFour, content.series, onGallery = ::openGallery) { compared = null }
             }
             val shownSpot = keepLast(spot)
-            Sheet(visible = spot != null, onDismiss = { spot = null; review = backTo }, haze = hz, side = sheetSide) {
+            Sheet(visible = spot != null, name = "주인공 살리기", onDismiss = { spot = null; review = backTo }, haze = hz, side = sheetSide) {
                 val focused = shownSpot
                 if (focused != null) SpotlightCard(
                     focused, content.spotlight, content.subjects.keys, spotSaving, unsaved, spotMood,
@@ -1921,13 +1943,13 @@ fun CameraScreen(
                 )
             }
             val shownMade = keepLast(made)
-            Sheet(visible = made != null, onDismiss = { made = null; review = backTo }, haze = hz, side = sheetSide) {
+            Sheet(visible = made != null, name = "결과 카드", onDismiss = { made = null; review = backTo }, haze = hz, side = sheetSide) {
                 val card = shownMade
                 if (card != null) CardReveal(card, content.card.getValue("saved"), low = landscape,
                     onOpen = { shutterFx.paper(feel) }, onSend = { share(card) }, onClose = { made = null; review = backTo })
             }
             val shownRecolor = keepLast(recolor)
-            Sheet(visible = recolor != null, onDismiss = { recolor = null; review = backTo }, haze = hz, side = sheetSide) {
+            Sheet(visible = recolor != null, name = content.recolor.getValue("title"), onDismiss = { recolor = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownRecolor
                 if (target != null) RecolorCard(
                     target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
@@ -1940,7 +1962,7 @@ fun CameraScreen(
                 )
             }
             val shownCut = keepLast(cutting)
-            Sheet(visible = cutting != null, onDismiss = { cutting = null; review = backTo }, haze = hz, side = sheetSide) {
+            Sheet(visible = cutting != null, name = content.cut.getValue("title"), onDismiss = { cutting = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownCut
                 if (target != null) CutCard(
                     target.first, content.cut, known = target.second, saving = cutSaving, unsaved = unsaved, low = landscape,
@@ -1953,7 +1975,7 @@ fun CameraScreen(
             val lastPhoto = remember { arrayOfNulls<PickedPhoto>(1) }
             if (photo != null) lastPhoto[0] = photo
             val shownPhoto = photo ?: lastPhoto[0]
-            Sheet(visible = photo != null, onDismiss = { picked = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = photo != null, name = "이 사진처럼 찍기", onDismiss = { picked = null }, haze = hz, side = sheetSide) {
                 val photo = shownPhoto
                 if (photo != null) RecipeCard(
                     photo, content.recipe, numbers = advanced,
@@ -1981,7 +2003,7 @@ fun CameraScreen(
                 openTerm = null
             }
             val shownTerm = keepLast(t)
-            Sheet(visible = t != null, onDismiss = closeTerm, haze = hz, side = sheetSide, page = shownTerm?.id) {
+            Sheet(visible = t != null, name = shownTerm?.title ?: "용어", onDismiss = closeTerm, haze = hz, side = sheetSide, page = shownTerm?.id) {
                 val t = shownTerm
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
@@ -2052,7 +2074,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
         // 색 있는 우표 대신 아이콘만. 입혀 둔 것이 있으면 아래에 점 하나
         Box(described.size(52.dp).clip(CircleShape).background(over()), contentAlignment = Alignment.Center) {
             Icon(Ic.Palette, tint = Ink.Text, size = 24.dp)
-            if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(4.dp).clip(CircleShape).background(Ink.Text))
+            if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).clip(CircleShape).background(Ink.Text))
         }
         return
     }
@@ -2061,7 +2083,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
             Stamp(now, Modifier.size(width = 48.dp, height = 40.dp), scene = !film)
         } else {
             // 색감 없이 색온도나 만든 색만 입혀져 있을 때도 알아보게
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = if (active) Ink.Primary else Ink.Text, size = 22.dp) }
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = if (active) Ink.Primary else Ink.Text, size = 24.dp) }
         }
     }
     if (upright && showText) {

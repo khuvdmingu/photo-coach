@@ -604,8 +604,8 @@ fun ColumnScope.ShotCard(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ToolTile(Ic.CenterFocusStrong, "주인공 살리기", Modifier.weight(1f), onSpotlight)
         ToolTile(Ic.Palette, "색감 바꾸기", Modifier.weight(1f), onRecolor)
-        ToolTile(Ic.AspectRatio, "자르기", Modifier.weight(1f), onCut)
-        ToolTile(Ic.Label, "결과 카드 만들기", Modifier.weight(1f)) { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
+        ToolTile(Ic.Crop, "자르기", Modifier.weight(1f), onCut)
+        ToolTile(Ic.ArtTrack, "결과 카드 만들기", Modifier.weight(1f)) { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
     }
     VGap(8.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {

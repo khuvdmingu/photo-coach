@@ -133,12 +133,12 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                         Modifier
                             .fillMaxWidth()
                             .press { show(t) }
-                            .padding(horizontal = 24.dp, vertical = 14.dp)
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
                             .semantics { stateDescription = if (got) "읽음" else "새 용어" },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Primary))
-                        HGap(14.dp)
+                        HGap(12.dp)
                         Column(Modifier.weight(1f)) {
                             Txt(t.title, Type.Title)
                             VGap(2.dp)
@@ -152,10 +152,10 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
             }
         }
 
-        Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
+        Sheet(visible = quiz, name = "구도 찾기", onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
 
         val shown = keepLast(open)
-        Sheet(visible = open != null, onDismiss = { open = null }, page = shown?.id) {
+        Sheet(visible = open != null, name = shown?.title ?: "용어", onDismiss = { open = null }, page = shown?.id) {
             val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }

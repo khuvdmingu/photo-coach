@@ -14,6 +14,10 @@ sealed interface VoiceCmd {
     data object ClearLook : VoiceCmd
     data class Mode(val mode: CaptureMode) : VoiceCmd
     data class Zoom(val ratio: Float) : VoiceCmd
+    /** 지금 배율의 몇 배로. 1 보다 크면 당기고 작으면 넓힌다 */
+    /** 하던 대로 둔다 */
+    data object Keep : VoiceCmd
+    data class ZoomBy(val factor: Float) : VoiceCmd
     /** +1 따뜻하게, -1 차갑게 */
     data class Warm(val dir: Int) : VoiceCmd
     /** +1 밝게, -1 어둡게 */
@@ -53,17 +57,36 @@ class VoiceParser(private val looks: List<Look>) {
             return true
         }
 
+        // "야간 모드 끄지 마": 하던 대로 두라는 말이다. 거기까지는 아무것도 하지 않는다
+        val kept = eatRe(keepWord)
+
         // 원래대로
-        if (eatAny("원래대로", "원본으로", "기본색") || eatRe(clearLookWord)) {
+        if (eatAny("원래대로", "원본으로", "기본색", "원래색") || eatRe(clearLookWord)) {
             out += VoiceCmd.ClearLook
         }
 
+        // "2011 정사각형 SNS 꺼": 색감 이름에 든 '정사각형' 은 비율이 아니다
+        t = t.replace(snsOffWord, "sns")
+        // "플래시랑 타이머 꺼": 둘 다 끄라는 말이다
+        t = t.replace(bothOffWord, "$1꺼")
+        // "광각 꺼", "망원 말고": 1배로 돌아간다. "확대하지 마": 배율을 그대로 둔다
+        val plainZoom = eatRe(zoomOffWord)
+        val held = eatRe(zoomKeepWord)
+
+        // 찍지 말라는 말은 맨 먼저 뺀다. 남은 '찍', '촬영' 만 찍으라는 말이다
+        while (eatRe(noShootWord)) Unit
+        // "10초 말고 3초", "정사각형 말고 3대4": 말고 앞의 것은 버린다
+        while (eatRe(insteadWord)) Unit
+
+        // "전체 화면 꺼": 카메라의 본래 비율로 돌아간다. 다른 비율도 말했으면 그쪽이다
+        val plainRatio = eatRe(ratioOffWord)
         // 비율은 색감 이름보다 먼저 ('정사각' 이 들어간 색감이 있다)
         val ratio = when {
             eatAny("정사각형", "정사각", "1대1", "일대일", "1:1", "11비율") -> Ratio.R1_1
-            eatAny("9대16", "구대십육", "9:16", "세로로길게") -> Ratio.R9_16
+            eatAny("9대16", "구대십육", "9:16", "16대9", "십육대구", "16:9", "세로로길게") -> Ratio.R9_16
             eatAny("3대4", "삼대사", "3:4", "4대3", "사대삼") -> Ratio.R3_4
             eatAny("꽉채워", "꽉차게", "전체화면", "풀화면", "화면꽉") -> Ratio.FULL
+            plainRatio -> Ratio.R3_4
             else -> null
         }
 
@@ -71,31 +94,52 @@ class VoiceParser(private val looks: List<Look>) {
         val wantFilm = t.contains("영화") || t.contains("감독")
         var look: Look? = null
         if (out.none { it is VoiceCmd.ClearLook }) {
+            // "흑백 꺼줘", "흑백 말고 폴라로이드": 끄라는 이름은 고르지 않는다
+            var off = false
+            for ((alias, _) in aliasIndex) {
+                val i = t.indexOf(alias)
+                val m = if (i < 0) null else lookOffTail.find(t.substring(i + alias.length))
+                if (m != null) {
+                    t = t.removeRange(i, i + alias.length + m.value.length)
+                    off = true
+                }
+            }
             for ((alias, l) in aliasIndex) {
-                if (t.contains(alias)) {
+                val i = t.indexOf(alias)
+                // "부모님 찍어줘", "계단에서 찍어" 는 찍을 것이나 자리를 말한 것이다
+                if (i >= 0 && (alias !in everyday || asLook.containsMatchIn(t.substring(i + alias.length)))) {
                     look = l
                     eat(alias)
                     break
                 }
             }
-            if (look == null) {
-                val y = findYear(t)
-                if (y != null) {
+            // "1970년대 말고 1990년대": 끄라는 때를 빼고 남은 말에서 다시 찾는다
+            while (look == null) {
+                val y = findYear(t) ?: break
+                val i = t.indexOf(y.third)
+                val m = lookOffTail.find(t.substring(i + y.third.length))
+                if (m != null) {
+                    t = t.removeRange(i, i + y.third.length + m.value.length)
+                    off = true
+                } else {
                     look = byYear(y.first, y.second, if (wantFilm) LookGroup.FILM else LookGroup.ERA)
                     eat(y.third)
                 }
             }
+            if (off && look == null) out += VoiceCmd.ClearLook
         }
         look?.let { out += VoiceCmd.SetLook(it) }
 
-        // 모드
+        // 모드. 끄라는 말이면 사진 모드로 돌아간다 ("야간 모드 말고 인물 모드" 는 인물)
+        val leaving = eatRe(modeOffWord)
         val mode = when {
             eatAny("야간모드", "야간", "밤모드", "나이트", "야경", "밤사진") -> CaptureMode.NIGHT
             eatAny("인물모드", "배경흐림", "배경흐리게", "아웃포커스", "보케") -> CaptureMode.PORTRAIT
             eatAny("hdr", "에이치디알", "에이치디아르") -> CaptureMode.HDR
             eatAny("얼굴보정", "뽀샵", "피부보정") -> CaptureMode.RETOUCH
-            eatAny("프로모드", "수동모드") || proWord.find(t)?.let { eat(it.value) } == true -> CaptureMode.PRO
+            eatAny("프로모드", "수동모드", "수동으로") || proWord.find(t)?.let { eat(it.value) } == true -> CaptureMode.PRO
             eatAny("사진모드", "자동모드", "일반모드", "기본모드") -> CaptureMode.PHOTO
+            leaving -> CaptureMode.PHOTO
             else -> null
         }
         mode?.let { out += VoiceCmd.Mode(it) }
@@ -107,8 +151,14 @@ class VoiceParser(private val looks: List<Look>) {
             eat(zoom.second)
         } else if (eat("초광각") || eat("광각") || eat("넓게")) {
             out += VoiceCmd.Zoom(0.6f)
-        } else if (eat("망원")) {
+        } else if (eatRe(teleWord)) {
             out += VoiceCmd.Zoom(3f)
+        } else if (eatRe(zoomOutWord)) {
+            out += VoiceCmd.ZoomBy(1 / 1.5f)
+        } else if (eatAny("더당겨", "당겨줘", "확대", "줌인", "줌해")) {
+            out += VoiceCmd.ZoomBy(1.5f)
+        } else if (plainZoom) {
+            out += VoiceCmd.Zoom(1f)
         }
 
         // 타이머
@@ -138,15 +188,25 @@ class VoiceParser(private val looks: List<Look>) {
 
         // 색온도, 밝기
         when {
-            eatAny("따뜻", "따듯", "노랗게", "노란", "포근") -> out += VoiceCmd.Warm(1)
-            eatAny("차갑", "차게", "시원", "파랗게", "푸르게") -> out += VoiceCmd.Warm(-1)
+            // '덜 따뜻하게', '따뜻하지 않게' 는 반대로
+            eatRe(lessWarm) -> out += VoiceCmd.Warm(-1)
+            eatRe(lessCool) -> out += VoiceCmd.Warm(1)
+            eatRe(warmWord) -> out += VoiceCmd.Warm(1)
+            eatRe(coolWord) -> out += VoiceCmd.Warm(-1)
         }
         when {
+            eatRe(lessBright) -> out += VoiceCmd.Bright(-1)
+            eatRe(lessDark) -> out += VoiceCmd.Bright(1)
             // '너무 밝아' 는 불평이라 반대로
-            eatAny("너무밝", "눈부셔", "밝기낮", "밝기내려", "밝기줄") -> out += VoiceCmd.Bright(-1)
-            eatAny("너무어두", "너무어둡", "밝기올려", "밝기높") -> out += VoiceCmd.Bright(1)
-            eatAny("밝게", "밝혀", "환하게", "밝아") -> out += VoiceCmd.Bright(1)
-            eatAny("어둡게", "어둡", "어두워") -> out += VoiceCmd.Bright(-1)
+            eatAny("너무밝", "눈부셔") || eatRe(brightDown) -> out += VoiceCmd.Bright(-1)
+            eatAny("너무어두", "너무어둡") || eatRe(brightUp) -> out += VoiceCmd.Bright(1)
+            // '얼굴이 어두워', '안 밝아' 도 불평이다. 바라는 말은 '밝게', '어둡게' 처럼 '게' 로 끝난다
+            eatAny("안밝아", "밝지않아") -> out += VoiceCmd.Bright(1)
+            eatAny("안어두워", "어둡지않아") -> Unit
+            eatRe(brightWord) -> out += VoiceCmd.Bright(1)
+            eatAny("어둡게", "어두운느낌") -> out += VoiceCmd.Bright(-1)
+            eatAny("어두워", "어둡") -> out += VoiceCmd.Bright(1)
+            eatAny("밝아") -> out += VoiceCmd.Bright(-1)
         }
 
         // 장면
@@ -162,7 +222,9 @@ class VoiceParser(private val looks: List<Look>) {
         scene?.let { out += VoiceCmd.SetScene(it) }
 
         // '촬영 모드', '셔터 소리' 는 찍으라는 말이 아니다
-        if (eatAny("찍어", "치즈", "찰칵", "김치", "셔터눌러", "셔터쳐") || eatRe(shootWord)) out += VoiceCmd.Shoot
+        if (eatAny("찰칵", "셔터눌러", "셔터쳐") || eatRe(shootWord)) out += VoiceCmd.Shoot
+        // 그대로 두라는 말뿐이면 모르는 말이 아니라 알아들은 것이다
+        if (out.isEmpty() && (kept || held)) out += VoiceCmd.Keep
         return out
     }
 
@@ -173,6 +235,8 @@ class VoiceParser(private val looks: List<Look>) {
             VoiceCmd.ClearLook -> "원래 색"
             is VoiceCmd.Mode -> c.mode.label
             is VoiceCmd.Zoom -> trimZoom(c.ratio) + "배"
+            VoiceCmd.Keep -> "그대로 둘게요"
+            is VoiceCmd.ZoomBy -> if (c.factor > 1f) "더 당기기" else "더 넓게"
             is VoiceCmd.Warm -> if (c.dir > 0) "따뜻하게" else "차갑게"
             is VoiceCmd.Bright -> if (c.dir > 0) "밝게" else "어둡게"
             is VoiceCmd.Timer -> if (c.seconds == 0) "타이머 끔" else "타이머 ${c.seconds}초"
@@ -254,29 +318,83 @@ class VoiceParser(private val looks: List<Look>) {
 
         /** (배율, 먹을 글자) */
         fun findZoom(t: String): Pair<Float, String>? {
-            Regex("(\\d+(?:\\.\\d+)?)배").find(t)?.let { return it.groupValues[1].toFloat() to it.value }
+            Regex("(\\d+(?:\\.\\d+)?)$times").find(t)?.let { return it.groupValues[1].toFloat() to it.value }
             // '일점오배', '영점육배' (단일 글자 '오배' 보다 먼저)
             decimalZoom.find(t)?.let {
                 val v = digitWords.getValue(it.groupValues[1]) + digitWords.getValue(it.groupValues[2]) / 10f
                 return v to it.value
             }
             for ((w, v) in zoomWords) {
-                val i = t.indexOf(w + "배")
-                if (i >= 0) return v to (w + "배")
+                // '세배하는 사진', '세뱃돈' 은 3배가 아니다
+                val more = if (w == "세") "(?!하는|하러|하고있|드리|돈)" else ""
+                if (Regex(w + times + more).containsMatchIn(t)) return v to (w + "배")
             }
             return null
         }
 
-        private val clearLookWord = Regex("(필터|색감).{0,2}(꺼|끄|없|빼)")
-        private val timerOffWord = Regex("타이머.{0,3}(꺼|끄|없|안)")
-        private val flashAutoWord = Regex("플래[시쉬].{0,3}자동")
-        private val flashOffWord = Regex("플래[시쉬].{0,3}(꺼|끄|없|안)")
-        private val shootWord = Regex("촬영(?!모드|소리|기록|화면|설정)")
+        /** 배율의 '배'. '이 배경', '한 배우' 는 배율이 아니다 */
+        private const val times = "배(?!경|우|치|터|달|낭|추|열|고파|송)"
+
+        /** 끄거나 말라는 말. 새로 생각나면 여기 한 곳에만 더한다. '마' 는 '엄마', '안' 은 '안경' 에도 있어 앞뒤를 같이 본다 */
+        private const val off = "(?:꺼|끄|끔|없|빼|취소|해제|그만|말고|말아|켜?지(?:마|말|않)|안(?=써|쓸|쓰|켜|할|해|하|돼|되|필요|터(?!져|졌|진)|맞|걸|눌|누르))"
+
+        /** 이름과 끄는 말 사이. '플래시 켜고 마지막에' 처럼 켜라는 말이 끼거나, '야간 모드 플래시 꺼' 처럼 다른 것을 끄라는 말이면 아니다 */
+        private const val gap = "(?:(?!켜|초|\\d|찍|촬영|플래[시쉬]|타이머|필터|색감).)"
+
+        /** 색감을 부르는 말이지만 평소에는 찍을 것이나 자리를 가리키는 말. 색감답게 말했을 때만([asLook]) 고른다 */
+        private val everyday = setOf(
+            "부모님", "계단", "복도", "사막", "파리", "홍콩", "동화", "아가씨", "웨딩", "세븐", "네온", "매직아워", "소실점", "대칭",
+            "어두운방", "첫사진", "거리사진", "잡지사진", "여행영상", "모노", "즉석", "후지", "리코", "청량", "주네", "아이폰",
+            "초록", "녹색", "갈색", "보라", "주황", "오렌지", "원색", "청록",
+        )
+        private val asLook = Regex("^(?:$|느낌|색(?:$|감|으로|로|입|을|톤)|빛으로|필터|필름|효과|톤|풍(?!경|선)|영화|스타일|감성|분위기|시절|처럼|에서찍은(?:것|거|듯|느낌)|같[은이]|으로|로(?!고)|해|적용|입혀|바꿔)")
+        private val snsOffWord = Regex("(?:2011년?)?정사각형?sns(?=$gap{0,3}$off)")
+
+        private val bothOffWord = Regex("(플래[시쉬]|타이머|필터|색감)(?:이?랑|하고|와|과)(?=(?:플래[시쉬]|타이머|필터|색감)$gap{0,4}$off)")
+        private val zoomOffWord = Regex("(?:(?:초?광각|망원(?!경|동|시장)|넓게|줌(?!빼|좀빼|인|아웃))(?:$gap{0,3}$off|(?:으?로)?찍지(?:마|말)))|(?:확대|줌인)(?:를|을|좀)?(?:꺼|끄|취소|해제)|(?:\\d+(?:\\.\\d+)?|[영일이삼사오육칠팔구십한두세네열점]+|다섯|스무)배(?:꺼|끄|취소|해제)")
+        private val zoomKeepWord = Regex("밝기.{0,2}(?:올리|높이|키우|낮추|내리|줄이)지(?:마|말)|(?:더|그만)?(?:확대|축소|줌인|줌아웃|당기|당겨)$gap{0,2}(?:지(?:마|말|않)|그만|말고|안(?=해|하|돼|되))|(?:그만|안)(?:확대|축소|당겨|당기)[가-힣]?")
+        private val zoomOutWord = Regex("줌(?:좀|을)?빼|축소|줌아웃")
+        private val teleWord = Regex("망원(?!경|동|시장)")
+        private val ratioOffWord = Regex("(?:정사각형?|전체화면|풀화면|꽉채우|꽉채워|꽉차게|화면꽉)$gap{0,3}$off")
+        private val brightUp = Regex("밝기.{0,2}(?:올(?!리지)|높(?!이지)|키(?!우지))")
+        private val brightDown = Regex("밝기.{0,2}(?:낮(?!추지)|내(?!리지)|줄(?!이지))")
+
+        private val keepWord = Regex("^.*?(끄|빼|없애|취소하|해제하)지(말고|말아|마|않)")
+        private val insteadWord = Regex("((\\d+(\\.\\d+)?|[영일이삼사오육칠팔구십한두세네열점]+|다섯|스무)(초|배)|정사각형?|\\d+대\\d+|전체화면)말고")
+
+        private val clearLookWord = Regex("(필터|색감)$gap{0,3}$off")
+        private val lookOffTail = Regex("^(?:색감|필터|색|효과|느낌|영화|필름)?(?:을|를|은|는|좀)?$off")
+        private val timerOffWord = Regex("타이머$gap{0,4}$off")
+        private val flashAutoWord = Regex("플래[시쉬].{0,3}자동(?!말고)")
+        private val flashOffWord = Regex("플래[시쉬]$gap{0,4}$off")
+        private val modeOffWord = Regex(
+            "(야간|밤모드|나이트|야경|인물모드|배경흐림|배경흐리게|아웃포커스|보케|hdr|에이치디알|에이치디아르|얼굴보정|뽀샵|피부보정|프로모드|수동모드)(모드)?$gap{0,3}$off",
+        )
+
+        /** '촬영하지 마', '찍어 주지 마', '안 찍을래' */
+        private val noShootWord = Regex("(찍|촬영)(어|하)?주?(지|기|을)?(는|은|좀)?(말|않|취소|그만|중지|마(?!지막|이크|음|치))|(안|그만)(찍|촬영)|(어떻게|언제|어디서|왜|뭘)(찍|촬영)어?")
+
+        /** 사진을 찍자는 말. '촬영 모드', '김치찌개', '치즈케이크' 는 아니다 */
+        private val shootWord = Regex(
+            "촬영(?!모드|소리|기록|화면|설정)|찍(어(?!둔|놓)|자|기(?!모드|설정)|을게|을래)|김치(?!찌개|볶음|전|찜|국|냉면|만두|우동|말이)|치즈(?!케|버|돈|볼|스틱|피자|라면|김밥|떡)",
+        )
+
+        /** 물건을 꾸미는 말('노란 꽃', '시원한 바다')은 색을 바꾸라는 말이 아니다 */
+        private const val asked = "(?!한(?!느낌|색|톤|빛|분위기|필터|사진))"
+        private val warmWord = Regex("(따뜻|따듯|포근)$asked|노랗게|노란(?=느낌|빛|톤|색감|색으로|필터|$)")
+        private val coolWord = Regex("(차갑|차게|시원)$asked|파랗게|푸르게")
+
+        private fun less(stem: String) = Regex("(덜|안)($stem)|($stem)(하?게)?하?지(않|말|마)")
+        private val lessWarm = less("따뜻|따듯|노랗|포근")
+        private val lessCool = less("차갑|차게|시원|파랗")
+        private val lessBright = Regex("(덜|안)(밝게|환하게)|(밝|환하)(게하)?지(않게|말|마)")
+        private val lessDark = Regex("(덜|안)어둡게|어둡(게하)?지(않게|말|마)")
+        private val brightWord = Regex("밝게|밝은느낌|밝혀|밝아지게|밝아져|환하게(?!웃)")
 
         private val digitWords = mapOf(
             "영" to 0, "일" to 1, "이" to 2, "삼" to 3, "사" to 4, "오" to 5, "육" to 6, "칠" to 7, "팔" to 8, "구" to 9,
         )
-        private val decimalZoom = Regex("(영|일|이|삼|사|오)점(일|이|삼|사|오|육|칠|팔|구)배")
+        private val decimalZoom = Regex("(영|일|이|삼|사|오)점(일|이|삼|사|오|육|칠|팔|구)$times")
 
         /** '프로필', '프로그램' 은 프로 모드가 아니다 */
         private val proWord = Regex("프로(?!필|그램|젝트)")
@@ -297,3 +415,15 @@ class VoiceParser(private val looks: List<Look>) {
         }
     }
 }
+
+/** 설정에 보이는 말의 예. 모두 알아듣는지 VoiceParserTest 가 본다 */
+val VoiceExamples = listOf(
+    "\"1970년대\", \"1880년 세피아\", \"옛날 일회용 카메라\"",
+    "\"웨스 앤더슨\", \"왕가위 색감\", \"기생충\"",
+    "\"따뜻하게\", \"덜 밝게\", \"원래대로\"",
+    "\"야간 모드\", \"인물 모드 꺼\", \"두 배\", \"더 당겨\"",
+    "\"정사각형\", \"3초 뒤 찍어\", \"플래시 꺼\"",
+)
+
+/** 듣는 동안 마이크 카드에 보이는 예 */
+const val VOICE_HINT = "예: 1970년대 따뜻하게, 웨스 앤더슨, 야간 모드, 두 배, 3초 뒤 찍어"
