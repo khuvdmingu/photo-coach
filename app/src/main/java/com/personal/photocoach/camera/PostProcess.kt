@@ -145,7 +145,7 @@ object PostProcess {
             ?: Piece(whole, 0f, 0f, 1f, whole.width.toFloat(), whole.height.toFloat())
         if (opened.shrunk && (p.bmp === whole || p.k < 0.99f)) onShrunk()
         val f = cut.frame(p.w, p.h)
-        val out = Bitmap.createBitmap((f.halfW * 2 * p.k).toInt().coerceAtLeast(1), (f.halfH * 2 * p.k).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(side(f.halfW * p.k), side(f.halfH * p.k), Bitmap.Config.ARGB_8888)
         val x = (f.cx - p.left) * p.k
         val y = (f.cy - p.top) * p.k
         val m = Matrix()
@@ -164,6 +164,9 @@ object PostProcess {
         val label = opened.made?.takeIf(::colored)?.removePrefix(MADE)?.trim() ?: "cut"
         return save(context, out, opened.tags, nameOf(context, uri) + "_cut", label)
     }
+
+    /** 반쪽 크기에서 픽셀 수로. 2299.999 가 2299 로 잘리지 않게 한다 */
+    private fun side(half: Float) = (half * 2 + 0.01f).toInt().coerceAtLeast(1)
 
     /** 줄여서 연 큰 사진에서 남길 자리만 더 크게 다시 연다. 더 크게 열 수 없으면 null */
     private fun sharper(context: Context, uri: Uri, o: Opened, cut: Cut): Piece? {
