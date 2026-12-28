@@ -1078,6 +1078,14 @@ fun CameraScreen(
     }
 
     // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
+    /** 고친 사진을 저장했다. 손끝에 톡, 새 사진이 아래 작은 자리에서 한 번 튄다 */
+    fun kept() {
+        shutterFx.land(feel)
+        scope.launch {
+            findLast()
+            landed += 1
+        }
+    }
     val pickSpot = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; spot = uri } }
     fun saveSpot(uri: Uri, glow: Glow, power: Float) {
         if (spotSaving) return
@@ -1090,8 +1098,8 @@ fun CameraScreen(
                 notifyUser(content.spotlight.getValue("failed"))
             } else {
                 if (spot == uri) spot = null
+                kept()
                 notice = Notice(content.spotlight.getValue("saved"), "사진 보기") { openGallery(saved) }
-                findLast()
             }
         }
     }
@@ -1114,8 +1122,8 @@ fun CameraScreen(
                 notifyUser(content.recolor.getValue("failed"))
             } else {
                 if (recolor == uri) recolor = null
+                kept()
                 notice = Notice(content.recolor.getValue("saved"), "사진 보기") { openGallery(saved) }
-                findLast()
             }
         }
     }
@@ -1132,8 +1140,8 @@ fun CameraScreen(
                 notifyUser(content.cut.getValue("failed"))
             } else {
                 if (cutting?.first == uri) cutting = null
+                kept()
                 notice = Notice(content.cut.getValue("saved"), "사진 보기") { openGallery(saved) }
-                findLast()
             }
         }
     }
