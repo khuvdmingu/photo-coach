@@ -290,6 +290,11 @@ class CameraController(private val context: Context) {
             life = CameraLife(owner.lifecycle, { _capturing.value }) {
                 onScreen = it
                 countClosed()
+                // 홈이나 갤러리에 다녀오면 CameraX 가 배율과 밝기를 처음 값으로 되돌린다. 화면에 적힌 값으로 다시 건다
+                if (it) safe {
+                    setZoom(wantZoom)
+                    if (_exposureIndex.value != 0) setExposureIndex(_exposureIndex.value)
+                }
             }
         }
         this.previewView = previewView

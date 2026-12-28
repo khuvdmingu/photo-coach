@@ -85,7 +85,7 @@ class AssetsTest {
     }
 
     @Test fun recolorHasEveryWord() {
-        assertEquals(setOf("title", "reading", "ask", "keep", "edited", "saved", "failed"), root.getJSONObject("recolor").keyNames())
+        assertEquals(setOf("title", "reading", "broken", "ask", "keep", "edited", "saved", "failed"), root.getJSONObject("recolor").keyNames())
     }
 
     /** 용어마다 갈래가 있고, 갈래마다 용어가 있다 */

@@ -52,16 +52,19 @@ half4 main(float2 xy) {
 }
 """
 
-    private fun shader(g: Glow, power: Float, mood: SpotMood, w: Float, h: Float) = RuntimeShader(SRC).apply {
+    private fun RuntimeShader.setParams(g: Glow, power: Float, mood: SpotMood, w: Float, h: Float): RuntimeShader = apply {
         setFloatUniform("size", w, h)
         setFloatUniform("glow", g.x, g.y, g.rx, g.ry)
         setFloatUniform("power", power.coerceIn(0f, 1f))
         setFloatUniform("film", if (mood == SpotMood.FILM) 1f else 0f)
     }
 
+    /** 화면에 보일 때 다시 쓰는 하나. 서서히 밝아지는 동안 매 프레임 새로 만들지 않는다. 메인에서만 부른다 */
+    private val live by lazy { RuntimeShader(SRC) }
+
     fun effect(g: Glow, power: Float, mood: SpotMood, w: Float, h: Float): RenderEffect =
-        RenderEffect.createRuntimeShaderEffect(shader(g, power, mood, w, h), "content")
+        RenderEffect.createRuntimeShaderEffect(live.setParams(g, power, mood, w, h), "content")
 
     fun render(src: Bitmap, g: Glow, power: Float, mood: SpotMood): Bitmap =
-        LookShader.draw(src, shader(g, power, mood, src.width.toFloat(), src.height.toFloat()))
+        LookShader.draw(src, RuntimeShader(SRC).setParams(g, power, mood, src.width.toFloat(), src.height.toFloat()))
 }

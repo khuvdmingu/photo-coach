@@ -93,7 +93,7 @@ object Band {
         val made = HashMap<Any, FloatArray>()
         val kick = FloatArray((0.22 * RATE).toInt()) { i ->
             val t = i.toDouble() / RATE
-            (0.30 * sin(2 * PI * (52 * t + 3.2 * (1 - exp(-t * 28)))) * exp(-t * 15)).toFloat()
+            (0.30 * sin(2 * PI * (52 * t + 3.2 * (1 - exp(-t * 28)))) * exp(-t * 15) * min(1.0, (0.22 - t) / 0.03)).toFloat()
         }
         val hats = listOf(hat(0.016f), hat(0.030f))
         each(out, 4 * beat) { k, at ->
