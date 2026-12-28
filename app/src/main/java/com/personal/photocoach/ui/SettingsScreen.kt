@@ -154,10 +154,12 @@ fun SettingsScreen(
                         LayoutStyle.OPEN -> Ic.Fullscreen
                         LayoutStyle.FRAMED -> Ic.FitScreen
                         LayoutStyle.CAMERA -> Ic.PhotoCamera
+                        LayoutStyle.PLAIN -> Ic.MoreHoriz
                     }
                     ChoiceRow(icon, s.label, s.desc, s == layout) {
                         layout = s
                         prefs.layout = s
+                        Ink.plain = s == LayoutStyle.PLAIN
                     }
                 }
                 VGap(8.dp)
