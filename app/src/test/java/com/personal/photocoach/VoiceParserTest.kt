@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.coach.LayoutGuide
+import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.Looks
 import com.personal.photocoach.data.Ratio
 import com.personal.photocoach.voice.VoiceCmd
@@ -128,6 +129,38 @@ class VoiceParserTest {
         same(listOf(VoiceCmd.Bright(1)), "너무 어둡게 하지 마", "덜 어둡게", "더 밝게", "어두워", "안 밝아", "너무 어두워 밝게 해줘")
         same(listOf(VoiceCmd.Shoot), "노란 꽃 찍어줘", "따뜻한 커피 찍어")
         same(listOf(VoiceCmd.SetScene(com.personal.photocoach.data.Scene.LANDSCAPE)), "시원한 바다")
+    }
+
+    /** 배율, 비율, 연도도 끄거나 바꾸라는 말을 알아듣는다 */
+    @Test fun hearsOffForZoomRatioAndYear() {
+        same(listOf(VoiceCmd.SetFlash(Flash.OFF)), "플래시 안 터지게", "플래시 안 터뜨리게", "플래시 터지지 않게")
+        same(listOf(VoiceCmd.Timer(0)), "타이머 안 맞춰도 돼", "타이머 안 걸어도 돼")
+        same(emptyList(), "확대하지 마", "당기지 마", "축소하지 마", "줌인 그만", "밝기 낮추지 마")
+        same(listOf(VoiceCmd.Zoom(1f)), "광각 꺼", "망원 꺼줘", "줌 꺼", "넓게 말고 좁게", "확대 취소", "넓게 찍지 마")
+        same(listOf(VoiceCmd.Zoom(3f)), "광각 말고 망원", "망원으로")
+        same(listOf(VoiceCmd.ZoomBy(1 / 1.5f)), "줌 좀 빼줘", "줌 아웃")
+        same(listOf(VoiceCmd.Shoot), "망원경 찍어줘", "망원동에서 찍어")
+        same(parser.parse("1990년대"), "1970년대 말고 1990년대")
+        same(listOf(VoiceCmd.ClearLook), "1970년대 말고")
+        same(listOf(VoiceCmd.SetRatio(Ratio.R3_4)), "전체 화면 꺼", "정사각형 꺼", "전체 화면 말고 3대4")
+        same(listOf(VoiceCmd.Bright(1)), "밝기 좀 올려줘", "밝기를 높여")
+        same(listOf(VoiceCmd.Bright(-1)), "밝기 좀 내려줘", "밝기 줄여")
+        // 앞에 말한 것이 아니라 바로 앞의 것을 끈다
+        same(listOf(VoiceCmd.Mode(CaptureMode.NIGHT), VoiceCmd.SetFlash(Flash.OFF)), "야간 모드 플래시 꺼")
+        same(listOf(VoiceCmd.Zoom(0.6f), VoiceCmd.Timer(0)), "광각 타이머 꺼")
+        same(listOf(VoiceCmd.Timer(0), VoiceCmd.SetFlash(Flash.OFF)), "플래시랑 타이머 꺼")
+    }
+
+    /** 찍을 것이나 자리를 말했을 뿐인데 색감이 바뀌면 안 된다 */
+    @Test fun doesNotPickLookFromThingsToShoot() {
+        for (s in listOf("부모님 찍어줘", "계단에서 찍어", "초록 나무 찍어줘", "보라색 꽃 찍어줘", "후지산 찍어줘", "아이폰 찍어줘", "첫 사진 찍자", "모노레일 찍어줘", "파리에서 찍어줘"))
+            assertEquals(s, listOf(VoiceCmd.Shoot), parser.parse(s))
+        assertEquals(1999, lookOf("초록으로")?.year)
+        assertEquals(2000, lookOf("홍콩 느낌으로 찍어줘")?.year)
+        assertEquals(2016, lookOf("보라색으로 해줘")?.year)
+        assertEquals("s_iphone", lookOf("아이폰처럼")?.id)
+        assertEquals(1980, lookOf("복도")?.year)
+        same(listOf(VoiceCmd.ClearLook), "초록 빼줘", "2011 정사각형 SNS 꺼줘")
     }
 
     @Test fun hearsWideRatioAndManual() {
