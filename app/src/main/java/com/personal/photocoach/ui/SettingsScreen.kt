@@ -1,5 +1,6 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.foundation.ScrollState
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -76,6 +77,8 @@ fun SettingsScreen(
     onDeviceCheck: () -> Unit,
     onGlossary: () -> Unit,
     onReplayOnboarding: () -> Unit,
+    /** 내려 둔 자리 */
+    scroll: ScrollState = rememberScrollState(),
 ) {
     var uiLevel by remember { mutableStateOf(prefs.uiLevel) }
     var layout by remember { mutableStateOf(prefs.layout) }
@@ -103,7 +106,7 @@ fun SettingsScreen(
 
     Column(Modifier.fillMaxSize().background(Ink.Bg).safeDrawingPadding()) {
         BackRow("카메라로", onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 24.dp)) {
             Txt("설정", Type.Display)
             VGap(24.dp)
 
@@ -179,6 +182,11 @@ fun SettingsScreen(
                         labelStyle = s
                         prefs.labelStyle = s
                     }
+                }
+                VGap(8.dp)
+                ToggleRow(Ic.Palette, "색감 목록을 내 화면으로 보기", "우표 그림 대신 지금 카메라에 보이는 장면에 색감을 입혀 보여 줘요.", liveThumbs) {
+                    liveThumbs = it
+                    prefs.liveThumbs = it
                 }
             }
 
@@ -276,10 +284,6 @@ fun SettingsScreen(
                     keepOriginal = it
                     prefs.keepOriginal = it
                 }
-                ToggleRow(Ic.Palette, "색감 목록을 내 화면으로 보기", "우표 그림 대신 지금 카메라에 보이는 장면에 색감을 입혀 보여 줘요.", liveThumbs) {
-                    liveThumbs = it
-                    prefs.liveThumbs = it
-                }
             }
 
             Section("말로 바꾸기") {
@@ -300,8 +304,8 @@ fun SettingsScreen(
             }
 
             Section("더 보기") {
+                LinkRow(Ic.MenuBook, "용어 모음", "사진 용어를 쉽게 풀어 주고, 사진으로 연습도 해 봐요.", onGlossary)
                 LinkRow(Ic.FactCheck, "기기 점검", "이 폰에서 야간, 인물, HDR 처리와 RAW, 켈빈을 쓸 수 있는지 봐요.", onDeviceCheck)
-                LinkRow(Ic.MenuBook, "용어 모음", "지금까지 본 용어를 모아 봐요.", onGlossary)
                 LinkRow(Ic.Replay, "처음 안내 다시 보기", "예시 사진으로 수평을 맞춰 보고 시작 장면을 골라요.", onReplayOnboarding)
             }
             VGap(32.dp)

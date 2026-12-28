@@ -78,6 +78,8 @@ fun Backdrop(view: PreviewView?, params: LookParams, on: Boolean, modifier: Modi
             return@LaunchedEffect
         }
         var last: IntArray? = null
+        // 색을 입히는 셰이더는 한 번만 만든다. 1초에 네 번 새로 만들면 폰이 데워진다
+        val batch = LookShader.Batch()
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 val w = BackdropMath.W
@@ -87,7 +89,7 @@ fun Backdrop(view: PreviewView?, params: LookParams, on: Boolean, modifier: Modi
                     val p = look
                     withContext(Dispatchers.Default) {
                         runCatching {
-                            val seen = if (p.isIdentity) frame else LookShader.render(frame, p)
+                            val seen = if (p.isIdentity) frame else batch.render(frame, p)
                             val px = IntArray(w * h)
                             seen.getPixels(px, 0, w, 0, 0, w, h)
                             BackdropMath.follow(last, BackdropMath.soften(px), 0.35f)

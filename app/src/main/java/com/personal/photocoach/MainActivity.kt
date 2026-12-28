@@ -11,6 +11,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -132,6 +133,8 @@ class MainActivity : ComponentActivity() {
             // 용어 카드에서 "카메라에서 해 보기"를 누른 용어. 한 장 찍거나 그만두면 비운다
             var mission by remember { mutableStateOf<Term?>(null) }
             var glossaryFromSettings by remember { mutableStateOf(false) }
+            // 설정에서 더 들어갔다 돌아오면 보던 자리에. 카메라에서 새로 열면 맨 위부터
+            var settingsScroll by remember { mutableStateOf(ScrollState(0)) }
             // 설정에서 '처음 안내 다시 보기' 로 왔으면 뒤로가기로 설정에 돌아간다 (앱이 뒤로 가지 않게)
             var replaying by remember { mutableStateOf(false) }
             // 배운 용어가 바뀌면 모음 화면이 다시 그려지게 상태로 들고 있는다
@@ -192,7 +195,7 @@ class MainActivity : ComponentActivity() {
                         mission = mission,
                         onMission = { mission = it },
                         onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
-                        onOpenSettings = { route = Route.SETTINGS },
+                        onOpenSettings = { settingsScroll = ScrollState(0); route = Route.SETTINGS },
                         onOpenVlog = { route = Route.VLOG },
                     )
                     Route.VLOG -> {
@@ -222,11 +225,11 @@ class MainActivity : ComponentActivity() {
                         Tappable(prefs) { Arrive(back) {
                             SettingsScreen(
                                 prefs = prefs,
+                                scroll = settingsScroll,
                                 onBack = { route = Route.CAMERA },
                                 onDeviceCheck = { route = Route.DEVICE },
                                 onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
                                 onReplayOnboarding = {
-                                    prefs.onboarded = false
                                     replaying = true
                                     route = Route.ONBOARDING
                                 },

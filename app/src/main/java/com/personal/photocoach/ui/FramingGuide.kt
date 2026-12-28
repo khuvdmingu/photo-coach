@@ -2,6 +2,7 @@ package com.personal.photocoach.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -467,20 +468,21 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
 }
 
 /** 사진을 긴 변 [side] 픽셀로 줄여서 연다. 못 열면 null */
+suspend fun openPhoto(context: Context, uri: Uri, side: Int): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            val size = info.size
+            val scale = (side.toFloat() / maxOf(size.width, size.height)).coerceAtMost(1f)
+            decoder.setTargetSize((scale * size.width).roundToInt().coerceAtLeast(1), (scale * size.height).roundToInt().coerceAtLeast(1))
+        }.asImageBitmap()
+    }.getOrNull()
+}
+
+/** [openPhoto] 로 연 사진. produceState 는 열쇠가 바뀌어도 앞 값을 들고 있어, 사진을 바꾸면 앞 사진이 남지 않게 key 로 새로 만든다 */
 @Composable
 fun rememberPhoto(uri: Uri, side: Int): State<ImageBitmap?> {
     val context = LocalContext.current
-    return produceState<ImageBitmap?>(null, uri) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                    val size = info.size
-                    val scale = (side.toFloat() / maxOf(size.width, size.height)).coerceAtMost(1f)
-                    decoder.setTargetSize((scale * size.width).roundToInt().coerceAtLeast(1), (scale * size.height).roundToInt().coerceAtLeast(1))
-                }.asImageBitmap()
-            }.getOrNull()
-        }
-    }
+    return key(uri) { produceState<ImageBitmap?>(null, uri) { value = openPhoto(context, uri, side) } }
 }
 
 /** Ultra HDR 사진을 보여 주는 동안만 창을 HDR 로 바꾼다. 카메라 화면까지 밝아지지 않게 나가면 되돌린다 */

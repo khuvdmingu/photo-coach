@@ -74,6 +74,38 @@ class VlogTest {
     }
 
     /** 배경음악: 영상 길이에 딱 맞고, 찢어지지 않고, 내내 들리다가 끝에서 잦아든다 */
+    /** 지운 뒤에 다른 컷을 옮기고 되돌려도 제자리로 온다 */
+    @Test fun restoredClipKeepsItsPlaceAfterAMove() {
+        val store = VlogStore(tmp.root)
+        for ((i, c) in "abcd".withIndex()) store.newFile(day, LocalTime.of(10, i)).writeText(c.toString())
+        fun now() = store.clips(day).joinToString("") { it.file.readText() }
+        val b = store.clips(day)[1]
+        store.delete(b)
+        assertTrue(store.move(store.clips(day).last(), -1))
+        assertEquals("adc", now())
+        assertTrue(store.restore(b))
+        assertEquals("abdc", now())
+        assertFalse(store.move(store.clips(day).first(), -1))
+    }
+
+    /** 시계가 뒤로 가도 방금 찍은 컷이 맨 뒤다. 보통 날에는 차례를 적지 않는다 */
+    @Test fun newestClipIsLastWhenTheClockGoesBack() {
+        val store = VlogStore(tmp.root)
+        fun take(h: Int, c: String) = store.newFile(day, LocalTime.of(h, 0)).also { it.writeText(c); store.shot(it) }
+        take(10, "a")
+        take(11, "b")
+        assertFalse(java.io.File(tmp.root, "$day/order.txt").exists())
+        take(9, "c")
+        take(12, "d")
+        assertEquals("abcd", store.clips(day).joinToString("") { it.file.readText() })
+    }
+
+    @Test fun titleKeepsWholeLetters() {
+        val face = "\uD83D\uDE00"
+        assertEquals("a".repeat(19), VlogStore.titleOf("a".repeat(19) + face, 20))
+        assertEquals("a".repeat(18) + face, VlogStore.titleOf("a".repeat(18) + face, 20))
+    }
+
     @Test fun musicFitsTheMovie() {
         for (m in listOf(Music.CALM, Music.BRIGHT)) for (sec in listOf(1.95, 5.95, 23.95)) {
             val pcm = Band.play(m, sec)
@@ -161,6 +193,6 @@ class VlogTest {
     @Test fun shotOrderAndWords() {
         assertEquals(listOf("wide", "middle", "close", "again", "middle"), (0..4).map { VlogStore.nextShot(it) })
         val w = JSONObject(File("src/main/assets/coach/tips.json").readText(Charsets.UTF_8)).getJSONObject("vlog")
-        for (k in listOf("wide", "again", "middle", "close", "past", "empty", "cut", "full", "not_ready", "done", "failed", "busy", "open_failed", "title_hint", "title_note", "sharp_note")) assertTrue(k, w.getString(k).isNotBlank())
+        for (k in listOf("wide", "again", "middle", "close", "past", "empty", "cut", "full", "not_ready", "done", "failed", "busy", "open_failed", "title_hint", "title_note", "sharp_note", "done_muted", "done_plain", "done_smaller", "done_plain_smaller", "done_muted_smaller")) assertTrue(k, w.getString(k).isNotBlank())
     }
 }

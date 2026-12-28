@@ -2,16 +2,20 @@ package com.personal.photocoach.vlog
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
+import android.util.LruCache
 import android.view.Surface
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
@@ -147,6 +151,7 @@ import java.time.LocalTime
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -347,6 +352,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                         }
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
+                            store.shot(file)
                             fx.good(feel.pref)
                             if (!heard && !gaveUp) message = words["no_sound"]
                         } else {
@@ -668,7 +674,7 @@ private fun Options(
     VGap(8.dp)
     Txt("제목", Type.Label)
     VGap(8.dp)
-    TextBox(title, { onTitle(it.take(VlogExport.TITLE_MAX)) }, "영상 제목", words["title_hint"].orEmpty())
+    TextBox(title, { onTitle(VlogStore.titleOf(it, VlogExport.TITLE_MAX)) }, "영상 제목", words["title_hint"].orEmpty())
     VGap(8.dp)
     Txt(words["title_note"].orEmpty(), Type.Meta)
     Pick("찍은 시각", stamp, "넣기", "빼기", onStamp)
@@ -679,6 +685,7 @@ private fun Options(
     // 고르면 바로 조금 들려준다. 설정을 닫으면 멎는다
     var hear by remember { mutableStateOf(Music.NONE) }
     var heard by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in Music.entries) Chip(m.label, m == music) {
             onMusic(m)
@@ -689,7 +696,7 @@ private fun Options(
     }
     VGap(8.dp)
     Txt(words["music_note"].orEmpty(), Type.Meta)
-    LaunchedEffect(hear, heard) { if (hear != Music.NONE) listen(hear) }
+    LaunchedEffect(hear, heard) { if (hear != Music.NONE) listen(context, hear) }
     // 듣다가 앱을 나가면 같이 멎는다
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -708,20 +715,27 @@ private fun Options(
 }
 
 /** 배경음악을 9초 들려준다. 그 전에 그만두면 바로 멎는다 */
-private suspend fun listen(music: Music) {
+private suspend fun listen(context: Context, music: Music) {
     val pcm = withContext(Dispatchers.Default) { Band.play(music, 9.0) }
+    val kind = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
     val track = runCatching {
         AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioAttributes(kind)
             .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Band.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
             .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
     }.getOrNull() ?: return
+    // 듣던 음악은 잠깐 멈추고 들려준다. 전화가 오면 이쪽이 멎는다
+    val sound = context.getSystemService(AudioManager::class.java)
+    val turn = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(kind)
+        .setOnAudioFocusChangeListener { if (it < 0) runCatching { track.pause() } }.build()
     try {
+        if (sound.requestAudioFocus(turn) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         track.write(pcm, 0, pcm.size)
         track.play()
         delay(9_000)
     } catch (_: IllegalStateException) {
     } finally {
+        sound.abandonAudioFocusRequest(turn)
         track.release()
     }
 }
@@ -771,11 +785,16 @@ private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onPress: 
     }
 }
 
+/** 컷의 첫 장면. 줄을 밀 때마다 영상을 다시 풀지 않게 들고 있고, 한꺼번에 둘까지만 풀어 카메라와 다투지 않는다 */
+private val frames = LruCache<String, ImageBitmap>(64)
+@OptIn(ExperimentalCoroutinesApi::class)
+private val framing = Dispatchers.IO.limitedParallelism(2)
+
 @Composable
 private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = remember { SquircleShape(Radii.Thumb, Radii.SMOOTHING) }
-    val image by produceState<ImageBitmap?>(null, c.file.path) {
-        value = withContext(Dispatchers.IO) { frameOf(c.file)?.asImageBitmap() }
+    val image by produceState(frames[c.file.path], c.file.path) {
+        if (value == null) value = withContext(framing) { frameOf(c.file)?.asImageBitmap()?.also { frames.put(c.file.path, it) } }
     }
     // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
     val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)

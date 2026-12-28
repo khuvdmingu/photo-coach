@@ -161,8 +161,11 @@ fun keepLastWords(text: String): String = text.split('\n').joinToString("\n") { 
     val at = line.lastIndexOf(' ')
     if (line.length < 16 || at <= 0 || line.length - at - 1 > 5) return@joinToString line
     // 앞 낱말까지 길면 붙인 덩어리가 커져 오른쪽이 휑하게 빈다
-    val before = line.lastIndexOf(' ', at - 1)
-    if (at - before - 1 > 8) line else line.substring(0, at) + '\u00A0' + line.substring(at + 1)
+    var before = line.lastIndexOf(' ', at - 1)
+    if (at - before - 1 > 8) return@joinToString line
+    // "가 봐요." 처럼 붙여도 짧으면 하나 더 붙인다
+    if (line.length - before - 1 < 6 && before > 0) before = line.lastIndexOf(' ', before - 1)
+    line.substring(0, before + 1) + line.substring(before + 1).replace(' ', '\u00A0')
 }
 
 /** 글자. 넘치면 말줄임 */
@@ -271,7 +274,7 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, /** �
     Box(modifier.semantics {
         this.selected = selected
         if (done != null) stateDescription = done
-    }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+    }.press(onClick).heightIn(min = 44.dp).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
     Box(
         Modifier
             .clip(CircleShape)
