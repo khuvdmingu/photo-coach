@@ -38,10 +38,7 @@ fun ColumnScope.RecipeCard(
     onClose: () -> Unit,
 ) {
     val r = photo.recipe
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("이 사진처럼 찍기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("이 사진처럼 찍기", onClose)
     VGap(8.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
         val image by rememberPhoto(photo.uri, 360)

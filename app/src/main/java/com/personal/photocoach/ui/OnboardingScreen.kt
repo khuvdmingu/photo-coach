@@ -66,7 +66,7 @@ fun OnboardingScreen(
                 Icon(Ic.PhotoCamera, tint = Ink.Primary)
                 HGap(8.dp)
                 Txt("사진 코치", Type.Label)
-            } else LinkButton("이전") { page-- }
+            } else BackButton("이전") { page-- }
             Spacer(Modifier.weight(1f))
             if (page == 0) LinkButton("건너뛰기", color = Ink.TextSoft, onClick = openCamera)
         }

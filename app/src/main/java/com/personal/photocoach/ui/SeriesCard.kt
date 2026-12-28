@@ -39,10 +39,7 @@ fun ColumnScope.SeriesCard(shots: List<Uri>, words: Map<String, String>, onGalle
     val images = shots.map { rememberPhoto(it, 720).value }
     // 네 장을 같은 크기로 놓아야 비교가 된다. 처음 사진의 모양을 따른다
     val ratio = images.firstOrNull()?.let { it.width.toFloat() / it.height } ?: 0.75f
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose)
     VGap(4.dp)
     Txt(words.getValue("ask"), Type.Soft)
     for (row in shots.indices.chunked(2)) {

@@ -21,6 +21,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.extensions.ExtensionMode
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -52,6 +57,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,6 +85,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -151,6 +158,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+
+/** 타이머로 세 장을 찍을 때 장과 장 사이. 눈을 한 번 깜박이고 다시 뜰 만큼 */
+private const val BURST_MS = 900L
 
 /** [ms] 를 비우면 버튼이 있는 알림은 5.5초, 글만 있는 알림은 읽을 만큼(짧아도 2.4초) 띄운다 */
 private class Notice(val text: String, val label: String? = null, ms: Long? = null, val bad: Boolean = false, val action: (() -> Unit)? = null) {
@@ -347,6 +357,8 @@ fun CameraScreen(
     var strip by remember { mutableStateOf(false) }
     val framing = remember { GuideSession() }
     var review by remember { mutableStateOf<ShotInfo?>(null) }
+    /** 돌아보기에서 연 고치기를 닫으면 돌아갈 곳. 다른 사진을 고르면 비운다 */
+    var backTo by remember { mutableStateOf<ShotInfo?>(null) }
     var picked by remember { mutableStateOf<PickedPhoto?>(null) }
     /** 주인공 살리기로 연 사진 */
     var spot by remember { mutableStateOf<Uri?>(null) }
@@ -354,6 +366,8 @@ fun CameraScreen(
     var recolor by remember { mutableStateOf<Uri?>(null) }
     /** 바로 세우고 자를 사진과, 센서로 아는 각도 */
     var cutting by remember { mutableStateOf<Pair<Uri, Float?>?>(null) }
+    /** 방금 만든 결과 카드 */
+    var made by remember { mutableStateOf<Uri?>(null) }
     var cutSaving by remember { mutableStateOf(false) }
     var recolorSaving by remember { mutableStateOf(false) }
     var favorites by remember { mutableStateOf(LookMemory.favorites(prefs.favoriteLooks)) }
@@ -465,7 +479,7 @@ fun CameraScreen(
         else -> 0
     }
 
-    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null
+    val guideVisible = framing.active && !showLooks && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null && made == null
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, zoom, paused = busy)
@@ -475,7 +489,7 @@ fun CameraScreen(
     if (coachOn && !framing.active && trackingView != null && bound.ready && (scene == Scene.PEOPLE || scene == Scene.FULLBODY || scene == Scene.TRAVEL)) {
         WatchCrowd(
             trackingView, quarter,
-            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || clear,
+            paused = busy || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || clear,
             kinds = content.subjects.keys,
         ) { crowd = it }
     }
@@ -555,12 +569,15 @@ fun CameraScreen(
     LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
     LaunchedEffect(good) { if (good && coachOn && goodArmed && !framing.active) { goodArmed = false; shutterFx.good(feedback) } }
 
+    // 화면 읽기를 쓰거나 폰에서 '작업 시간'을 늘려 두었으면 알림을 그만큼 오래 둔다
+    val patience = LocalAccessibilityManager.current
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
+        val ms = patience?.calculateRecommendedTimeoutMillis(current.ms, containsText = true, containsControls = current.action != null) ?: current.ms
         // 사진을 잃었다는 말은 다른 안내에 가려 있는 동안 시간을 세지 않는다
         if (current.bad) snapshotFlow { trouble == null && !(slowShot && capturing) }.first { it }
         // 개발용 판은 가상 폰이 느려서 알림을 오래 띄운다 (tools/screens.py)
-        delay(current.ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
+        delay(if (ms >= Long.MAX_VALUE / 8) ms else ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
         if (notice === current) notice = null
     }
     // 초점을 잡은 동안 위아래로 끌면 밝기. 끄는 동안에는 동그라미를 거두지 않는다
@@ -679,7 +696,7 @@ fun CameraScreen(
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null &&
+        notice == null && series == null && !framing.active && !showLooks && !clear && openTerm == null && review == null && picked == null && spot == null && compared == null && recolor == null && cutting == null && made == null &&
             !busy && countdown == 0 && voiceState == VoiceState.Idle,
     )
     val placeOn = remember { prefs.placeNudge }
@@ -952,6 +969,14 @@ fun CameraScreen(
             countdown = 0
             untilReady()
             takeNow()
+            // 여럿이 찍을 때 눈 감은 사람이 없는 장을 고르게. 한 장씩 찍는 때와 오래 여는 사진은 뺀다. 셔터를 누르면 그만둔다
+            if (!prefs.timerThree || series != null || trying != null) return@launch
+            repeat(2) {
+                delay(BURST_MS)
+                if (slowShot) return@launch
+                untilReady()
+                takeNow()
+            }
         }
     }
 
@@ -971,7 +996,7 @@ fun CameraScreen(
     }
 
     // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
-    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || zoomed != null
+    val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || zoomed != null
     val pressed by rememberUpdatedState { shoot() }
     DisposableEffect(covered) {
         if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
@@ -1059,7 +1084,15 @@ fun CameraScreen(
     }
 
     // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
-    val pickSpot = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) spot = uri }
+    /** 고친 사진을 저장했다. 손끝에 톡, 새 사진이 아래 작은 자리에서 한 번 튄다 */
+    fun kept() {
+        shutterFx.land(feel)
+        scope.launch {
+            findLast()
+            landed += 1
+        }
+    }
+    val pickSpot = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; spot = uri } }
     fun saveSpot(uri: Uri, glow: Glow, power: Float) {
         if (spotSaving) return
         spotSaving = true
@@ -1071,14 +1104,14 @@ fun CameraScreen(
                 notifyUser(content.spotlight.getValue("failed"))
             } else {
                 if (spot == uri) spot = null
+                kept()
                 notice = Notice(content.spotlight.getValue("saved"), "사진 보기") { openGallery(saved) }
-                findLast()
             }
         }
     }
 
     // ---- 찍은 사진에 색감 입히기: 고른 사진은 두고 새 사진으로 ----
-    val pickRecolor = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) recolor = uri }
+    val pickRecolor = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; recolor = uri } }
     fun chooseRecolor() {
         voice.cancel()
         cancelTimer()
@@ -1095,14 +1128,14 @@ fun CameraScreen(
                 notifyUser(content.recolor.getValue("failed"))
             } else {
                 if (recolor == uri) recolor = null
+                kept()
                 notice = Notice(content.recolor.getValue("saved"), "사진 보기") { openGallery(saved) }
-                findLast()
             }
         }
     }
 
     // ---- 바로 세우고 자르기: 고른 사진은 두고 새 사진으로 ----
-    val pickCut = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) cutting = uri to null }
+    val pickCut = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; cutting = uri to null } }
     fun saveCut(uri: Uri, c: Cut) {
         if (cutSaving) return
         cutSaving = true
@@ -1113,8 +1146,8 @@ fun CameraScreen(
                 notifyUser(content.cut.getValue("failed"))
             } else {
                 if (cutting?.first == uri) cutting = null
+                kept()
                 notice = Notice(content.cut.getValue("saved"), "사진 보기") { openGallery(saved) }
-                findLast()
             }
         }
     }
@@ -1126,6 +1159,7 @@ fun CameraScreen(
                 .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
         }.onFailure { notifyUser("갤러리의 PhotoCoach 폴더에서 확인해 주세요") }
     }
+    val coveredNow by rememberUpdatedState(covered)
     fun saveCard(uri: Uri, facts: List<Pair<String, String>>) {
         if (cardSaving) return
         cardSaving = true
@@ -1133,8 +1167,15 @@ fun CameraScreen(
         scope.launch {
             val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.card(context, uri, facts) }.getOrNull() }
             cardSaving = false
-            notice = if (saved == null) Notice(content.card.getValue("failed"))
-                else Notice(content.card.getValue("saved"), "보내기", ms = 9000L) { share(saved) }
+            // 만드는 사이에 다른 것을 열었거나 찍고 있으면 그 위로 튀어나오지 않고 알림만 띄운다
+            when {
+                saved == null -> notice = Notice(content.card.getValue("failed"))
+                coveredNow || controller.capturing.value || countdown > 0 -> notice = Notice(content.card.getValue("saved"), "보내기", ms = 9000L) { share(saved) }
+                else -> {
+                    notice = null
+                    made = saved
+                }
+            }
             if (saved != null) findLast()
         }
     }
@@ -1380,6 +1421,13 @@ fun CameraScreen(
 
     val modes = CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }
     val lookOrder = remember(favorites, scene) { stripOrder(content.looks, favorites, content.picks[scene.id].orEmpty()) }
+    // 밀어서 넘긴 색감의 이름. 눈은 화면에 있는데 이름은 아래 작은 칸에만 있어서 잠깐 크게 띄운다
+    var swiped by remember { mutableStateOf<String?>(null) }
+    var swipes by remember { mutableIntStateOf(0) }
+    LaunchedEffect(swipes) {
+        delay(900)
+        swiped = null
+    }
     // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 색감 띠가 떠 있으면 색감이 넘어간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
     val swipeMode by rememberUpdatedState { dir: Int ->
         val i = modes.indexOf(mode) + dir
@@ -1388,6 +1436,8 @@ fun CameraScreen(
             if (next?.id != look?.id) {
                 shutterFx.step(feedback)
                 pickLook(next)
+                swiped = next?.shortTitle ?: "원래 색"
+                swipes += 1
             }
         } else if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
             if (i < 0) move(onOpenVlog)
@@ -1402,14 +1452,19 @@ fun CameraScreen(
     // 필름 카메라를 가로로 들면 바로 선 글자가 아래 띠를 높여 화면이 좁아진다. 그때는 아이콘만
     val bottomLabels = if (film && landscape) LabelStyle.ICON else labelStyle
     val strips: @Composable () -> Unit = {
-        if (strip) LookStrip(
+        // 띠끼리 겹쳐 바뀐다. 자리(높이)는 바로 바꿔서 위의 안내 카드가 여러 번 자리를 옮기지 않게 한다
+        AnimatedContent(strip, transitionSpec = {
+            (fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 3 }) togetherWith fadeOut(tween(90)) using SizeTransform(clip = false) { _, _ -> snap() }
+        }, label = "strips") { looksOn ->
+        if (looksOn) LookStrip(
             order = lookOrder, current = look, amount = amount, quarter = quarter,
             onPick = ::pickLook, onAmount = ::setAmount,
             onAll = { showLooks = true }, onClose = { strip = false },
-        ) else {
+        ) else Column {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
             ModeBar(modes, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::chooseMode)
+        }
         }
         }
     }
@@ -1559,6 +1614,7 @@ fun CameraScreen(
                 FocusRing(at, sun, lightFrom != null, rot)
             }
             ShutterBlink(shots) { opened = shots }
+            NameFlash(swiped, rot, Modifier.align(Alignment.Center))
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
             if (!clear && !landscape && !open) {
                 tipArea(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))
@@ -1703,6 +1759,7 @@ fun CameraScreen(
             else -> -1
         }
         val listH = (LocalConfiguration.current.screenWidthDp - 208).coerceAtLeast(160).dp
+        CompositionLocalProvider(LocalTap provides stepTick) {
         Box(Modifier.fillMaxSize().then(if (landscape) Modifier.systemBarsPadding().rotateLayout(quarter) else Modifier)) {
             // 색감 시트
             if (comparing) {
@@ -1799,11 +1856,11 @@ fun CameraScreen(
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
                     onZoom = { zoomed = shot.uri },
-                    onSpotlight = { review = null; spot = shot.uri },
-                    onRecolor = { review = null; recolor = shot.uri },
-                    onCut = { review = null; cutting = shot.uri to shot.turn },
+                    onSpotlight = { backTo = shot; review = null; spot = shot.uri },
+                    onRecolor = { backTo = shot; review = null; recolor = shot.uri },
+                    onCut = { backTo = shot; review = null; cutting = shot.uri to shot.turn },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
-                    onCard = { review = null; saveCard(shot.uri, it) },
+                    onCard = { backTo = shot; review = null; saveCard(shot.uri, it) },
                     tried = tries[shot.uri],
                     onAgain = { review = null; tryOut(it) },
                     low = landscape,
@@ -1820,18 +1877,24 @@ fun CameraScreen(
                 if (shownFour != null) SeriesCard(shownFour, content.series, onGallery = ::openGallery) { compared = null }
             }
             val shownSpot = keepLast(spot)
-            Sheet(visible = spot != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = spot != null, onDismiss = { spot = null; review = backTo }, haze = hz, side = sheetSide) {
                 val focused = shownSpot
                 if (focused != null) SpotlightCard(
                     focused, content.spotlight, content.subjects.keys, spotSaving, spotMood,
                     onMood = { spotMood = it; prefs.spotMood = it },
                     onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
-                    onClose = { spot = null },
+                    onClose = { spot = null; review = backTo },
                     onSave = { g, p -> saveSpot(focused, g, p) },
                 )
             }
+            val shownMade = keepLast(made)
+            Sheet(visible = made != null, onDismiss = { made = null; review = backTo }, haze = hz, side = sheetSide) {
+                val card = shownMade
+                if (card != null) CardReveal(card, content.card.getValue("saved"), low = landscape,
+                    onOpen = { shutterFx.paper(feel) }, onSend = { share(card) }, onClose = { made = null; review = backTo })
+            }
             val shownRecolor = keepLast(recolor)
-            Sheet(visible = recolor != null, onDismiss = { recolor = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = recolor != null, onDismiss = { recolor = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownRecolor
                 if (target != null) RecolorCard(
                     target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
@@ -1839,17 +1902,17 @@ fun CameraScreen(
                     skinAtStart = keepSkin,
                     saving = recolorSaving, low = landscape,
                     onOther = ::chooseRecolor,
-                    onClose = { recolor = null },
+                    onClose = { recolor = null; review = backTo },
                     onSave = { saveRecolor(target, it) },
                 )
             }
             val shownCut = keepLast(cutting)
-            Sheet(visible = cutting != null, onDismiss = { cutting = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = cutting != null, onDismiss = { cutting = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownCut
                 if (target != null) CutCard(
                     target.first, content.cut, known = target.second, saving = cutSaving, low = landscape,
                     onOther = { leave { pickCut.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
-                    onClose = { cutting = null },
+                    onClose = { cutting = null; review = backTo },
                     onSave = { saveCut(target.first, it) },
                 )
             }
@@ -1936,6 +1999,7 @@ fun CameraScreen(
                     )
                 }
             }
+        }
         }
         PhotoZoom(zoomed, quarter, content.review.getValue("zoom")) { zoomed = null }
     }
