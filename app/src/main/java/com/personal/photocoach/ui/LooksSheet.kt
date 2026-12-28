@@ -77,7 +77,10 @@ fun ColumnScope.LooksContent(
     compareLater: Boolean = false,
     /** 색 만들기 열기. [labOn] 이면 만든 색이 지금 얹혀 있다 */
     onLab: () -> Unit,
-    onLabReset: () -> Unit,
+    /** 색감, 색온도, 만든 색을 모두 벗긴다 */
+    onReset: () -> Unit,
+    /** 방금 벗긴 것을 되살린다. null 이면 되살릴 것이 없다 */
+    onUndoReset: (() -> Unit)?,
     /** 마음에 드는 사진을 골라 그 촬영 값으로 맞추기 */
     onPhoto: () -> Unit,
     labOn: Boolean,
@@ -131,11 +134,8 @@ fun ColumnScope.LooksContent(
     Row(Modifier.offset(x = (-12).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         if (onStrip != null) LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)
         LinkButton(if (labOn) "만든 색 고치기" else "색 만들기", color = Ink.Primary, onClick = onLab)
-        if (current != null || warmth != 0f || labOn) LinkButton("원래대로") {
-            onPick(null)
-            onWarmth(0f)
-            onLabReset()
-        }
+        if (onUndoReset != null) LinkButton("되돌리기", onClick = onUndoReset)
+        else if (current != null || warmth != 0f || labOn) LinkButton("원래대로", onClick = onReset)
     }
     Spacer(Modifier.size(4.dp))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -507,10 +508,13 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         }
         VGap(8.dp)
         Column(Modifier.padding(horizontal = 20.dp)) {
-            Txt(
-                trouble?.text ?: message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
-                Type.Label,
-            )
+            // 말이 한 줄에서 두 줄로 바뀔 때마다 카메라 그림이 커졌다 작아지지 않게 두 줄 자리를 잡아 둔다
+            Box(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { (Type.Label.lineHeight * 2).toDp() }), contentAlignment = Alignment.BottomStart) {
+                Txt(
+                    trouble?.text ?: message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
+                    Type.Label,
+                )
+            }
             VGap(4.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sel = chosen

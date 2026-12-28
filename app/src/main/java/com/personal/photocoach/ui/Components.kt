@@ -1,6 +1,7 @@
 package com.personal.photocoach.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -462,6 +463,8 @@ fun BoxScope.Sheet(
                     .navigationBarsPadding()
                     // 글을 쓰는 시트(2초 영상 제목)가 자판에 가리지 않게
                     .imePadding()
+                    // 사진을 다 읽거나 답이 나와 길이가 달라질 때 한 번에 튀지 않는다
+                    .animateContentSize(spring(stiffness = 700f))
                     .verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             ) {

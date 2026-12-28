@@ -50,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -921,6 +922,15 @@ private fun ZoomDial(zoom: Float, range: ClosedFloatingPointRange<Float>, stops:
         }
         drawLine(Ink.Primary, Offset(cx, 0f), Offset(cx, h), 2.dp.toPx())
     }
+}
+
+/** 소리 크기까지 여기서만 읽는다. 다 들어 카드가 사라지는 동안에는 마지막 모습을 그대로 둔다 */
+@Composable
+fun LiveVoiceCard(state: State<VoiceState>, onStop: () -> Unit) {
+    val last = remember { arrayOfNulls<VoiceState>(1) }
+    val now = state.value
+    if (now != VoiceState.Idle) last[0] = now
+    VoiceCard(last[0] ?: now, null, onStop = onStop)
 }
 
 /** 음성으로 바꾸는 중 */

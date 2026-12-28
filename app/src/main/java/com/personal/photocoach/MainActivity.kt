@@ -36,6 +36,7 @@ import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.Term
 import com.personal.photocoach.ui.Arrive
+import com.personal.photocoach.ui.CameraMemory
 import com.personal.photocoach.ui.CameraScreen
 import com.personal.photocoach.ui.DeviceCheckScreen
 import com.personal.photocoach.ui.GlossaryScreen
@@ -132,6 +133,7 @@ class MainActivity : ComponentActivity() {
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
             // 용어 카드에서 "카메라에서 해 보기"를 누른 용어. 한 장 찍거나 그만두면 비운다
             var mission by remember { mutableStateOf<Term?>(null) }
+            val memory = remember { CameraMemory() }
             var glossaryFromSettings by remember { mutableStateOf(false) }
             // 설정에서 더 들어갔다 돌아오면 보던 자리에. 카메라에서 새로 열면 맨 위부터
             var settingsScroll by remember { mutableStateOf(ScrollState(0)) }
@@ -194,6 +196,7 @@ class MainActivity : ComponentActivity() {
                         onLearn = learn,
                         mission = mission,
                         onMission = { mission = it },
+                        memory = memory,
                         onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
                         onOpenSettings = { settingsScroll = ScrollState(0); route = Route.SETTINGS },
                         onOpenVlog = { route = Route.VLOG },

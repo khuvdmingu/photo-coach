@@ -78,8 +78,10 @@ object Signals {
 
         // 어두움: 야간 모드가 아니면 야간 모드를 권한다
         val veryDark = (iso != null && iso >= 3200) || (s != null && s.mean < 0.12f)
-        if (i.mode != "night" && veryDark) out += "very_dark"
-        if (i.mode != "night" && s != null && s.mean < 0.25f) out += "dark_hint"
+        // 프로에서 직접 맞추는 중에는 권하지 않는다. 모드를 바꾸면 맞춘 값이 지워진다
+        val auto = i.mode != "night" && i.mode != "pro"
+        if (auto && veryDark) out += "very_dark"
+        if (auto && s != null && s.mean < 0.25f) out += "dark_hint"
         // 밝고 어두운 차이가 큼: HDR 권하기. 다른 모드를 골라 쓰고 있으면 바꾸라고 하지 않는다 (야간과 HDR 을 번갈아 권하던 것)
         if (i.mode == "photo" && s != null && s.clipHigh > 0.04f && s.clipLow > 0.08f) out += "high_contrast"
 
