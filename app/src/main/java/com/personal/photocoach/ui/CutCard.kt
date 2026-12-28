@@ -4,6 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.personal.photocoach.coach.Cut
 import com.personal.photocoach.coach.LevelFinder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -95,17 +100,33 @@ fun ColumnScope.CutCard(
     }
     val w = photo.width.toFloat()
     val h = photo.height.toFloat()
-    val shown = if (before) Cut() else cut
+    // 열면 찍힌 그대로 보였다가 바로 선다. 무엇을 고쳤는지 보이게. 손으로 끄는 동안에는 바로 따라온다
+    var arrived by remember(uri) { mutableStateOf(false) }
+    var held by remember(uri) { mutableStateOf(false) }
+    LaunchedEffect(uri) {
+        delay(350)
+        arrived = true
+    }
+    val goal = if (before || !arrived) Cut() else cut
+    val spec: AnimationSpec<Float> = if (held) snap() else spring(dampingRatio = 0.82f, stiffness = 170f)
+    val turn by animateFloatAsState(goal.turn, spec, label = "turn")
+    val ratio by animateFloatAsState(goal.ratio ?: (w / h), spec, label = "ratio")
+    val near by animateFloatAsState(goal.zoom, spec, label = "near")
+    val atX by animateFloatAsState(goal.cx, spec, label = "x")
+    val atY by animateFloatAsState(goal.cy, spec, label = "y")
+    // 튕기며 넘어가는 동안에도 빈 귀퉁이가 보이지 않는 것은 frame 이 맡는다
+    val shown = Cut(turn, ratio, near, atX, atY)
     Box(
         // 자를 비율을 바꿔도 아래 버튼이 오르내리지 않게 사진 자리의 높이는 그대로 둔다
         Modifier.fillMaxWidth().height(tall), contentAlignment = Alignment.Center,
     ) {
         Canvas(
-            Modifier.aspectRatio(shown.ratio ?: (w / h), matchHeightConstraintsFirst = (shown.ratio ?: (w / h)) < 1.1f).clip(shape).clipToBounds()
+            Modifier.aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 1.1f).clip(shape).clipToBounds()
                 .semantics { contentDescription = "자를 사진. 끌어서 자리를 옮기고 두 손가락으로 벌려 키워요" }
                 .pointerInput(photo) {
                     detectTransformGestures { _, pan, scale, _ ->
                         before = false
+                        held = true
                         cut = cut.moved(pan.x / size.width, pan.y / size.height, scale, w, h)
                     }
                 },
@@ -140,6 +161,7 @@ fun ColumnScope.CutCard(
     VGap(12.dp)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((name, r) in ratios(w > h)) Chip(name, cut.ratio == r) {
+            held = false
             cut = cut.copy(ratio = r)
             before = false
         }
@@ -149,6 +171,7 @@ fun ColumnScope.CutCard(
         Txt("기울기 " + turnText(cut.turn), Type.Label, Modifier.weight(1f))
         Chip("저절로 맞추기", false) {
             before = false
+            held = false
             scope.launch {
                 val o = opened ?: return@launch
                 val turn = withContext(Dispatchers.Default) { LevelFinder.find(o.light, o.w, o.h) }
@@ -156,10 +179,14 @@ fun ColumnScope.CutCard(
                 if (turn != null) cut = cut.copy(turn = turn)
             }
         }
-        Chip("원본 보기", before) { before = !before }
+        Chip("원본 보기", before) {
+            held = false
+            before = !before
+        }
     }
     ValueSlider((cut.turn + Cut.MAX_TURN) / (2 * Cut.MAX_TURN), {
         val t = ((it * 2 - 1) * Cut.MAX_TURN * 10).roundToInt() / 10f
+        held = true
         // 0 근처에서는 0 에 붙는다
         cut = cut.copy(turn = if (abs(t) < 0.35f) 0f else t)
         before = false
