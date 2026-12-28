@@ -6,29 +6,31 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
-== 컷 순서, 타이머 세 장 ==
-누름: 2초 영상
-누름: 2초 찍기
-누름: 2초 찍기
-누름: 2초 찍기
-찍음: clips_shot
-누름: 에 찍은 컷
-찍음: clip_last
-누름: 앞으로
-찍음: clip_middle
-누름: 앞으로
-찍음: clip_first
-누름: 사진으로
-누름: 설정
-찍음: timer_setting
-누름: 타이머로 세 장 찍기
-누름: 타이머 꺼짐
+== 작은 움직임 ==
 누름: 사진 찍기
-타이머 세 장: 늘어난 사진 3장
-찍음: timer_three
-도중에 멈춤: 늘어난 사진 1장
-누름: 타이머 3초
+누름: 돌아보기
+찍음: review_tools
+녹화: card
+찍음: card_open
+보임: 카드를 만든 뒤의 말 = 결과 카드를 새 사진으로 저장했어요
+누름: 닫기
+보임: 카드를 닫은 뒤 돌아보기 = 자리 바꿔 찍기
+찍음: card_back
+누름: 색감 바꾸기
+누름: 추천
+녹화: wash
+보임: 색감을 닫은 뒤 돌아보기 = 자리 바꿔 찍기
+누름: 사진 찍기
+누름: 돌아보기
+녹화: level
+녹화: square
+누름: 색감 고르기
+녹화: strip_in
+녹화: strip_name
+찍음: strip_after
+누름: 닫기
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 00:40:13.823  3266  3865 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 00:50:05.517   918  1502 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[photocoach]#26) as ready
+12-28 00:50:29.025  3265  3771 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
