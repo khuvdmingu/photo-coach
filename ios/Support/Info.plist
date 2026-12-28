@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>화면을 보며 빛과 구도를 알려 드리고 사진을 찍는 데 써요. 사진은 아이폰 밖으로 나가지 않아요.</string>
+	<string>화면을 보며 빛과 구도를 알려 드리고 사진을 찍는 데 써요. 앱이 사진을 어디로도 보내지 않아요.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>찍은 사진을 사진 앱에 저장하는 데 써요. 이미 있는 사진은 보지 않아요.</string>
 	<key>UILaunchScreen</key>

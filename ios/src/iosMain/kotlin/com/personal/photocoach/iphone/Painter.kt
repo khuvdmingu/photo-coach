@@ -29,7 +29,10 @@ import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Shader
 import org.jetbrains.skia.Surface
 import platform.Metal.MTLCreateSystemDefaultDevice
+import platform.posix.calloc
+import platform.posix.free
 import platform.posix.memcpy
+import kotlin.concurrent.Volatile
 
 private fun bgra(w: Int, h: Int) = ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
 
@@ -102,7 +105,13 @@ internal fun sample(base: COpaquePointer, fw: Int, fh: Int, rowBytes: Int, aspec
 
 /** 저장할 사진 [base](BGRA, 위에서 아래로)에 색감을 입혀 그 자리에 되돌려 쓴다. 미리보기와 같은 셰이더다 */
 internal fun paintPhoto(p: LookParams, base: COpaquePointer, w: Int, h: Int, rowBytes: Int): Boolean = autoreleasepool {
-    onGpu(p, base, w, h, rowBytes) || draw(Surface.makeRaster(bgra(w, h)), p, base, w, h, rowBytes)
+    // 뒤로 간 앱의 그래픽 일은 iOS 가 받지 않는다. 그때는 처음부터 CPU 로 한다
+    !Stage.away && onGpu(p, base, w, h, rowBytes) || draw(Surface.makeRaster(bgra(w, h)), p, base, base, w, h, rowBytes)
+}
+
+/** 앱이 화면에 없나 */
+internal object Stage {
+    @Volatile var away = false
 }
 
 private fun onGpu(p: LookParams, base: COpaquePointer, w: Int, h: Int, rowBytes: Int): Boolean {
@@ -111,14 +120,35 @@ private fun onGpu(p: LookParams, base: COpaquePointer, w: Int, h: Int, rowBytes:
     val context = DirectContext.makeMetal(device.objcPtr(), queue.objcPtr())
     return try {
         val surface = runCatching { Surface.makeRenderTarget(context, false, bgra(w, h)) }.getOrNull() ?: return false
-        draw(surface, p, base, w, h, rowBytes)
+        // 그래픽 일이 거절되어도 읽기는 성공이라고 할 수 있다. 사진에 바로 덮지 않고 따로 받아, 제대로 그려졌을 때만 옮긴다
+        val size = rowBytes.toULong() * h.toULong()
+        val sheet = calloc(1u, size) ?: return false
+        try {
+            if (!draw(surface, p, base, sheet, w, h, rowBytes) || !painted(sheet, w, h, rowBytes)) return false
+            memcpy(base, sheet, size)
+            true
+        } finally {
+            free(sheet)
+        }
     } finally {
         context.close()
     }
 }
 
-private fun draw(surface: Surface, p: LookParams, base: COpaquePointer, w: Int, h: Int, rowBytes: Int): Boolean {
+/** 그려진 그림인가. 불투명하게 그렸으니 어디를 봐도 알파가 가득하다. 거절된 일은 0 으로 남는다 */
+private fun painted(sheet: COpaquePointer, w: Int, h: Int, rowBytes: Int): Boolean {
+    val px = sheet.reinterpret<ByteVar>()
+    for (y in 0..8) for (x in 0..8) {
+        val at = (h - 1) * y / 8 * rowBytes.toLong() + (w - 1) * x / 8 * 4L + 3
+        if (px[at].toInt() and 0xFF != 0xFF) return false
+    }
+    return true
+}
+
+/** [base] 의 사진에 색을 입혀 [out] 에 적는다. 둘은 같아도 된다 */
+private fun draw(surface: Surface, p: LookParams, base: COpaquePointer, out: COpaquePointer, w: Int, h: Int, rowBytes: Int): Boolean {
     val map = Pixmap.make(bgra(w, h), base.rawValue, rowBytes)
+    val done = Pixmap.make(bgra(w, h), out.rawValue, rowBytes)
     val image = Image.makeFromPixmap(map)
     val content = cover(image, w.toFloat(), h.toFloat(), SamplingMode.DEFAULT)
     val shader = LookShader.forSaving(p, w.toFloat(), h.toFloat()).over(content)
@@ -127,7 +157,7 @@ private fun draw(surface: Surface, p: LookParams, base: COpaquePointer, w: Int, 
         paint.shader = shader
         surface.canvas.drawPaint(paint)
         surface.flushAndSubmit(true)
-        surface.readPixels(map, 0, 0)
+        surface.readPixels(done, 0, 0)
     } finally {
         paint.close()
         shader.close()
@@ -135,6 +165,7 @@ private fun draw(surface: Surface, p: LookParams, base: COpaquePointer, w: Int, 
         image.close()
         surface.close()
         map.close()
+        done.close()
     }
 }
 

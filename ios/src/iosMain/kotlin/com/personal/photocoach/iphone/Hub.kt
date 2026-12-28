@@ -16,7 +16,7 @@ import com.personal.photocoach.data.Flash
 import com.personal.photocoach.ios.System
 import com.personal.photocoach.ios.toByteArray
 import com.personal.photocoach.sensors.MotionState
-import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.Photo
 import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -105,6 +105,10 @@ class Hub {
     internal val kelvin = mutableStateOf<Int?>(null)
     internal val ready = mutableStateOf(false)
     internal val failed = mutableStateOf(false)
+    /** 카메라가 멈춘 까닭 (다른 앱이 쓰는 중 등). 다시 켜지면 비운다 */
+    internal val trouble = mutableStateOf<String?>(null)
+    /** 지난번에 저장하지 못했다가 이번에 넣은 사진 수. 화면이 알리고 0 으로 */
+    internal val rescued = mutableIntStateOf(0)
     internal val busy = mutableStateOf(false)
     /** 시각과 배터리 줄이 숨어 있나 (가로로 눕히면 숨는다) */
     internal val statusHidden = mutableStateOf(false)
@@ -134,18 +138,37 @@ class Hub {
         isoRange.value = if (isoMax > isoMin) isoMin..isoMax else null
         shutterRange.value = if (shutterMax > shutterMin) shutterMin..shutterMax else null
         failed.value = false
+        trouble.value = null
         ready.value = true
     }
 
+    /** 카메라를 바꾸며 넓은 배율로 되돌아갔다 */
+    fun zoomed(ratio: Float) { zoom.floatValue = ratio.coerceIn(zoomRange.value) }
+
+    /** 카메라가 멈췄다. [why] 를 보인다 */
+    fun stopped(why: String) {
+        ready.value = false
+        trouble.value = why
+    }
+
+    fun rescued(count: Int) { rescued.intValue += count }
+
     fun broken() {
         ready.value = false
+        trouble.value = null
         failed.value = true
     }
 
     fun statusBar(hidden: Boolean) { statusHidden.value = hidden }
 
     /** 앱이 뒤로 갔다 */
-    fun hidden() = onHide()
+    fun hidden() {
+        Stage.away = true
+        onHide()
+    }
+
+    /** 앱이 다시 앞으로 왔다 */
+    fun shown() { Stage.away = false }
 
     /**
      * 카메라 스레드에서 프레임마다 부른다. BGRA, 화면 기준으로 바로 선 그림.
@@ -224,7 +247,7 @@ class Hub {
         cinema = if (aspect > 1f && cinema != null) cinema else 0f,
         keepOriginal = keepOriginal,
         stamp = stamp,
-        stampColor = Ink.Warn.toArgb(),
+        stampColor = Photo.Stamp.toArgb(),
         quiet = quiet,
         flash = flash.id,
         look = look.takeIf { !it.isIdentity },

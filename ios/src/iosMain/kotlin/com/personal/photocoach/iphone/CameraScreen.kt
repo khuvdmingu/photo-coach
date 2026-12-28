@@ -81,6 +81,7 @@ import com.personal.photocoach.ui.CompareControls
 import com.personal.photocoach.ui.CompareDivider
 import com.personal.photocoach.ui.FOCUS_MS
 import com.personal.photocoach.ui.FocusRing
+import com.personal.photocoach.ui.EvChip
 import com.personal.photocoach.ui.GoodBadge
 import com.personal.photocoach.ui.Guides
 import com.personal.photocoach.ui.HGap
@@ -123,7 +124,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class Notice(val text: String, val label: String? = null, val ms: Long = 5500L, val action: (() -> Unit)? = null)
+/** [ms] 를 비우면 버튼이 있는 알림은 5.5초, 글만 있으면 읽을 만큼 띄운다. [bad] 는 사진을 잃을 뻔한 말이라 오래 두고, 다른 알림이 덮지 않는다 */
+private class Notice(val text: String, val label: String? = null, ms: Long? = null, val bad: Boolean = false, val action: (() -> Unit)? = null) {
+    val ms: Long = ms ?: if (bad) 9000L else if (action != null) 5500L else maxOf(2400L, text.length * 120L)
+}
 
 /** 핀치 배율: 손가락을 떼고 잠깐 지나면 지금 배율에서 다시 시작 */
 private class Pinch {
@@ -208,6 +212,7 @@ internal fun CameraScreen(
     val manualOn by hub.manualOn
     val ready by hub.ready
     val failed by hub.failed
+    val trouble by hub.trouble
     val busy by hub.busy
     val ev = hub.exposure.evOf(evIndex)
 
@@ -251,7 +256,7 @@ internal fun CameraScreen(
     val advanced = uiLevel == UiLevel.ADVANCED && !few
     val good = pick.warning == null && hasStats && ready
 
-    fun notifyUser(text: String) { notice = Notice(text) }
+    fun notifyUser(text: String) { if (notice?.bad != true) notice = Notice(text) }
     fun cancelTimer() {
         timerJob?.cancel()
         countdown = 0
@@ -300,8 +305,14 @@ internal fun CameraScreen(
 
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
-        delay(if (current.action == null) 2400L else current.ms)
+        delay(current.ms)
         if (notice === current) notice = null
+    }
+    val saved by hub.rescued
+    LaunchedEffect(saved) {
+        if (saved <= 0) return@LaunchedEffect
+        notice = Notice("지난번에 저장하지 못한 사진 ${saved}장을 저장했어요", "사진 보기") { hub.device.openPhotos() }
+        hub.rescued.intValue = 0
     }
     LaunchedEffect(focusAt) {
         if (focusAt != null) {
@@ -467,7 +478,7 @@ internal fun CameraScreen(
                 after?.invoke(taken)
             },
             onFail = { message, settings ->
-                notice = if (settings) Notice(message, "앱 설정") { hub.device.openSettings() } else Notice(message)
+                notice = if (settings) Notice(message, "앱 설정", bad = true) { hub.device.openSettings() } else Notice(message, bad = true)
             },
         )
     }
@@ -623,12 +634,15 @@ internal fun CameraScreen(
                     Readouts(iso = info.iso, exposureNs = info.exposureNs, ev = ev, lensName = hub.lensName(zoom), onTerm = ::openTermById)
                 }
                 if (showHistogram && !simple && !few) hub.stats.value?.let { Histogram(it) { openTermById("histogram") } }
+                // 숫자 줄이 없을 때는 밝기를 바꾼 채 잊지 않게 알린다. 누르면 0
+                if (!advanced && evIndex != 0 && !manualOn) EvChip(ev) { hub.setExposureIndex(0) }
             }
             if (!clear) Box(Modifier.align(Alignment.BottomCenter).padding(12.dp)) {
                 val w = pick.warning
                 val message = notice
                 when {
                     failed -> StatusBar("카메라를 열지 못했어요", null, "다시 시도") { hub.device.start() }
+                    trouble != null -> StatusBar(trouble.orEmpty(), null, "다시 시도") { hub.device.start() }
                     busy -> StatusBar("사진을 저장하고 있어요", null)
                     countdown > 0 -> StatusBar("${countdown}초 후 촬영", null, "취소") { cancelTimer() }
                     message != null -> StatusBar(message.text, null, message.label) {

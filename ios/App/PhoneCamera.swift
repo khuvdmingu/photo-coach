@@ -25,7 +25,20 @@ final class PhoneCamera: NSObject, CameraDevice {
     private var kelvin: Int32 = 0
     private var manual = false
     private var angle: CGFloat = 90
-    private var shooting: (id: Int64, shot: Shot)?
+    /// 찍는 중인 사진. 끝나면 미뤄 둔 일을 차례로 한다
+    private var shooting: (id: Int64, shot: Shot)? {
+        didSet {
+            guard shooting == nil, !waiting.isEmpty else { return }
+            let work = waiting
+            waiting = []
+            work.forEach { $0() }
+        }
+    }
+    private var waiting: [() -> Void] = []
+    /// 기본 렌즈 하나로 바꾸기 전의 넓은 배율. 되돌아올 때 쓴다
+    private var before: Float?
+    /// 저절로 다시 켜 본 때. 되풀이해서 고장 나면 그만둔다
+    private var retries: [Date] = []
 
     // 메인에서만
     private var wanted = false
@@ -40,6 +53,8 @@ final class PhoneCamera: NSObject, CameraDevice {
         center.addObserver(self, selector: #selector(wentAway), name: UIApplication.didEnterBackgroundNotification, object: nil)
         center.addObserver(self, selector: #selector(cameBack), name: UIApplication.willEnterForegroundNotification, object: nil)
         center.addObserver(self, selector: #selector(broke), name: AVCaptureSession.runtimeErrorNotification, object: session)
+        center.addObserver(self, selector: #selector(interrupted), name: AVCaptureSession.wasInterruptedNotification, object: session)
+        center.addObserver(self, selector: #selector(resumed), name: AVCaptureSession.interruptionEndedNotification, object: session)
         center.addObserver(self, selector: #selector(moved), name: AVCaptureDevice.subjectAreaDidChangeNotification, object: nil)
     }
 
@@ -51,6 +66,7 @@ final class PhoneCamera: NSObject, CameraDevice {
         case .authorized:
             hub.permission(granted: true)
             wake()
+            darkroom.rescue(hub)
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { ok in
                 DispatchQueue.main.async {
@@ -78,7 +94,9 @@ final class PhoneCamera: NSObject, CameraDevice {
                 return
             }
             if !self.session.isRunning { self.session.startRunning() }
-            self.announce()
+            // 다른 앱이 쓰고 있으면 켜지지 않는다. 까닭은 interrupted 가 알리고, 풀리면 resumed 가 다시 켠다
+            if self.session.isRunning { self.announce() }
+            else if !self.session.isInterrupted { DispatchQueue.main.async { self.hub.broken() } }
         }
     }
 
@@ -95,9 +113,41 @@ final class PhoneCamera: NSObject, CameraDevice {
     }
 
     /// 설정 앱에서 카메라를 허용하고 돌아왔을 수도 있다
-    @objc private func cameBack() { if wanted { start() } }
+    @objc private func cameBack() {
+        hub.shown()
+        if wanted { start() }
+        darkroom.rescue(hub)
+    }
 
-    @objc private func broke() { DispatchQueue.main.async { if self.wanted { self.wake() } } }
+    @objc private func broke() {
+        DispatchQueue.main.async {
+            guard self.wanted else { return }
+            let now = Date()
+            self.retries = self.retries.filter { now.timeIntervalSince($0) < 15 } + [now]
+            if self.retries.count > 3 { self.hub.broken() } else { self.wake() }
+        }
+    }
+
+    /// 다른 앱이나 iOS 가 카메라를 가져갔다
+    @objc private func interrupted(_ note: Notification) {
+        let code = note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
+        let why: String
+        switch code.flatMap(AVCaptureSession.InterruptionReason.init(rawValue:)) {
+        case .videoDeviceNotAvailableInBackground: return
+        case .videoDeviceInUseByAnotherClient: why = "다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요"
+        case .videoDeviceNotAvailableWithMultipleForegroundApps: why = "화면을 나눠 쓰는 동안에는 카메라를 쓸 수 없어요"
+        case .videoDeviceNotAvailableDueToSystemPressure: why = "아이폰이 뜨거워서 카메라가 잠시 멈췄어요"
+        default: why = "카메라가 잠시 멈췄어요"
+        }
+        DispatchQueue.main.async { if self.wanted { self.hub.stopped(why: why) } }
+    }
+
+    @objc private func resumed() { DispatchQueue.main.async { if self.wanted { self.wake() } } }
+
+    /// 찍는 중이면 그 사진이 나온 뒤에 한다. 도중에 렌즈를 바꾸면 사진이 나오지 않는다. queue 에서 부른다
+    private func afterShot(_ work: @escaping () -> Void) {
+        if shooting == nil { work() } else { waiting.append(work) }
+    }
 
     // MARK: 카메라 고르기
 
@@ -150,12 +200,18 @@ final class PhoneCamera: NSObject, CameraDevice {
     /// 여러 렌즈를 묶은 카메라는 ISO, 셔터, 색온도를 손으로 못 맞춘다. 그때만 기본 렌즈 하나로 바꾼다
     private func swap(toSingle: Bool) {
         guard let now = device, let next = toSingle ? Self.single() : Self.main(), next.uniqueID != now.uniqueID else { return }
+        let was = zoom
         session.beginConfiguration()
         let ok = plug(next)
         session.commitConfiguration()
         guard ok else { return }
+        // 기본 렌즈로는 0.5배를 볼 수 없어 1배가 된다. 돌아올 때 보던 배율로 되돌린다
+        let back = toSingle ? nil : before
+        before = toSingle && was < Float(next.minAvailableVideoZoomFactor * next.displayVideoZoomFactorMultiplier) - 0.01 ? was : nil
+        if let back { zoom = back }
         tune()
         announce()
+        if let back { DispatchQueue.main.async { self.hub.zoomed(ratio: back) } }
     }
 
     private func tune() {
@@ -213,6 +269,7 @@ final class PhoneCamera: NSObject, CameraDevice {
     func setZoom(ratio: Float, smooth: Bool) {
         queue.async {
             self.zoom = ratio
+            self.before = nil
             self.change { d in
                 if smooth { d.ramp(toVideoZoomFactor: self.factor(d), withRate: 6) } else { d.videoZoomFactor = self.factor(d) }
             }
@@ -254,7 +311,7 @@ final class PhoneCamera: NSObject, CameraDevice {
     @objc private func moved() { queue.async { self.change { self.center($0) } } }
 
     func setManual(iso: Int32, exposureNs: Int64) {
-        queue.async {
+        queue.async { self.afterShot {
             self.manual = true
             self.swap(toSingle: true)
             self.change { d in
@@ -265,19 +322,19 @@ final class PhoneCamera: NSObject, CameraDevice {
                 let time = exposureNs == 0 ? AVCaptureDevice.currentExposureDuration : CMTimeMinimum(CMTimeMaximum(want, f.minExposureDuration), f.maxExposureDuration)
                 d.setExposureModeCustom(duration: time, iso: gain, completionHandler: nil)
             }
-        }
+        } }
     }
 
     func clearManual() {
-        queue.async {
+        queue.async { self.afterShot {
             self.manual = false
             self.change { self.center($0) }
             if self.kelvin == 0 { self.swap(toSingle: false) }
-        }
+        } }
     }
 
     func setKelvin(kelvin: Int32) {
-        queue.async {
+        queue.async { self.afterShot {
             self.kelvin = kelvin
             if kelvin == 0 {
                 self.change { d in if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { d.whiteBalanceMode = .continuousAutoWhiteBalance } }
@@ -294,7 +351,7 @@ final class PhoneCamera: NSObject, CameraDevice {
                 g.blueGain = min(max(g.blueGain, 1), top)
                 d.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
             }
-        }
+        } }
     }
 
     // MARK: 방향, 자세, 지금 값
@@ -328,6 +385,11 @@ final class PhoneCamera: NSObject, CameraDevice {
     // MARK: 찍기
 
     func take(shot: Shot) {
+        // 저장을 막아 둔 채로는 찍지 않는다. 찍어도 넣을 곳이 없다
+        guard Darkroom.allowed else {
+            DispatchQueue.main.async { self.hub.photoFailed(message: Darkroom.denied, settings: true) }
+            return
+        }
         let angle = turner?.videoRotationAngleForHorizonLevelCapture
         queue.async {
             guard self.session.isRunning, let line = self.photos.connection(with: .video), line.isActive, line.isEnabled else {
@@ -342,6 +404,13 @@ final class PhoneCamera: NSObject, CameraDevice {
             if shot.quiet, self.photos.isShutterSoundSuppressionSupported { s.isShutterSoundSuppressionEnabled = true }
             self.shooting = (s.uniqueID, shot)
             self.photos.capturePhoto(with: s, delegate: self)
+            // 카메라가 끝내 답하지 않으면 셔터가 잠긴 채로 남지 않게 한다
+            let id = s.uniqueID
+            self.queue.asyncAfter(deadline: .now() + 20) {
+                guard self.shooting?.id == id else { return }
+                self.shooting = nil
+                self.failed("사진을 찍지 못했어요. 다시 눌러 주세요")
+            }
         }
     }
 

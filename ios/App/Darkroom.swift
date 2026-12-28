@@ -9,38 +9,109 @@ import UniformTypeIdentifiers
 final class Darkroom {
     private let queue = DispatchQueue(label: "photocoach.darkroom", qos: .userInitiated)
 
+    static let denied = "사진을 저장하려면 앱 설정에서 사진 추가를 허용해 주세요"
+
+    /// 사진 앱에 넣을 수 있나. 아직 묻지 않았으면 찍은 다음에 묻는다
+    static var allowed: Bool {
+        switch PHPhotoLibrary.authorizationStatus(for: .addOnly) {
+        case .denied, .restricted: return false
+        default: return true
+        }
+    }
+
+    // MARK: 저장이 끝날 때까지 앱 안에 두기
+
+    /// 아직 사진 앱에 못 넣은 원본. 앱이 꺼지거나 저장에 실패해도 여기 남아 다음에 켤 때 넣는다
+    private static let shelf: URL? = {
+        guard var dir = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("unsaved", isDirectory: true),
+              (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil
+        else { return nil }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+        return dir
+    }()
+    /// 지금 저장하고 있는 것. queue 에서만
+    private var going: Set<String> = []
+
+    private func keep(_ data: Data) -> URL? {
+        guard let file = Self.shelf?.appendingPathComponent(UUID().uuidString), (try? data.write(to: file, options: .atomic)) != nil else { return nil }
+        going.insert(file.lastPathComponent)
+        return file
+    }
+
+    private func settle(_ file: URL?, _ ok: Bool) {
+        guard let file else { return }
+        queue.async {
+            if ok { try? FileManager.default.removeItem(at: file) }
+            self.going.remove(file.lastPathComponent)
+        }
+    }
+
+    /// 지난번에 못 넣은 사진을 넣는다. 색은 입히지 않은 원본이다
+    func rescue(_ hub: Hub) {
+        let status = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        guard status == .authorized || status == .limited else { return }
+        queue.async {
+            guard let dir = Self.shelf, let names = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
+            for name in names.filter({ !self.going.contains($0) }) {
+                let file = dir.appendingPathComponent(name)
+                guard let data = try? Data(contentsOf: file) else { continue }
+                self.going.insert(name)
+                PHPhotoLibrary.shared().performChanges({ Self.add(data) }, completionHandler: { ok, _ in
+                    self.settle(file, ok)
+                    if ok { DispatchQueue.main.async { hub.rescued(count: 1) } }
+                })
+            }
+        }
+    }
+
+    // MARK: 저장
+
     func save(_ data: Data, _ shot: Shot, _ hub: Hub) {
         // 찍자마자 다른 앱으로 가도 저장은 끝낸다
         let pass = Pass()
         let finish = { DispatchQueue.main.async { pass.end() } }
         DispatchQueue.main.async { pass.begin() }
 
-        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-            guard status == .authorized || status == .limited else {
-                DispatchQueue.main.async { hub.photoFailed(message: "사진을 저장하려면 앱 설정에서 사진 추가를 허용해 주세요", settings: true) }
-                finish()
-                return
-            }
-            self.queue.async {
-                autoreleasepool { self.develop(data, shot, hub, finish) }
+        queue.async {
+            let kept = self.keep(data)
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                guard status == .authorized || status == .limited else {
+                    self.settle(kept, false)
+                    let word = kept == nil ? Self.denied : Self.denied + ". 찍은 사진은 앱에 두었다가 그때 넣을게요"
+                    DispatchQueue.main.async { hub.photoFailed(message: word, settings: true) }
+                    finish()
+                    return
+                }
+                self.queue.async {
+                    autoreleasepool { self.develop(data, kept, shot, hub, finish) }
+                }
             }
         }
     }
 
-    private func develop(_ data: Data, _ shot: Shot, _ hub: Hub, _ finish: @escaping () -> Void) {
+    private func develop(_ data: Data, _ kept: URL?, _ shot: Shot, _ hub: Hub, _ finish: @escaping () -> Void) {
         let done = Self.make(data, shot)
         PHPhotoLibrary.shared().performChanges({
             // 원본을 먼저 넣어야 완성본이 사진 앱에서 가장 뒤에(최근에) 보인다
             if done.photo == nil || shot.keepOriginal { Self.add(data) }
             if let photo = done.photo { Self.add(photo) }
-        }, completionHandler: { ok, _ in
+        }, completionHandler: { ok, error in
+            self.settle(kept, ok)
             DispatchQueue.main.async {
-                if !ok { hub.photoFailed(message: "저장하지 못했어요. 남은 저장 공간을 확인해 주세요", settings: false) }
+                if !ok { hub.photoFailed(message: Self.why(error, kept != nil), settings: false) }
                 else if done.broken { hub.photoFailed(message: "색을 입히지 못했어요. 원래 사진은 저장했어요", settings: false) }
                 else { hub.photoSaved(preview: done.preview) }
                 finish()
             }
         })
+    }
+
+    private static func why(_ error: Error?, _ kept: Bool) -> String {
+        let full = (error as? PHPhotosError)?.code == .notEnoughSpace
+        let what = full ? "저장 공간이 모자라 사진 앱에 넣지 못했어요" : "사진 앱에 넣지 못했어요"
+        return kept ? what + ". 앱에 두었다가 다음에 켤 때 다시 넣을게요" : what
     }
 
     private static func add(_ data: Data) {
@@ -85,7 +156,9 @@ final class Darkroom {
         else { return Print(broken: true) }
         let turned = (info[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
         let w = turned ? ph : pw, h = turned ? pw : ph
-        let aspect = CGFloat(shot.aspect)
+        // 폰을 비스듬히 들면 화면이 본 방향과 카메라가 세운 방향이 다를 수 있다. 사진의 방향을 따른다
+        var aspect = CGFloat(shot.aspect)
+        if abs(aspect - 1) > 0.02, (w > h) != (aspect > 1) { aspect = 1 / aspect }
         let same = abs(CGFloat(w) / CGFloat(h) - aspect) < 0.02
         if same, !shot.painted, shot.cinema == 0, !shot.stamp {
             return Print(preview: upright(source, 960).flatMap { jpeg($0, 0.8, nil) })
@@ -94,19 +167,20 @@ final class Darkroom {
         // 바로 세워서 읽고, 미리보기에서 보던 비율로 가운데를 자른다
         guard let full = upright(source, max(w, h)) else { return Print(broken: true) }
         let fw = CGFloat(full.width), fh = CGFloat(full.height)
-        let cw = same ? full.width : Int(min(fw, fh * aspect)), ch = same ? full.height : Int(min(fh, fw / aspect))
+        let cw = same ? full.width : Int(min(fw, fh * aspect).rounded()), ch = same ? full.height : Int(min(fh, fw / aspect).rounded())
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let paper = CGContext(data: nil, width: cw, height: ch, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                     bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
               let base = paper.data
         else { return Print(broken: true) }
-        paper.draw(full, in: CGRect(x: (CGFloat(cw) - fw) / 2, y: (CGFloat(ch) - fh) / 2, width: fw, height: fh))
+        // 반 픽셀 어긋나면 사진 전체가 조금 흐려진다. 시작점은 정수로 맞춘다
+        paper.draw(full, in: CGRect(x: ((CGFloat(cw) - fw) / 2).rounded(.down), y: ((CGFloat(ch) - fh) / 2).rounded(.down), width: fw, height: fh))
 
         if shot.painted, !shot.paint(base: base, width: Int32(cw), height: Int32(ch), rowBytes: Int32(paper.bytesPerRow)) {
             return Print(broken: true)
         }
         var kept = CGRect(x: 0, y: 0, width: cw, height: ch)
-        if shot.cinema > 0, CGFloat(cw) / CGFloat(ch) < CGFloat(shot.cinema) {
+        if shot.cinema > 0, cw > ch, CGFloat(cw) / CGFloat(ch) < CGFloat(shot.cinema) {
             let tall = (CGFloat(cw) / CGFloat(shot.cinema)).rounded()
             kept = CGRect(x: 0, y: ((CGFloat(ch) - tall) / 2).rounded(), width: CGFloat(cw), height: tall)
         }

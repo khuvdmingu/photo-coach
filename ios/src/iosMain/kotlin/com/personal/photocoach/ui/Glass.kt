@@ -23,7 +23,7 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 
 /** 카메라 위 유리 시트. 안드로이드판 ui/Glass.kt 와 같은 값이고, Haze 판이 달라 부르는 법만 다르다 */
-private val GlassStyle = HazeBlurStyle {
+private fun glassStyle() = HazeBlurStyle {
     blurRadius(24.dp)
     noiseFactor(0.08f)
     backgroundColor(Ink.Bg)
@@ -34,8 +34,8 @@ fun Modifier.glass(haze: HazeState?, shape: Shape, solid: Boolean = false): Modi
     val base = this.clip(shape)
     val filled = when {
         solid -> base.background(Ink.Card)
-        haze != null -> base.hazeBlur(HazeInput.Sources(haze), GlassStyle)
-        else -> base.background(Ink.GlassSolid)
+        haze != null -> base.hazeBlur(HazeInput.Sources(haze), glassStyle())
+        else -> base.background(Ink.GlassSolid).holdTaps()
     }
     return filled.border(1.dp, Ink.GlassLine, shape)
 }
