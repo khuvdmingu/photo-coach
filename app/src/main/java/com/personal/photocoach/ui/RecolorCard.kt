@@ -145,6 +145,7 @@ fun ColumnScope.RecolorCard(
     VGap(12.dp)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(
-        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth().dim(!ready), tone = Tone.PRIMARY, height = 48.dp,
-    ) { if (ready) onSave(params) }
+        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth(), tone = Tone.PRIMARY, height = 48.dp,
+        enabled = ready, busy = saving,
+    ) { onSave(params) }
 }

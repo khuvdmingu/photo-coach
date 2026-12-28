@@ -151,7 +151,7 @@ fun ColumnScope.SpotlightCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.offset(x = (-12).dp)) { LinkButton("다른 사진", onClick = onOther) }
             Spacer(Modifier.weight(1f))
-            PillButton(if (saving) "저장하고 있어요" else "새 사진으로 저장", tone = Tone.PRIMARY, height = 44.dp) {
+            PillButton(if (saving) "저장하고 있어요" else "새 사진으로 저장", tone = Tone.PRIMARY, height = 44.dp, enabled = glow != null, busy = saving) {
                 val g = glow
                 if (!saving && g != null) onSave(g, power)
             }

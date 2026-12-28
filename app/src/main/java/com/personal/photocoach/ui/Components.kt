@@ -5,6 +5,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -153,6 +162,9 @@ fun PillButton(
     modifier: Modifier = Modifier,
     tone: Tone = Tone.SECONDARY,
     height: Dp = 56.dp,
+    enabled: Boolean = true,
+    /** 하던 일이 끝나기를 기다리는 중. 이름 앞에 도는 표시가 나온다 */
+    busy: Boolean = false,
     onClick: () -> Unit,
 ) {
     val bg = when (tone) {
@@ -167,7 +179,9 @@ fun PillButton(
     }
     Row(
         modifier
-            .press(onClick)
+            .then(if (enabled) Modifier else Modifier.semantics { disabled() })
+            .dim(!enabled && !busy)
+            .press { if (enabled && !busy) onClick() }
             .height(height)
             .clip(CircleShape)
             .background(bg)
@@ -176,7 +190,21 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
+        if (busy) {
+            Spinner(fg)
+            HGap(8.dp)
+        }
         Txt(label, Type.Label, color = fg, maxLines = 1)
+    }
+}
+
+/** 버튼 안의 도는 표시 */
+@Composable
+private fun Spinner(color: Color) {
+    val turn by rememberInfiniteTransition(label = "busy").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "busy")
+    Canvas(Modifier.size(16.dp)) {
+        val w = 2.dp.toPx()
+        drawArc(color, turn, 270f, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
     }
 }
 
