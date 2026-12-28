@@ -1666,14 +1666,11 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
-    if "micro" in sys.argv[3:]:
-        micro()
-        return
-    if "cut" in sys.argv[3:]:
-        cutting()
-        return
-    if "extras" in sys.argv[3:]:
-        extras()
+    # 이 셋은 같이 적으면 차례로 다 본다
+    some = [f for n, f in (("micro", micro), ("cut", cut), ("extras", extras)) if n in sys.argv[3:]]
+    if some:
+        for f in some:
+            f()
         return
     if "sturdy" in sys.argv[3:]:
         sturdy()
