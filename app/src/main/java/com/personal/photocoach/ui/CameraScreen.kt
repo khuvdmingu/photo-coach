@@ -21,6 +21,11 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.extensions.ExtensionMode
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1394,6 +1399,13 @@ fun CameraScreen(
 
     val modes = CaptureMode.entries.filter { it != CaptureMode.PRO || advanced || mode == CaptureMode.PRO }
     val lookOrder = remember(favorites, scene) { stripOrder(content.looks, favorites, content.picks[scene.id].orEmpty()) }
+    // 밀어서 넘긴 색감의 이름. 눈은 화면에 있는데 이름은 아래 작은 칸에만 있어서 잠깐 크게 띄운다
+    var swiped by remember { mutableStateOf<String?>(null) }
+    var swipes by remember { mutableIntStateOf(0) }
+    LaunchedEffect(swipes) {
+        delay(900)
+        swiped = null
+    }
     // 화면을 옆으로 밀면 아래 띠의 옆 칸으로 간다. 색감 띠가 떠 있으면 색감이 넘어간다. 간단 화면에는 모드 띠가 없으니 밀어도 바뀌지 않는다
     val swipeMode by rememberUpdatedState { dir: Int ->
         val i = modes.indexOf(mode) + dir
@@ -1402,6 +1414,8 @@ fun CameraScreen(
             if (next?.id != look?.id) {
                 shutterFx.step(feedback)
                 pickLook(next)
+                swiped = next?.shortTitle ?: "원래 색"
+                swipes += 1
             }
         } else if (!simple && !busy && countdown == 0 && !framing.active && series == null) {
             if (i < 0) move(onOpenVlog)
@@ -1416,14 +1430,19 @@ fun CameraScreen(
     // 필름 카메라를 가로로 들면 바로 선 글자가 아래 띠를 높여 화면이 좁아진다. 그때는 아이콘만
     val bottomLabels = if (film && landscape) LabelStyle.ICON else labelStyle
     val strips: @Composable () -> Unit = {
-        if (strip) LookStrip(
+        // 띠끼리 겹쳐 바뀐다. 자리(높이)는 바로 바꿔서 위의 안내 카드가 여러 번 자리를 옮기지 않게 한다
+        AnimatedContent(strip, transitionSpec = {
+            (fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 3 }) togetherWith fadeOut(tween(90)) using SizeTransform(clip = false) { _, _ -> snap() }
+        }, label = "strips") { looksOn ->
+        if (looksOn) LookStrip(
             order = lookOrder, current = look, amount = amount, quarter = quarter,
             onPick = ::pickLook, onAmount = ::setAmount,
             onAll = { showLooks = true }, onClose = { strip = false },
-        ) else {
+        ) else Column {
         if (simple) SceneChips(scene, bottomLabels, quarter = quarter, onScene = ::setScene)
         if (!simple || mode != CaptureMode.PHOTO) {
             ModeBar(modes, mode, bottomLabels, quarter, onVlog = { move(onOpenVlog) }, onMode = ::chooseMode)
+        }
         }
         }
     }
@@ -1573,6 +1592,7 @@ fun CameraScreen(
                 FocusRing(at, sun, lightFrom != null, rot)
             }
             ShutterBlink(shots) { opened = shots }
+            NameFlash(swiped, rot, Modifier.align(Alignment.Center))
             // 틀 있는 화면은 안내 카드를 틀 안 아래에 (가로로 들면 아래 가로 칸에서 띄운다)
             if (!clear && !landscape && !open) {
                 tipArea(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp))
