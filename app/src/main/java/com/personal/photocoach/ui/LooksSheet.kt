@@ -123,13 +123,7 @@ fun ColumnScope.LooksContent(
     }
     val maxH = maxListHeight ?: (LocalConfiguration.current.screenHeightDp * 0.5f).dp
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Ic.Palette, tint = Ink.Primary)
-        Spacer(Modifier.size(8.dp))
-        Txt("색감", Type.Display.copy(fontSize = 22.sp), modifier = Modifier.weight(1f))
-        if (onCompare != null) LinkButton("전후 비교", color = Ink.Primary, onClick = onCompare)
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("색감", onClose) { if (onCompare != null) LinkButton("전후 비교", color = Ink.Primary, onClick = onCompare) }
     if (compareLater) Txt("저장이 끝나면 원래 색과 비교할 수 있어요.", Type.Meta)
     // 묶음 고르기와 섞어 두면 시대, 필름, 영화가 화면 밖으로 밀려서 줄을 나눈다. 안쪽 여백만큼 당겨 제목과 줄을 맞춘다
     Row(Modifier.offset(x = (-12).dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -351,7 +345,7 @@ private fun LookRow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
                         Spacer(Modifier.size(8.dp))
-                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
+                        PillButton("추천대로", tone = Tone.PRIMARY, height = 44.dp, onClick = onApplySetup)
                     }
                 }
                 if (look.cinemaRatio != null) {

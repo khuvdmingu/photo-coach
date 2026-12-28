@@ -84,13 +84,9 @@ fun ColumnScope.CutCard(
     /** 저절로 맞추기의 결과: 아직이면 null, 찾았으면 true */
     var found by remember(uri) { mutableStateOf<Boolean?>(null) }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
-    val tall = if (low) 148.dp else 320.dp
+    val tall = if (low) 148.dp else 300.dp
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("다른 사진", onClick = onOther)
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = opened?.image
     if (photo == null) {
         Box(Modifier.fillMaxWidth().height(tall).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
@@ -165,11 +161,18 @@ fun ColumnScope.CutCard(
             cut = cut.copy(ratio = r)
             before = false
         }
+        // 두 손가락으로 벌리기 어려울 때
+        Chip("2배로 키우기", cut.zoom > 1.05f) {
+            held = false
+            before = false
+            cut = cut.copy(zoom = if (cut.zoom > 1.05f) 1f else 2f)
+        }
     }
     VGap(12.dp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Txt("기울기 " + turnText(cut.turn), Type.Label, Modifier.weight(1f))
-        Chip("저절로 맞추기", false) {
+        Txt(turnText(cut.turn), Type.Label, Modifier.weight(1f))
+        // 고르는 칩이 아니라 한 번 하는 일이라 글자 버튼이다
+        LinkButton("저절로 맞추기", color = Ink.Primary) {
             before = false
             held = false
             scope.launch {
@@ -195,10 +198,11 @@ fun ColumnScope.CutCard(
     VGap(12.dp)
     val ready = !saving && !cut.isIdentity
     PillButton(
-        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth().dim(!ready), tone = Tone.PRIMARY, height = 48.dp,
-    ) { if (ready) onSave(cut) }
+        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth(), tone = Tone.PRIMARY, height = 48.dp,
+        enabled = ready, busy = saving,
+    ) { onSave(cut) }
 }
 
 /** 오른쪽으로 3.2도 */
 internal fun turnText(turn: Float): String =
-    if (abs(turn) < 0.05f) "그대로" else (if (turn > 0) "오른쪽으로 " else "왼쪽으로 ") + "%.1f도".format(Locale.US, abs(turn))
+    if (abs(turn) < 0.05f) "기울기 그대로" else (if (turn > 0) "오른쪽으로 " else "왼쪽으로 ") + "%.1f도".format(Locale.US, abs(turn))

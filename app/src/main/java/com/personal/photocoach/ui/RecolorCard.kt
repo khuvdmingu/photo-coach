@@ -97,15 +97,11 @@ fun ColumnScope.RecolorCard(
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("다른 사진", onClick = onOther)
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = image
-    if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
+    if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 252.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
         Txt(words.getValue("reading"), Type.Soft)
-    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 132.dp else 300.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
+    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 132.dp else 252.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
         Image(photo, if (look == null) "고른 사진" else "고른 사진에 " + look?.title + " 색감을 입힌 모습", Modifier.fillMaxSize().graphicsLayer {
             clip = true
             renderEffect = if (before || params.isIdentity || size.width < 1f || size.height < 1f) null
@@ -149,6 +145,7 @@ fun ColumnScope.RecolorCard(
     VGap(12.dp)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(
-        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth().dim(!ready), tone = Tone.PRIMARY, height = 48.dp,
-    ) { if (ready) onSave(params) }
+        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth(), tone = Tone.PRIMARY, height = 48.dp,
+        enabled = ready, busy = saving,
+    ) { onSave(params) }
 }

@@ -43,10 +43,7 @@ fun ColumnScope.CardReveal(uri: Uri, saved: String, low: Boolean, onOpen: () -> 
         start()
         go.animateTo(1f, tween(OPEN_MS, delayMillis = 160, easing = LinearEasing))
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("결과 카드", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("결과 카드", onClose)
     val card = image
     val flap = remember { Path() }
     val pocket = remember { Path() }
