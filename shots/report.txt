@@ -6,260 +6,74 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
+== 수평과 자르기 ==
+찍음: cut_lean
 누름: 사진 찍기
 누름: 돌아보기
-찍음: look_back
-누름: 주인공 살리기
-찍음: spotlight
-누름: 영화처럼
-찍음: spotlight_film
-안 보임: 영화처럼 설명
+찍음: cut_review
+누름: 바로 세우기
+보임: 센서로 세웠을 때의 말 = 찍을 때 폰이 기운 만큼 돌려 바로 세웠어요. 막대로 더 맞출 수 있어요.
+찍음: cut_sensor
 누름: 원본 보기
-찍음: spotlight_before
+찍음: cut_before
+누름: 저절로 맞추기
+찍음: cut_auto
+누름: 1:1
+찍음: cut_square
 누름: 새 사진으로 저장
-찍음: spotlight_saved
+찍음: cut_saved
+누름: 사진 보기
+찍음: cut_photo
 누름: 사진 찍기
 누름: 돌아보기
-누름: 결과 카드 만들기
-찍음: card_saved
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-찍음: series_1
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 사진 찍기
-찍음: series_four
-누름: 옆으로 돌아
-찍음: series_liked
-누름: 닫기
-누름: 색감 고르기
-누름: 추천
-찍음: looks_picks
-누름: 영화
-찍음: looks_film
-누름: 추천
-누름: 이 사진처럼 찍기
-찍음: photo_picker
+찍음: cut_level_review
+누름: 자르기
+찍음: cut_level
+누름: 다른 사진
 누름: Photo taken
-찍음: recipe
-못 찾음: 느낌 맞추기
-찍음: recipe_applied
-누름: 닫기
-누름: 색감 고르기
-누름: 색 만들기
-누름: 내 필터
-찍음: lab_mine
-누름: 빛
-찍음: lab_light
-누름: 색깔별
-찍음: lab_bands
-누름: 내 필터
-누름: 필터 파일 가져오기
-누름: swap.cube
-찍음: lab_cube
-누름: 원래대로
-찍음: lab_reset
-누름: 완료
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-누름: 사진 찍기
-찍음: series_back
-누름: 사진 찍기
-찍음: save_back
-안 나옴: 돌아보기, 사진 보기
-찍음: save_back_after
-찍음: switch_now
-찍자마자 야간: 늘어난 사진 1장
-찍음: switch_after
-누름: 사진
-누름: 용어 모음
-찍음: glossary
-찍음: glossary_2
-찍음: glossary_3
-누름: 3분할
-찍음: stand_before
-누름: 사진 B
-찍음: stand_1
-누름: 리딩라인
-누름: 사진 A
-찍음: stand_2
-누름: 프레임 구도
-누름: 사진 B
-찍음: stand_3
-누름: 전경
-누름: 사진 A
-찍음: stand_4
-누름: 여백 두기
-누름: 사진 B
-찍음: stand_5
-누름: 구도 찾기
-찍음: quiz
-누름: 프레임 구도
-찍음: quiz_1
-누름: 3분할
-찍음: quiz_2
-누름: 리딩라인
-찍음: quiz_3
-누름: 전경
-찍음: quiz_4
-누름: 여백 두기
-찍음: quiz_5
-누름: 관절 자르기
-찍음: practice_pair
-누름: 사진 B
-찍음: practice_answer
-누름: 화이트밸런스
-찍음: practice_white
-누름: 설정
-찍음: settings_1
-찍음: settings_2
-찍음: settings_3
-찍음: settings_4
-찍음: settings_5
-누름: 2초 영상
-찍음: vlog_empty
-누름: 2초 찍기
-찍음: vlog_recording
-누름: 2초 찍기
-누름: 2초 찍기
-찍음: vlog_three
-누름: 영상 설정
-찍음: vlog_options
-누름: 영상 제목
-찍음: vlog_typing
-누름: 닫기
-누름: 잇기
-찍음: vlog_exporting
-찍음: vlog_done
-누름: 영상 설정
-찍음: vlog_done_options
-누름: 닫기
-영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.858200|
-소리: n_samples: 0, n_samples: 47104, mean_volume: -87.3 dB, max_volume: -63.1 dB, histogram_63db: 1, histogram_64db: 0, histogram_65db: 0, histogram_66db: 39, histogram_67db: 2, histogram_68db: 1, histogram_69db: 1, histogram_70db: 1, histogram_71db: 41
-누름: 사진으로
-찍음: camera_back
-찍음: land_left
-찍음: land_right
-누름: 색감 고르기
-찍음: land_looks
-찍음: portrait_again
-누름: 사진 찍기
-누름: 돌아보기
-찍음: land_look_back
-누름: 닫기
-누름: 사진 찍기
-누름: 돌아보기
-누름: 결과 카드 만들기
-찍음: card_saved
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-찍음: land_series_1
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 사진 찍기
-찍음: land_series_four
-누름: 옆으로 돌아
-찍음: land_series_liked
-못 찾음: 닫기
-누름: 구도 안내 켜기
-찍음: framing
-찍음: framing_land
-누름: 구도 안내 끄기
-누름: 설정
-누름: 밝기 그래프
-찍음: histogram
-누름: 설정
-누름: 밝기 그래프
-찍음: big_camera
-누름: 사진 찍기
-누름: 돌아보기
-찍음: big_look_back
-누름: 닫기
-누름: 색감 고르기
-찍음: big_looks
-누름: 용어 모음
-찍음: big_glossary
-누름: 프레임 구도
-누름: 사진 B
-찍음: big_stand
-누름: 카메라에서 해 보기
-찍음: big_mission
-누름: 사진 찍기
-누름: 견주어 보기
-찍음: big_mission_review
-누름: 용어 모음
-누름: 구도 찾기
-누름: 3분할
-찍음: big_quiz
-누름: 설정
-찍음: big_settings
-누름: 2초 영상
-찍음: big_vlog
-누름: 영상 설정
-찍음: big_vlog_options
-누름: 사진으로
-찍음: big_land
-누름: 화면 단계
-찍음: camera_advanced
-누름: ISO
-찍음: term_iso
-누름: 프로
-찍음: pro_iso
-누름: 초점 
-찍음: pro_focus
-누름: 색온도 
-찍음: pro_white
-찍음: pro_land
-누름: 사진
-누름: 화면 단계
-찍음: camera_simple
-누름: 설정
-못 찾음: 필름 카메라
-못 찾음: 필름 카메라
-누름: 필름 카메라
-찍음: film_body
-찍음: film_land
-누름: 색감 고르기
-찍음: film_looks
-누름: 필름과 카메라
-찍음: film_group
-누름: 설정
-못 찾음: 열린 화면
-누름: 열린 화면
-누름: 화면 단계
-누름: 색감 고르기
-찍음: looks_picks
-누름: 필름과 카메라
-못 찾음: 아이폰 따뜻한 색
-못 찾음: 아이폰 따뜻한 색
-누름: 아이폰 따뜻한 색
-찍음: look_iphone
-누름: 추천
-누름: 안개 낀 산
-찍음: look_chosen
-누름: 전후 비교
-찍음: compare
-누름: 완료
-누름: 색감 고르기
-누름: 닫기
-찍음: camera_with_look
+누름: 저절로 맞추기
+찍음: cut_other
+막대: 사진 기울기 0.80
+찍음: cut_slide
 누름: 사진 찍기
 안 나옴: 돌아보기
-찍음: look_back_color_missed
-찍음: land_with_look
+누름: 마지막에 찍은 사진 열기
+못 찾음: 자르기
+누름: 다음
+누름: 카메라 열기
+== 컷 순서, 타이머 세 장 ==
 누름: 2초 영상
-찍음: vlog_color
+누름: 2초 찍기
+누름: 2초 찍기
+누름: 2초 찍기
+찍음: clips_shot
+누름: 영상 설정
+누름: 잔잔하게
+찍음: music_on
+누름: 닫기
 누름: 잇기
-찍음: vlog_color_done
-영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.858200|
-소리: n_samples: 0, n_samples: 47104, mean_volume: -87.3 dB, max_volume: -63.1 dB, histogram_63db: 1, histogram_64db: 0, histogram_65db: 0, histogram_66db: 39, histogram_67db: 2, histogram_68db: 1, histogram_69db: 1, histogram_70db: 1, histogram_71db: 41
+찍음: music_done
+영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.882311|
+소리: n_samples: 0, n_samples: 47104, mean_volume: -23.6 dB, max_volume: -8.4 dB, histogram_8db: 3, histogram_9db: 7, histogram_10db: 48
+누름: 에 찍은 컷
+찍음: clip_last
+누름: 앞으로
+찍음: clip_middle
+누름: 앞으로
+찍음: clip_first
+누름: 사진으로
+누름: 설정
+찍음: timer_setting
+누름: 타이머로 세 장 찍기
+누름: 타이머 꺼짐
+누름: 사진 찍기
+타이머 세 장: 늘어난 사진 3장
+찍음: timer_three
+도중에 멈춤: 늘어난 사진 2장
+누름: 타이머 3초
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 02:49:53.464  4816  4957 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-28 03:06:05.399  4816  4816 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
-12-28 03:06:25.450  4816  4816 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-28 03:45:11.525  4829  4934 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 03:50:09.856   557  1826 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-28 03:50:30.876  6112  6202 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.

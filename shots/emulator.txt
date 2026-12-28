@@ -1,40 +1,40 @@
-INFO         | createView
-INFO         | removeView: view=0x55f6c155d760
+[h264 @ 0x557b16482880] no frame!
+[h264 @ 0x557b16482880] no frame!
+[h264 @ 0x557b2ef61680] no frame!
+[h264 @ 0x557b2ef61680] no frame!
+[h264 @ 0x557b2ef61680] no frame!
+[h264 @ 0x557b2ef61680] no frame!
+[h264 @ 0x557af1b85f80] no frame!
+[h264 @ 0x557af1b85f80] no frame!
+[h264 @ 0x557af1b85f80] no frame!
+[h264 @ 0x557af1b85f80] no frame!
+[h264 @ 0x557b1d3c9200] no frame!
+[h264 @ 0x557b1d3c9200] no frame!
+[h264 @ 0x557b1d3c9200] no frame!
+[h264 @ 0x557b1d3c9200] no frame!
+[h264 @ 0x557b2ef60d80] no frame!
+[h264 @ 0x557b2ef60d80] no frame!
+[h264 @ 0x557b2ef60d80] no frame!
+[h264 @ 0x557b2ef60d80] no frame!
+[h264 @ 0x557af1b84d80] no frame!
+[h264 @ 0x557af1b84d80] no frame!
+[h264 @ 0x557af1b84d80] no frame!
+[h264 @ 0x557af1b84d80] no frame!
+[h264 @ 0x557b0904bb00] no frame!
+[h264 @ 0x557b0904bb00] no frame!
+[h264 @ 0x557b0904bb00] no frame!
+[h264 @ 0x557b0904bb00] no frame!
+[h264 @ 0x557b13de6480] no frame!
+[h264 @ 0x557b13de6480] no frame!
+[h264 @ 0x557b13de6480] no frame!
+[h264 @ 0x557b13de6480] no frame!
+[h264 @ 0x557b2ec33180] no frame!
+[h264 @ 0x557b2ec33180] no frame!
+[h264 @ 0x557b2ec33180] no frame!
+[h264 @ 0x557b2ec33180] no frame!
+INFO         | removeView: view=0x557b1a8ad810
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55f6c155d760
+INFO         | removeView: view=0x557af2e0abb0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55f6fde30fd0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6f8d73080
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6f8d736b0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6f8d736b0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6f8d736b0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6f8d736b0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6fde30fd0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55f6fde30fd0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-[h264 @ 0x55f700352d00] no frame!
-[h264 @ 0x55f700352d00] no frame!
-[h264 @ 0x55f700352d00] no frame!
-[h264 @ 0x55f700fd0d00] no frame!
-[h264 @ 0x55f700fd0d00] no frame!
-ERROR        | Failed to find ColorBuffer: 2563
-ERROR        | Failed to bind to texture: invalid color buffer.
-[h264 @ 0x55f700351200] no frame!
-[h264 @ 0x55f700351200] no frame!
