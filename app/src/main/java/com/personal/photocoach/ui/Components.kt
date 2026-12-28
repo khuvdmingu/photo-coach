@@ -153,6 +153,18 @@ fun Modifier.press(onClick: () -> Unit, held: ((Boolean) -> Unit)?): Modifier {
 /** 누를 때 줄어드는 비율. 어느 크기든 [depth] 만큼 줄어 보이되 2~8% 안에서 */
 fun pressDepth(longSide: Float, depth: Float): Float = if (longSide <= 0f) 0f else (depth / longSide).coerceIn(0.02f, 0.08f)
 
+/**
+ * 줄이 바뀔 때 마지막 줄에 "보세요." 처럼 짧은 낱말 하나만 남지 않게, 문단의 끝 두 낱말을 붙여 둔다.
+ * 한 줄에 드는 글은 그대로 보인다
+ */
+fun keepLastWords(text: String): String = text.split('\n').joinToString("\n") { line ->
+    val at = line.lastIndexOf(' ')
+    if (line.length < 16 || at <= 0 || line.length - at - 1 > 5) return@joinToString line
+    // 앞 낱말까지 길면 붙인 덩어리가 커져 오른쪽이 휑하게 빈다
+    val before = line.lastIndexOf(' ', at - 1)
+    if (at - before - 1 > 8) line else line.substring(0, at) + '\u00A0' + line.substring(at + 1)
+}
+
 /** 글자. 넘치면 말줄임 */
 @Composable
 fun Txt(
@@ -163,7 +175,7 @@ fun Txt(
     maxLines: Int = Int.MAX_VALUE,
 ) {
     BasicText(
-        text = text,
+        text = if (maxLines == 1) text else remember(text) { keepLastWords(text) },
         modifier = modifier,
         style = (if (color == Color.Unspecified) style else style.copy(color = color)).merge(KoreanWrap),
         overflow = TextOverflow.Ellipsis,

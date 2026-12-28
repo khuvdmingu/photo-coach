@@ -161,7 +161,9 @@ fun IconBtn(
                 badge,
                 Type.Meta.copy(fontSize = 11.sp, lineHeight = 11.sp),
                 color = tint,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
+                // 동그라미 끝에 잘리지 않게 안쪽에 두고, 그림과 겹치는 곳은 버튼 바탕으로 가린다
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp)
+                    .clip(CircleShape).background(lerp(over(), Ink.Primary, lit)).padding(horizontal = 2.dp),
             )
         }
     }
@@ -372,6 +374,7 @@ fun FloatChoice(
     labels: LabelStyle = LabelStyle.BOTH,
     onClick: () -> Unit,
 ) {
+    val wordy = icon === Ic.HdrOn
     val showText = icon == null || when (labels) {
         LabelStyle.ICON -> false
         LabelStyle.BOTH, LabelStyle.AUTO -> true
@@ -391,8 +394,10 @@ fun FloatChoice(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, tint = color, size = 20.dp)
-        if (icon != null && showText) Spacer(Modifier.size(4.dp))
+        // HDR 그림은 글자라서 이름과 나란히 두면 같은 말이 두 번 보인다
+        val drawn = icon?.takeUnless { wordy && showText }
+        if (drawn != null) Icon(drawn, tint = color, size = 20.dp)
+        if (drawn != null && showText) Spacer(Modifier.size(4.dp))
         if (showText) {
             Txt(
                 label,

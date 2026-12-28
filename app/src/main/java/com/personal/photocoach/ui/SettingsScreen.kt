@@ -151,7 +151,7 @@ fun SettingsScreen(
                         if (s == UiLevel.SIMPLE || s == UiLevel.MIDDLE && prefs.mode == CaptureMode.PRO.id) prefs.mode = CaptureMode.PHOTO.id
                     }
                 }
-                VGap(8.dp)
+                VGap(16.dp)
                 Sub("화면 모양")
                 for (s in LayoutStyle.entries) {
                     val icon = when (s) {
@@ -166,7 +166,7 @@ fun SettingsScreen(
                         Ink.plain = s == LayoutStyle.PLAIN
                     }
                 }
-                VGap(8.dp)
+                VGap(16.dp)
                 Sub("버튼 이름 표시")
                 for (s in LabelStyle.entries) {
                     val icon = when (s) {
@@ -250,7 +250,7 @@ fun SettingsScreen(
                     timerThree = it
                     prefs.timerThree = it
                 }
-                VGap(8.dp)
+                VGap(16.dp)
                 Sub("저장")
                 ToggleRow(
                     Ic.HdrOn, "Ultra HDR",

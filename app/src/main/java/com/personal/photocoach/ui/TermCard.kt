@@ -83,7 +83,9 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>,
         HGap(12.dp)
         // 긴 이름이 두 줄이 되어도 닫기 버튼은 첫 줄 옆에 있다
         Column(Modifier.weight(1f).padding(top = 8.dp)) {
-            Txt(term.title, Type.Display.copy(fontSize = 22.sp, lineHeight = 28.sp))
+            // 영어 이름까지 한 줄에 쓰면 괄호 안에서 줄이 끊긴다
+            Txt(term.name, Type.Display.copy(fontSize = 22.sp, lineHeight = 28.sp))
+            if (term.en.isNotBlank() && term.en != term.name) Txt(term.en, Type.Meta)
             if (term.plain.isNotBlank()) {
                 VGap(2.dp)
                 Txt("쉽게 말해 " + term.plain, Type.Soft, color = Ink.Primary)
@@ -266,7 +268,6 @@ private fun TryArea(kind: TryKind, c: TryControls) {
 
 @Composable
 private fun Ends(left: String, right: String) {
-    VGap(4.dp)
     Row(Modifier.fillMaxWidth()) {
         Txt(left, Type.Meta, modifier = Modifier.weight(1f))
         Txt(right, Type.Meta)
