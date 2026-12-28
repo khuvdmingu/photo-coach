@@ -628,13 +628,9 @@ private fun ToolTile(icon: ImageVector, name: String, modifier: Modifier, onClic
         }
         VGap(4.dp)
         // 두 줄짜리 이름이 섞여도 줄이 어긋나지 않게 위에 맞춘다
-        BasicTextCentered(name)
+        Txt(name, Type.Meta.copy(color = Ink.Text, textAlign = TextAlign.Center), Modifier.fillMaxWidth(), maxLines = 2)
     }
 }
-
-@Composable
-private fun BasicTextCentered(text: String) =
-    Txt(text, Type.Meta.copy(color = Ink.Text, textAlign = TextAlign.Center), Modifier.fillMaxWidth(), maxLines = 2)
 
 /** 결과 카드에 적을 것: (이름, 값). 장소는 적지 않는다 */
 private fun cardFacts(shot: ShotInfo, guide: String?, numbers: Boolean): List<Pair<String, String>> = buildList {
