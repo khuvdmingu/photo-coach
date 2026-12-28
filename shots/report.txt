@@ -77,20 +77,26 @@ Success
 누름: 사진 찍기
 누름: 돌아보기
 찍음: recolor_land_review
-못 찾음: 색감 바꾸기
-못 찾음: 색감 고르기
-못 찾음: 추천
-못 찾음: 찍은 사진에 입히기
-못 찾음: 야간
+누름: 색감 바꾸기
+찍음: recolor_land
+누름: 추천
+찍음: recolor_land_pick
+누름: 색감 고르기
+누름: 추천
+누름: 찍은 사진에 입히기
+누름: Photo taken
+안 보임: 고친 사진을 골랐을 때의 말
+찍음: recolor_edited
+누름: 야간
 안 보임: 야간 설명
 찍음: mode_야간
-못 찾음: HDR
+누름: HDR
 안 보임: HDR 설명
 찍음: mode_HDR
-못 찾음: 야간
+누름: 야간
 안 보임: 야간 설명
 찍음: mode_야간
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 02:24:55.448  3078  3758 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 02:48:12.793  3531  3961 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.

@@ -1,25 +1,20 @@
-INFO         |   androidboot.qemu.hwcodec.hevcdec=2
-INFO         |   androidboot.qemu.hwcodec.vpxdec=2
-INFO         |   androidboot.qemu.settings.system.screen_off_timeout=2147483647
-INFO         |   androidboot.qemu.skin=1440x3120
-INFO         |   androidboot.qemu.virtiowifi=1
 INFO         |   androidboot.qemu.vsync=60
 INFO         |   androidboot.serialno=EMULATOR37X3X10X0
 INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e01715fce5b82d60beed097ead264
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6720
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7fcafe601000 as it is in the protected range from 0x7fc9fe600000 to 0x7fcafe800000
+WARNING: cannnot unmap ptr 0x7fed17e01000 as it is in the protected range from 0x7fec17e00000 to 0x7fed18000000
 pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2682/jwks/20661b0e-e287-4f15-8b0b-31b852b8cd45/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2682/jwks/20661b0e-e287-4f15-8b0b-31b852b8cd45 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2665/jwks/446c3aa7-2d68-4288-93ab-0b23e0f83c4c/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2665/jwks/446c3aa7-2d68-4288-93ab-0b23e0f83c4c for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2682.ini
-INFO         | Successfully initialized netsim WiFi
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2665.ini
 INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
 INFO         | Setting display: 0 configuration to: 1440x3120, dpi: 560x560 
 INFO         | setDisplayActiveConfig: id:0, 1440x3120
 WARNING      | getEnvironmentConfig: No environment config is provided
@@ -29,12 +24,17 @@ INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 34624 ms
+INFO         | Boot completed in 31770 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | bad color buffer handle 151
 INFO         | Initialized camera with name: environment
 INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
 INFO         | createView
-INFO         | removeView: view=0x5589f0843080
+INFO         | removeView: view=0x55c29e370c60
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55c29dbb44d0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55c29dbb44d0
 INFO         | Initialized camera with name: environment
 INFO         | createView
