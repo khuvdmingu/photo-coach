@@ -6,10 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
-import android.media.MediaMetadataRetriever
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
 import android.view.Surface
@@ -42,11 +42,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,10 +93,11 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -112,19 +113,18 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.CLOSED_MS
-import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
+import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.data.Feel
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
 import com.personal.photocoach.ui.BackButton
 import com.personal.photocoach.ui.Chip
 import com.personal.photocoach.ui.HGap
-import com.personal.photocoach.ui.SheetHead
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
@@ -132,6 +132,7 @@ import com.personal.photocoach.ui.Parting
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Sheet
+import com.personal.photocoach.ui.SheetHead
 import com.personal.photocoach.ui.SquircleShape
 import com.personal.photocoach.ui.TextBox
 import com.personal.photocoach.ui.Tone
@@ -140,16 +141,16 @@ import com.personal.photocoach.ui.Type
 import com.personal.photocoach.ui.VGap
 import com.personal.photocoach.ui.Veil
 import com.personal.photocoach.ui.press
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.time.LocalDate
-import java.time.LocalTime
-import kotlin.math.abs
 
 private const val CLIP_MS = 2000L
 
@@ -183,9 +184,10 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
     var chosen by remember { mutableStateOf<Clip?>(null) }
     // 방금 지운 컷. 잠깐 동안 되돌릴 수 있다
     var erased by remember { mutableStateOf<Clip?>(null) }
+    val patience = LocalAccessibilityManager.current
     LaunchedEffect(erased) {
         if (erased != null) {
-            delay(UNDO_MS)
+            delay(patience?.calculateRecommendedTimeoutMillis(UNDO_MS, containsText = true, containsControls = true) ?: UNDO_MS)
             erased = null
             store.sweep()
         }
@@ -569,10 +571,19 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
             }
         }
         val list = rememberLazyListState()
-        LaunchedEffect(clips.size) { if (clips.isNotEmpty()) list.animateScrollToItem(clips.size - 1) }
-        // 옮긴 컷이 화면 밖으로 나가면 따라간다
+        val had = remember { arrayOfNulls<Pair<LocalDate, List<Clip>>>(1) }
         LaunchedEffect(clips) {
-            val at = clips.indexOf(chosen)
+            val old = had[0]
+            had[0] = day to clips
+            if (clips.isEmpty()) return@LaunchedEffect
+            // 처음 열거나 날짜를 바꾸거나 새로 찍으면 맨 끝으로. 지웠을 때는 보던 자리에 그대로 둔다
+            val came = if (old == null || old.first != day) clips.takeLast(1) else clips.filter { it !in old.second }
+            if (clips.last() in came) {
+                list.animateScrollToItem(clips.size - 1)
+                return@LaunchedEffect
+            }
+            // 되돌린 컷이나 옮긴 컷이 화면 밖이면 따라간다
+            val at = clips.indexOf(came.firstOrNull() ?: chosen)
             val seen = list.layoutInfo.visibleItemsInfo
             if (at >= 0 && seen.isNotEmpty() && (at <= seen.first().index || at >= seen.last().index)) list.animateScrollToItem((at - 1).coerceAtLeast(0))
         }
@@ -602,7 +613,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
             }
         }
     }
-    Sheet(visible = options, onDismiss = { options = false }) {
+    Sheet(visible = options, name = "영상 설정", onDismiss = { options = false }) {
         Options(
             words, title, { title = it }, stamp, { stamp = it },
             tinted = tinted.takeIf { !color.isIdentity }, onTinted = { tinted = it },

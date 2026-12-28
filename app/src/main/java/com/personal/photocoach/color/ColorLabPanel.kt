@@ -192,7 +192,8 @@ private fun neighbor(b: Band, d: Int): String =
 
 @Composable
 private fun KnobRow(label: String, low: String, high: String, value: Float, onValue: (Float) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+    // 막대 끝의 말이 다음 막대가 아니라 제 막대에 붙어 보이게 위를 더 띄운다
+    Column(Modifier.fillMaxWidth().padding(top = 20.dp)) {
         val n = (value * 100).roundToInt()
         Txt(label + " " + (if (n > 0) "+$n" else n.toString()), Type.Label)
         // 가운데(0) 근처에서는 0 에 붙게 해서 되돌리기 쉽게

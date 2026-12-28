@@ -102,7 +102,7 @@ val KoreanWrap = TextStyle(
 
 /** [text], [soft], [faint] 만 다른 글자 한 벌 */
 private class TypeSet(text: Color, soft: Color, faint: Color) {
-    val Display = TextStyle(color = text, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+    val Display = TextStyle(color = text, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
     val Title = TextStyle(color = text, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     val Body = TextStyle(color = text, fontSize = 17.sp, lineHeight = 26.sp)
     val Soft = TextStyle(color = soft, fontSize = 15.sp, lineHeight = 22.sp)

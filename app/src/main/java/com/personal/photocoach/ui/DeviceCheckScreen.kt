@@ -125,7 +125,7 @@ private fun Line(ok: Boolean?, text: String) {
     // 체크와 엑스는 그림이라 화면 읽기에는 말로 알린다
     Row(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (ok != null) stateDescription = if (ok) "돼요" else "안 돼요" }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (ok) {

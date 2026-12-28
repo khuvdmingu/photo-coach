@@ -94,6 +94,7 @@ fun ShutterBlink(shots: Int, onOpen: () -> Unit) {
     val at = remember { Animatable(2f) }
     LaunchedEffect(shots) {
         if (shots == first) return@LaunchedEffect
+        Lively.ask()
         at.snapTo(0f)
         at.animateTo(1f, tween(CLOSED_MS, easing = LinearEasing))
         at.animateTo(2f, tween(OPENED_MS, easing = FastOutSlowInEasing))
@@ -131,7 +132,7 @@ fun NameFlash(name: String?, rot: Float, modifier: Modifier = Modifier) {
     AnimatedVisibility(name != null, modifier, enter = fadeIn(tween(90)) + scaleIn(tween(140), initialScale = 0.92f), exit = fadeOut(tween(260))) {
         if (shown != null) Txt(
             shown, Type.Title,
-            Modifier.graphicsLayer { rotationZ = rot }.clip(CircleShape).background(Ink.GlassSolid).padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.upright(rot).clip(CircleShape).background(Ink.GlassSolid).padding(horizontal = 20.dp, vertical = 12.dp),
         )
     }
 }
@@ -146,6 +147,7 @@ fun LastPhoto(shot: LastShot, bump: Int, rot: Float, modifier: Modifier = Modifi
     val pop = remember { Animatable(1f) }
     LaunchedEffect(bump) {
         if (bump == first) return@LaunchedEffect
+        Lively.ask()
         pop.snapTo(1.16f)
         pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
     }
@@ -156,8 +158,8 @@ fun LastPhoto(shot: LastShot, bump: Int, rot: Float, modifier: Modifier = Modifi
             .graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value
-                rotationZ = rot
             }
+            .upright(rot)
             .clip(shape).border(1.5.dp, Ink.Text, shape),
     ) { Image(shot.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
 }
@@ -171,6 +173,7 @@ fun PhotoFlight(image: ImageBitmap, from: Rect, to: Rect, rot: Float, onLand: ()
     val land by rememberUpdatedState(onLand)
     val go = remember(image) { Animatable(0f) }
     LaunchedEffect(image) {
+        Lively.ask()
         go.animateTo(1f, tween(400, delayMillis = 90, easing = FastOutSlowInEasing))
         land()
     }
@@ -292,6 +295,8 @@ class Face(val key: String, val content: @Composable () -> Unit)
 fun FaceSlot(face: Face?, modifier: Modifier = Modifier) {
     val now by rememberUpdatedState(face)
     val old = remember { HashMap<String, Face>() }
+    // 안내는 손을 대지 않아도 바뀐다
+    LaunchedEffect(face?.key) { Lively.ask() }
     SideEffect {
         if (old.size > 8) old.clear()
         if (face != null) old[face.key] = face

@@ -96,7 +96,7 @@ class VoiceParserTest {
         same(listOf(VoiceCmd.ClearLook), "흑백 꺼줘", "흑백 말고", "왕가위 색감 빼줘", "1970년대 취소", "필터 해제")
         assertEquals("f_wkw", lookOf("흑백 말고 왕가위")?.id)
         // 끄지 말라는 말에는 그대로 둔다
-        same(emptyList(), "플래시 끄지 마", "타이머 끄지 마", "야간 모드 끄지 마", "필터 빼지 마")
+        same(listOf(VoiceCmd.Keep), "플래시 끄지 마", "타이머 끄지 마", "야간 모드 끄지 마", "필터 빼지 마")
         same(listOf(VoiceCmd.Shoot), "야간 모드 끄지 말고 찍어")
         // '엄마' 의 '마' 는 말라는 뜻이 아니다
         same(listOf(VoiceCmd.Mode(CaptureMode.PORTRAIT), VoiceCmd.Shoot), "인물 모드로 엄마 찍어줘", "인물 모드로 안경 찍어")
@@ -135,8 +135,8 @@ class VoiceParserTest {
     @Test fun hearsOffForZoomRatioAndYear() {
         same(listOf(VoiceCmd.SetFlash(Flash.OFF)), "플래시 안 터지게", "플래시 안 터뜨리게", "플래시 터지지 않게")
         same(listOf(VoiceCmd.Timer(0)), "타이머 안 맞춰도 돼", "타이머 안 걸어도 돼")
-        same(emptyList(), "확대하지 마", "당기지 마", "축소하지 마", "줌인 그만", "밝기 낮추지 마")
-        same(listOf(VoiceCmd.Zoom(1f)), "광각 꺼", "망원 꺼줘", "줌 꺼", "넓게 말고 좁게", "확대 취소", "넓게 찍지 마")
+        same(listOf(VoiceCmd.Keep), "확대하지 마", "당기지 마", "축소하지 마", "줌인 그만", "밝기 낮추지 마")
+        same(listOf(VoiceCmd.Zoom(1f)), "광각 꺼", "망원 꺼줘", "줌 꺼", "넓게 말고 좁게", "확대 취소", "두 배 취소", "3배 꺼", "넓게 찍지 마")
         same(listOf(VoiceCmd.Zoom(3f)), "광각 말고 망원", "망원으로")
         same(listOf(VoiceCmd.ZoomBy(1 / 1.5f)), "줌 좀 빼줘", "줌 아웃")
         same(listOf(VoiceCmd.Shoot), "망원경 찍어줘", "망원동에서 찍어")
@@ -160,6 +160,8 @@ class VoiceParserTest {
         assertEquals(2016, lookOf("보라색으로 해줘")?.year)
         assertEquals("s_iphone", lookOf("아이폰처럼")?.id)
         assertEquals(1980, lookOf("복도")?.year)
+        assertEquals(2001, lookOf("파리에서 찍은 것처럼")?.year)
+        assertEquals(2026, lookOf("틸 색감으로")?.year)
         same(listOf(VoiceCmd.ClearLook), "초록 빼줘", "2011 정사각형 SNS 꺼줘")
     }
 

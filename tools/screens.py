@@ -56,7 +56,8 @@ def nodes():
         for n in root.iter("node"):
             b = [int(v) for v in re.findall(r"-?\d+", n.get("bounds", ""))]
             if len(b) == 4 and b[2] > b[0] and b[3] > b[1]:
-                got.append((n.get("text", ""), n.get("content-desc", ""), (b[0] + b[2]) // 2, (b[1] + b[3]) // 2))
+                # 줄 끝 낱말을 붙이려고 넣은 붙임 빈칸(keepLastWords)은 보통 빈칸으로 본다
+                got.append((n.get("text", "").replace("\u00a0", " "), n.get("content-desc", ""), (b[0] + b[2]) // 2, (b[1] + b[3]) // 2))
         return got
     return []
 
