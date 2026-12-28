@@ -688,6 +688,47 @@ def looks():
         time.sleep(40)
 
 
+def extras():
+    """12-28 더한 것: 컷 순서 바꾸기, 타이머로 세 장"""
+    log("== 컷 순서, 타이머 세 장 ==")
+    if tap("2초 영상", wait=6):
+        for i in range(3):
+            tap("2초 찍기", wait=1)
+            until("%d컷" % (i + 1), seconds=40)
+            time.sleep(61 if i < 2 else 1)
+        shot("clips_shot")
+        if tap("에 찍은 컷", wait=3, last=True):
+            shot("clip_last")
+            tap("앞으로", exact=True, wait=3)
+            shot("clip_middle")
+            tap("앞으로", exact=True, wait=3)
+            shot("clip_first")
+        tap("사진으로", exact=True, wait=6)
+    if tap("설정", exact=True, wait=4):
+        for _ in range(8):
+            if find("타이머로 세 장 찍기", exact=True):
+                break
+            swipe_up()
+        shot("timer_setting")
+        tap("타이머로 세 장 찍기", exact=True, wait=2)
+        back()
+        time.sleep(5)
+    before = photos()
+    tap("타이머 꺼짐", exact=True, wait=2)
+    tap("사진 찍기", exact=True, wait=20)
+    log("타이머 세 장: 늘어난 사진 %d장" % (photos() - before))
+    shot("timer_three")
+    # 세 장을 다 찍기 전에 셔터를 누르면 멈춘다
+    before = photos()
+    p = find("사진 찍기", exact=True)
+    adb("shell", "input", "tap", str(p[0]), str(p[1]))
+    time.sleep(4.3)
+    adb("shell", "input", "tap", str(p[0]), str(p[1]))
+    time.sleep(12)
+    log("도중에 멈춤: 늘어난 사진 %d장" % (photos() - before))
+    tap("타이머 3초", wait=2)
+
+
 def lean(deg):
     """폰을 세로로 든 채 deg 도 기울인다 (+ 면 반시계 쪽)"""
     r = math.radians(deg)
@@ -1019,7 +1060,7 @@ def motion():
                 tap("고른 컷", wait=2)
                 shot("clip_closed")
             # 지운 컷 되돌리기
-            if tap("에 찍은 컷", wait=2, last=True) and tap("이 컷 지우기", exact=True, wait=2):
+            if tap("에 찍은 컷", wait=2, last=True) and tap("지우기", exact=True, wait=2):
                 shot("clip_erased")
                 tap("되돌리기", exact=True, wait=2)
                 shot("clip_restored")
@@ -1573,6 +1614,9 @@ def main():
     shot("camera_ready")
     if "cut" in sys.argv[3:]:
         cutting()
+        return
+    if "extras" in sys.argv[3:]:
+        extras()
         return
     if "sturdy" in sys.argv[3:]:
         sturdy()

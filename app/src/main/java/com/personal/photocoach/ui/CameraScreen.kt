@@ -153,6 +153,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 /** [ms] 를 비우면 버튼이 있는 알림은 5.5초, 글만 있는 알림은 읽을 만큼(짧아도 2.4초) 띄운다 */
+/** 타이머로 세 장을 찍을 때 장과 장 사이. 눈을 한 번 깜박이고 다시 뜰 만큼 */
+private const val BURST_MS = 900L
+
 private class Notice(val text: String, val label: String? = null, ms: Long? = null, val bad: Boolean = false, val action: (() -> Unit)? = null) {
     val ms: Long = ms ?: if (action != null) 5500L else maxOf(2400L, text.length * 120L)
 }
@@ -952,6 +955,14 @@ fun CameraScreen(
             countdown = 0
             untilReady()
             takeNow()
+            // 여럿이 찍을 때 눈 감은 사람이 없는 장을 고르게. 한 장씩 찍는 때와 오래 여는 사진은 뺀다. 셔터를 누르면 그만둔다
+            if (!prefs.timerThree || series != null || trying != null) return@launch
+            repeat(2) {
+                delay(BURST_MS)
+                if (slowShot) return@launch
+                untilReady()
+                takeNow()
+            }
         }
     }
 
