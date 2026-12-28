@@ -46,7 +46,6 @@ import com.personal.photocoach.vlog.VlogScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
 /** 카메라가 없는 화면에서도 막대와 연습의 톡이 울리게 한다 */
 @Composable
 private fun Tappable(prefs: Prefs, content: @Composable () -> Unit) {
@@ -56,6 +55,7 @@ private fun Tappable(prefs: Prefs, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTap provides { fx.step(prefs.feedback) }, content = content)
 }
 
+/** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
 private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
 
 class MainActivity : ComponentActivity() {
