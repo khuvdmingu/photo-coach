@@ -70,6 +70,8 @@ fun ColumnScope.CutCard(
     /** 이 앱으로 방금 찍은 사진이면 셔터를 누를 때의 센서 값으로 아는 각도 ([Cut.turnFor]) */
     known: Float?,
     saving: Boolean,
+    /** 저장하지 못했으면 그 말 */
+    unsaved: String?,
     /** 가로로 들어 시트가 낮다 */
     low: Boolean,
     onOther: () -> Unit,
@@ -196,6 +198,7 @@ fun ColumnScope.CutCard(
         found = null
     }, Modifier.semantics { contentDescription = "사진 기울기" }, notch = 0.5f)
     VGap(12.dp)
+    Unsaved(unsaved)
     val ready = !saving && !cut.isIdentity
     PillButton(
         if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth(), tone = Tone.PRIMARY, height = 48.dp,

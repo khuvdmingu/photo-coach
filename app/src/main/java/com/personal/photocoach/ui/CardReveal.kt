@@ -88,7 +88,7 @@ fun ColumnScope.CardReveal(uri: Uri, saved: String, low: Boolean, onOpen: () -> 
             pocket.lineTo(left + ew, top + eh)
             pocket.lineTo(left, top + eh)
             pocket.close()
-            drawPath(pocket, Ink.OnSecondary, alpha = shown)
+            drawPath(pocket, if (Ink.plain) Ink.TextIdle else Ink.OnSecondary, alpha = shown)
             if (open < 0.5f) flapAt(flap, left, top, ew, eh, open, shown)
         }
     }

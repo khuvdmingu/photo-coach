@@ -12,6 +12,38 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 class CutTest {
+    /** 누워 있는 파일에서 찾은 자리가 바로 선 사진의 같은 자리인가 */
+    @Test fun boxFindsTheSamePlaceInALyingFile() {
+        val (rw, rh) = 40 to 30
+        for (deg in listOf(0, 90, 180, 270)) {
+            val (w, h) = if (deg % 180 == 0) rw to rh else rh to rw
+            val box = Cut(turn = 7f, ratio = 0.8f, zoom = 1.6f, cx = 0.3f, cy = 0.7f).box(w, h)
+            val raw = box.toRaw(deg, rw, rh)
+            val got = buildSet {
+                for (y in raw.top until raw.bottom) for (x in raw.left until raw.right) add(when (deg) {
+                    90 -> rh - 1 - y to x
+                    180 -> rw - 1 - x to rh - 1 - y
+                    270 -> y to rw - 1 - x
+                    else -> x to y
+                })
+            }
+            val want = buildSet { for (y in box.top until box.bottom) for (x in box.left until box.right) add(x to y) }
+            assertEquals("$deg", want, got)
+        }
+    }
+
+    /** 다시 여는 네모가 남길 네모를 다 담고 사진 밖으로 나가지 않는다 */
+    @Test fun boxHoldsTheFrame() {
+        for (turn in listOf(0f, -15f, 4f)) for (at in listOf(0f, 0.5f, 1f)) {
+            val cut = Cut(turn = turn, ratio = 1f, zoom = 2f, cx = at, cy = at)
+            val f = cut.frame(4000f, 6000f)
+            val b = cut.box(4000, 6000)
+            assertTrue(b.left >= 0 && b.top >= 0 && b.right <= 4000 && b.bottom <= 6000)
+            assertTrue(b.w >= f.halfW * 2 - 1 && b.h >= f.halfH * 2 - 1)
+            assertTrue(b.left <= f.cx - f.halfW + 1 && b.right >= f.cx + f.halfW - 1)
+        }
+    }
+
     @Test fun nothingChangedKeepsWholePhoto() {
         val f = Cut().frame(4000f, 3000f)
         assertEquals(2000f, f.cx, 0.5f)

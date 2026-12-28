@@ -35,7 +35,7 @@ object Ink {
     val Primary get() = pick(0xFFFFE0AD, 0xFFFFFFFF)
     val OnPrimary get() = pick(0xFF241A0E, 0xFF111111)
     val Secondary get() = pick(0xFF3A3024, 0xFF333333)
-    val OnSecondary get() = pick(0xFFF0DDBD, 0xFFE6E6E6)
+    val OnSecondary get() = pick(0xFFF0DDBD, 0xFFFFFFFF)
 
     /** 맞췄어요: 초록 모서리, 수평 맞음 */
     val Good get() = pick(0xFF5FD08F, 0xFFFFFFFF)
@@ -47,11 +47,11 @@ object Ink {
     /** 카메라 위 유리 패널. 뒤가 흐려지지 않는 기기에서도 글이 읽히게 진하게 */
     val Glass get() = Bg.copy(alpha = 0.62f)
 
-    /** 카메라 화면 위 안내 카드와 프로 패널. 투명한 화면이 아니면 뒤가 비치지 않는다. 투명할 때의 진하기는 하얀 장면 위의 흰 글이 4.5:1 로 읽히는 만큼 */
-    val GlassSolid get() = if (plain) Color.Black.copy(alpha = 0.55f) else Card
+    /** 카메라 화면 위 안내 카드와 프로 패널. 투명한 화면이 아니면 뒤가 비치지 않는다. 투명할 때의 진하기는 하얀 장면 위에서 옅은 설명 글까지 4.5:1 로 읽히는 만큼 */
+    val GlassSolid get() = if (plain) Color.Black.copy(alpha = 0.8f) else Card
 
-    /** 카메라 화면 위 버튼과 띠의 바탕. 투명할 때의 진하기는 하얀 장면 위의 흰 아이콘이 3:1 로 보이는 만큼. 검은 자리에서는 아예 보이지 않는다 */
-    val Over get() = if (plain) Color.Black.copy(alpha = 0.42f) else Muted
+    /** 카메라 화면 위 버튼과 띠의 바탕. 투명할 때의 진하기는 하얀 장면 위의 흰 글이 4.5:1 로 읽히는 만큼. 그래서 이 위에는 흰 글만 쓴다. 검은 자리에서는 아예 보이지 않는다 */
+    val Over get() = if (plain) Color.Black.copy(alpha = 0.55f) else Muted
 
     /** 고르지 않은 단추의 글자 */
     val TextIdle get() = pick(0xFFD8CFC3, 0xFFD6D6D6)

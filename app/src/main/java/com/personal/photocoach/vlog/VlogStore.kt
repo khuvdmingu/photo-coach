@@ -59,7 +59,11 @@ class VlogStore(private val root: File) {
         val at = all.indexOfFirst { it.file == clip.file }
         if (at < 0 || at + by !in all.indices) return false
         all.add(at + by, all.removeAt(at))
-        return runCatching { orderOf(clip.day).writeText(all.joinToString("\n") { it.file.name }) }.isSuccess
+        // 자리가 모자라 쓰다 말면 앞서 정한 차례까지 잃는다. 다 쓴 다음에 바꿔 넣는다
+        val next = File(orderOf(clip.day).path + ".new")
+        val done = runCatching { next.writeText(all.joinToString("\n") { it.file.name }) }.isSuccess && next.renameTo(orderOf(clip.day))
+        if (!done) next.delete()
+        return done
     }
 
     /** 목록에서 빼되 [sweep] 하기 전에는 [restore] 로 되돌릴 수 있다. 지나간 순간은 다시 찍을 수 없어서 */

@@ -270,6 +270,12 @@ fun CameraScreen(
         timerJob?.cancel()
         countdown = 0
     }
+    /** 투명한 화면. '더 보기'([more])를 누르기 전에는 꼭 쓰는 것만([few]) */
+    val bare = layoutStyle == LayoutStyle.PLAIN
+    var more by remember { mutableStateOf(false) }
+    val few = bare && !more
+    // 나중에 적은 뒤로 가기가 먼저 듣는다. 타이머나 구도처럼 하던 일을 먼저 멈추고, 버튼을 접는 것은 맨 나중이다
+    BackHandler(enabled = bare && more) { more = false }
     BackHandler(countdown > 0) { cancelTimer() }
     // 30초 타이머는 화면이 꺼지는 시간보다 길 수 있다
     KeepAwake(countdown > 0)
@@ -381,10 +387,6 @@ fun CameraScreen(
     var cardSaving by remember { mutableStateOf(false) }
     var crowd by remember { mutableStateOf(false) }
     val film = layoutStyle == LayoutStyle.CAMERA
-    /** 투명한 화면. '더 보기'([more])를 누르기 전에는 꼭 쓰는 것만([few]) */
-    val bare = layoutStyle == LayoutStyle.PLAIN
-    var more by remember { mutableStateOf(false) }
-    val few = bare && !more
     var print by remember { mutableStateOf<Print?>(null) }
     // 찍는 순간의 움직임과 마지막 사진 (Moves.kt)
     var shots by remember { mutableIntStateOf(0) }
@@ -976,12 +978,13 @@ fun CameraScreen(
             untilReady()
             takeNow()
             // 여럿이 찍을 때 눈 감은 사람이 없는 장을 고르게. 한 장씩 찍는 때와 오래 여는 사진은 뺀다. 셔터를 누르면 그만둔다
-            if (!prefs.timerThree || series != null || trying != null) return@launch
+            // 오래 여는 사진인지는 누른 바로 뒤에 본다. 일찍 끝나거나 실패하면 표시가 먼저 지워진다
+            if (!prefs.timerThree || series != null || trying != null || slowShot) return@launch
             repeat(2) {
                 delay(BURST_MS)
-                if (slowShot) return@launch
                 untilReady()
                 takeNow()
+                if (slowShot) return@launch
             }
         }
     }
@@ -1090,6 +1093,10 @@ fun CameraScreen(
     }
 
     // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
+    /** 열린 시트에서 저장하지 못한 까닭. 알림은 시트에 가려 보이지 않으니 시트 안에 적는다. 다른 사진을 열거나 다시 저장하면 지운다 */
+    var unsaved by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(spot, recolor, cutting) { unsaved = null }
+    fun notSaved(open: Boolean, why: String) = if (open) unsaved = why else notifyUser(why)
     /** 고친 사진을 저장했다. 손끝에 톡, 새 사진이 아래 작은 자리에서 한 번 튄다 */
     fun kept() {
         shutterFx.land(feel)
@@ -1102,12 +1109,13 @@ fun CameraScreen(
     fun saveSpot(uri: Uri, glow: Glow, power: Float) {
         if (spotSaving) return
         spotSaving = true
+        unsaved = null
         val mood = spotMood
         scope.launch {
             val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.spotlight(context, uri, glow, power, mood) }.getOrNull() }
             spotSaving = false
             if (saved == null) {
-                notifyUser(content.spotlight.getValue("failed"))
+                notSaved(spot == uri, content.spotlight.getValue("failed"))
             } else {
                 if (spot == uri) spot = null
                 kept()
@@ -1127,11 +1135,12 @@ fun CameraScreen(
     fun saveRecolor(uri: Uri, p: LookParams) {
         if (recolorSaving) return
         recolorSaving = true
+        unsaved = null
         scope.launch {
             val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.recolor(context, uri, p) }.getOrNull() }
             recolorSaving = false
             if (saved == null) {
-                notifyUser(content.recolor.getValue("failed"))
+                notSaved(recolor == uri, content.recolor.getValue("failed"))
             } else {
                 if (recolor == uri) recolor = null
                 kept()
@@ -1145,15 +1154,17 @@ fun CameraScreen(
     fun saveCut(uri: Uri, c: Cut) {
         if (cutSaving) return
         cutSaving = true
+        unsaved = null
         scope.launch {
-            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.cut(context, uri, c) }.getOrNull() }
+            var small = false
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.cut(context, uri, c) { small = true } }.getOrNull() }
             cutSaving = false
             if (saved == null) {
-                notifyUser(content.cut.getValue("failed"))
+                notSaved(cutting?.first == uri, content.cut.getValue("failed"))
             } else {
                 if (cutting?.first == uri) cutting = null
                 kept()
-                notice = Notice(content.cut.getValue("saved"), "사진 보기") { openGallery(saved) }
+                notice = Notice(content.cut.getValue(if (small) "saved_small" else "saved"), "사진 보기") { openGallery(saved) }
             }
         }
     }
@@ -1238,7 +1249,6 @@ fun CameraScreen(
     // 투명한 화면은 스스로 간단하니, 화면 단계의 '간단'은 따르지 않는다. 더 보기를 눌렀는데 나오는 것이 없으면 안 된다
     val simple = uiLevel == UiLevel.SIMPLE && !bare
     val advanced = uiLevel == UiLevel.ADVANCED && !few
-    BackHandler(enabled = bare && more) { more = false }
 
     val topIcons: @Composable () -> Unit = {
         Row(
@@ -1896,7 +1906,7 @@ fun CameraScreen(
             Sheet(visible = spot != null, onDismiss = { spot = null; review = backTo }, haze = hz, side = sheetSide) {
                 val focused = shownSpot
                 if (focused != null) SpotlightCard(
-                    focused, content.spotlight, content.subjects.keys, spotSaving, spotMood,
+                    focused, content.spotlight, content.subjects.keys, spotSaving, unsaved, spotMood,
                     onMood = { spotMood = it; prefs.spotMood = it },
                     onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                     onClose = { spot = null; review = backTo },
@@ -1916,7 +1926,7 @@ fun CameraScreen(
                     target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
                     amountOf = { LookMemory.amountOf(prefs.lookAmounts, it.id) },
                     skinAtStart = keepSkin,
-                    saving = recolorSaving, low = landscape,
+                    saving = recolorSaving, unsaved = unsaved, low = landscape,
                     onOther = ::chooseRecolor,
                     onClose = { recolor = null; review = backTo },
                     onSave = { saveRecolor(target, it) },
@@ -1926,7 +1936,7 @@ fun CameraScreen(
             Sheet(visible = cutting != null, onDismiss = { cutting = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownCut
                 if (target != null) CutCard(
-                    target.first, content.cut, known = target.second, saving = cutSaving, low = landscape,
+                    target.first, content.cut, known = target.second, saving = cutSaving, unsaved = unsaved, low = landscape,
                     onOther = { leave { pickCut.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
                     onClose = { cutting = null; review = backTo },
                     onSave = { saveCut(target.first, it) },
