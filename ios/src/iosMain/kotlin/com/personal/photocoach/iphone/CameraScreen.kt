@@ -3,6 +3,7 @@ package com.personal.photocoach.iphone
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,7 +89,10 @@ import com.personal.photocoach.ui.Icon
 import com.personal.photocoach.ui.IconBtn
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.LinkButton
+import com.personal.photocoach.ui.LookStrip
 import com.personal.photocoach.ui.LooksContent
+import com.personal.photocoach.ui.nextLook
+import com.personal.photocoach.ui.stripOrder
 import com.personal.photocoach.ui.MissionCard
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
@@ -222,6 +226,8 @@ internal fun CameraScreen(
     var notice by remember { mutableStateOf<Notice?>(null) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
     var showLooks by remember { mutableStateOf(false) }
+    /** 색감 띠: 화면을 가리지 않고 옆으로 넘기며 고른다. 화면이 낮은 눕힌 모양에서는 내놓지 않는다 */
+    var strip by remember { mutableStateOf(false) }
     var review by remember { mutableStateOf<Taken?>(null) }
     var comparing by remember { mutableStateOf(false) }
     var labOpen by remember { mutableStateOf(false) }
@@ -248,6 +254,7 @@ internal fun CameraScreen(
 
     BackHandler(countdown > 0) { cancelTimer() }
     BackHandler(labOpen) { labOpen = false }
+    BackHandler(strip) { strip = false }
     BackHandler(comparing) { comparing = false }
 
     DisposableEffect(Unit) {
@@ -344,6 +351,16 @@ internal fun CameraScreen(
             amount = LookMemory.amountOf(prefs.lookAmounts, l.id)
             prefs.lookAmount = amount
         }
+    }
+    fun setAmount(a: Float) {
+        amount = a
+        prefs.lookAmount = a
+        look?.let { prefs.lookAmounts = LookMemory.remember(prefs.lookAmounts, it.id, a) }
+    }
+    val lookOrder = remember(favorites, scene) { stripOrder(content.looks, favorites, content.picks[scene.id].orEmpty()) }
+    val swipeLook by rememberUpdatedState { step: Int -> pickLook(nextLook(lookOrder, look, step)) }
+    val looksStrip: @Composable () -> Unit = {
+        LookStrip(lookOrder, look, amount, 0, onPick = ::pickLook, onAmount = ::setAmount, onAll = { showLooks = true }, onClose = { strip = false })
     }
     fun applySetup(l: Look) {
         l.zoom?.let { hub.setZoom(it, smooth = true) }
@@ -560,6 +577,18 @@ internal fun CameraScreen(
                         focusAt = o
                     }
                 }
+                // 색감 띠가 떠 있으면 옆으로 민 만큼이 아니라 민 쪽으로 한 칸 넘긴다
+                .pointerInput(strip, comparing) {
+                    if (!strip || comparing) return@pointerInput
+                    var gone = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { gone = 0f },
+                        onDragEnd = { if (abs(gone) > 48.dp.toPx()) swipeLook(if (gone < 0) 1 else -1) },
+                    ) { change, by ->
+                        gone += by
+                        change.consume()
+                    }
+                }
                 .pointerInput(comparing) {
                     if (comparing) return@pointerInput
                     detectTransformGestures { _, _, change, _ ->
@@ -628,6 +657,8 @@ internal fun CameraScreen(
             else -> Shape.SQUARE
         }
         val wide = shape == Shape.WIDE
+        // 눕히면 띠를 놓을 자리가 없다. 안 보이는 채로 옆으로 밀 때 색감이 바뀌지 않게 닫는다
+        LaunchedEffect(wide) { if (wide) strip = false }
         val edge = WindowInsets.safeDrawing.asPaddingValues()
         val left = edge.calculateLeftPadding(LayoutDirection.Ltr)
         val right = edge.calculateRightPadding(LayoutDirection.Ltr)
@@ -679,7 +710,7 @@ internal fun CameraScreen(
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { preview(Modifier, false) }
                     VGap(4.dp)
                     zoomBar(Modifier)
-                    SceneChips(scene, labels, onScene = ::setScene)
+                    if (strip) looksStrip() else SceneChips(scene, labels, onScene = ::setScene)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { lookButton(labels) }
                         shutter()
@@ -691,7 +722,7 @@ internal fun CameraScreen(
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { preview(Modifier, false) }
                         VGap(8.dp)
                         zoomBar(Modifier)
-                        SceneChips(scene, labels, onScene = ::setScene)
+                        if (strip) looksStrip() else SceneChips(scene, labels, onScene = ::setScene)
                     }
                     HGap(8.dp)
                     rail(Modifier.width(if (stripRight) right + STRIP_EXTRA else 80.dp).padding(top = if (stripRight) stripTop else 0.dp))
@@ -737,11 +768,7 @@ internal fun CameraScreen(
                     scene = scene.label,
                     current = look, amount = amount, warmth = warmth,
                     onPick = ::pickLook,
-                    onAmount = { a ->
-                        amount = a
-                        prefs.lookAmount = a
-                        look?.let { prefs.lookAmounts = LookMemory.remember(prefs.lookAmounts, it.id, a) }
-                    },
+                    onAmount = ::setAmount,
                     onWarmth = { warmth = it; prefs.lookWarmth = it },
                     texture = texture,
                     onTexture = { texture = it; prefs.lookTexture = it },
@@ -760,6 +787,10 @@ internal fun CameraScreen(
                         showLooks = false
                         labOpen = true
                     },
+                    onStrip = if (wide) null else ({
+                        showLooks = false
+                        strip = true
+                    }),
                     onLabReset = { grade = Grade.NONE },
                     onPhoto = {},
                     labOn = !grade.isIdentity,

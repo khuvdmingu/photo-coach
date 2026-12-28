@@ -162,14 +162,14 @@ FILES = {
         rep("ShutterFeedback.CLOSE_MS", "55"),
         cut("/** 음성으로 바꾸는 중 */", "/** 피사체 한가운데를 가리지 않고"),
     ],
+    "ui/LookStrip.kt": [],
     "ui/LooksSheet.kt": [
         rep("import androidx.compose.ui.platform.LocalConfiguration", "import androidx.compose.ui.platform.LocalWindowInfo"),
         rep("(LocalConfiguration.current.screenHeightDp * 0.5f).dp", "(LocalWindowInfo.current.containerDpSize.height * 0.5f)"),
-        # 이 사진처럼 찍기, 찍은 사진에 입히기, 화면 보며 고르기는 아이폰판에 아직 없다
+        # 이 사진처럼 찍기, 찍은 사진에 입히기는 아이폰판에 아직 없다
         rep("val head = if (group == null && !fav) 1 else 0", "val head = 0"),
         cut('        if (group == null && !fav) item(key = "photo") {', "        if (cameras) {"),
-        rep('        LinkButton("화면 보며 고르기", color = Ink.Primary, onClick = onStrip)\n'),
-        cut("    /** 이미 찍은 사진을 골라 색감을 입히기 */", "    /** null 이면 우표 그림 */"),
+        cut("    /** 이미 찍은 사진을 골라 색감을 입히기 */", "    /** 시트를 접고 카메라"),
     ],
     "ui/TermCard.kt": [
         rep('String.format(java.util.Locale.US, "%.1f초", ns / 1e9)', FIXED % "ns / 1e9" + ' + "초"'),
