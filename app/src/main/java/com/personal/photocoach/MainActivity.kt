@@ -13,6 +13,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.coach.Habits
 import com.personal.photocoach.color.Grade
@@ -33,6 +38,7 @@ import com.personal.photocoach.ui.CameraScreen
 import com.personal.photocoach.ui.DeviceCheckScreen
 import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.LocalTap
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
 import com.personal.photocoach.vlog.VlogExport
@@ -41,6 +47,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
+/** 카메라가 없는 화면에서도 막대와 연습의 톡이 울리게 한다 */
+@Composable
+private fun Tappable(prefs: Prefs, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val fx = remember { ShutterFeedback(context) }
+    DisposableEffect(fx) { onDispose { fx.release() } }
+    CompositionLocalProvider(LocalTap provides { fx.step(prefs.feedback) }, content = content)
+}
+
 private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
 
 class MainActivity : ComponentActivity() {
@@ -138,7 +153,7 @@ class MainActivity : ComponentActivity() {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
                         BackHandler(onBack = back)
                         var habitLog by remember { mutableStateOf(prefs.habits) }
-                        Arrive {
+                        Tappable(prefs) { Arrive {
                             GlossaryScreen(
                                 content = content,
                                 learned = learned,
@@ -150,7 +165,7 @@ class MainActivity : ComponentActivity() {
                                 onGo = { mission = it; route = Route.CAMERA },
                                 onBack = back,
                             )
-                        }
+                        } }
                     }
                     Route.SETTINGS -> {
                         BackHandler { route = Route.CAMERA }
