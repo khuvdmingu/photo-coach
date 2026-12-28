@@ -6,37 +6,61 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
-== 컷 순서, 타이머 세 장 ==
-누름: 2초 영상
-누름: 2초 찍기
-누름: 2초 찍기
-누름: 2초 찍기
-찍음: clips_shot
-누름: 영상 설정
-누름: 잔잔하게
-찍음: music_on
+== 작은 움직임 ==
+누름: 사진 찍기
+누름: 돌아보기
+찍음: review_tools
+녹화: card
+찍음: card_open
+보임: 카드를 만든 뒤의 말 = 결과 카드를 새 사진으로 저장했어요
 누름: 닫기
-누름: 잇기
-찍음: music_done
-영상: stream|codec_name=amr_nb|codec_type=audio|duration=6.100000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.706422|
-소리: n_samples: 0, n_samples: 48320, mean_volume: -24.5 dB, max_volume: -9.3 dB, histogram_9db: 7, histogram_10db: 23, histogram_11db: 29
-누름: 에 찍은 컷
-찍음: clip_last
-누름: 앞으로
-찍음: clip_middle
-누름: 앞으로
-찍음: clip_first
-누름: 사진으로
+보임: 카드를 닫은 뒤 돌아보기 = 자리 바꿔 찍기
+찍음: card_back
+누름: 색감 바꾸기
+누름: 추천
+녹화: wash
+보임: 색감을 닫은 뒤 돌아보기 = 자리 바꿔 찍기
+누름: 사진 찍기
+누름: 돌아보기
+녹화: level
+녹화: square
+누름: 색감 고르기
+녹화: strip_in
+녹화: strip_name
+찍음: strip_after
+누름: 닫기
+== 수평과 자르기 ==
+찍음: cut_lean
+누름: 사진 찍기
+누름: 돌아보기
+찍음: cut_review
+못 찾음: 바로 세우기
+누름: 사진 찍기
+누름: 돌아보기
+찍음: cut_level_review
+누름: 자르기
+찍음: cut_level
+누름: 다른 사진
+누름: Photo taken
+누름: 저절로 맞추기
+찍음: cut_other
+막대: 사진 기울기 0.80
+찍음: cut_slide
+누름: 사진 찍기
+누름: 돌아보기
+못 찾음: 자르기
+== 컷 순서, 타이머 세 장 ==
+못 찾음: 2초 영상
 누름: 설정
 찍음: timer_setting
-누름: 타이머로 세 장 찍기
-누름: 타이머 꺼짐
-누름: 사진 찍기
-타이머 세 장: 늘어난 사진 3장
+못 찾음: 타이머로 세 장 찍기
+못 찾음: 타이머 꺼짐
+못 찾음: 사진 찍기
+타이머 세 장: 늘어난 사진 0장
 찍음: timer_three
-도중에 멈춤: 늘어난 사진 1장
-누름: 타이머 3초
+!! 멈춤: TypeError("'NoneType' object is not subscriptable")
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 01:23:45.303  4964  5059 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 01:38:11.025   565  2271 E TransitionController: Set visible without transition ActivityRecord{2770a53 u0 com.personal.photocoach/.MainActivity t8} playing=true caller=com.android.server.wm.EnsureActivitiesVisibleHelper.makeVisibleAndRestartIfNeeded:238 
+12-28 01:38:32.415  3567  3994 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
