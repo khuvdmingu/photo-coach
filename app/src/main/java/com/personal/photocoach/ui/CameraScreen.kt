@@ -55,7 +55,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -77,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1651,6 +1651,11 @@ fun CameraScreen(
     val ar = if (ratio == Ratio.FULL) null else ratio.w.toFloat() / ratio.h
 
     Box(Modifier.fillMaxSize().background(Ink.Stage).onSizeChanged { rootH = it.height.toFloat() }) {
+        // 투명한 화면: 사진 바깥의 검은 자리에 장면이 은은하게 비친다. 버튼이 그 위에만 있으면 바탕을 뺀다
+        if (bare) Backdrop(previewView, params, on = ar != null && !clear)
+        val seen = previewAt
+        val bareTop = if (bare && ar != null && seen != null && seen.top >= topEdge - 1f) Color.Transparent else null
+        val bareBottom = if (bare && ar != null && seen != null && seen.bottom <= bottomEdge + 1f) Color.Transparent else null
         if (open) {
             // ---- 열린 화면 ----
             val pmod = if (ar == null) {
@@ -1665,7 +1670,7 @@ fun CameraScreen(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .statusBarsPadding(),
             ) {
-                topIcons()
+                CompositionLocalProvider(LocalOver provides bareTop) { topIcons() }
                 if (!landscape) {
                     if (!simple && !few) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
@@ -1685,9 +1690,11 @@ fun CameraScreen(
                         .padding(top = 4.dp),
                 ) {
                     if (!landscape) proPanel()
-                    zoomBar()
-                    strips()
-                    bottomRow()
+                    CompositionLocalProvider(LocalOver provides bareBottom) {
+                        zoomBar()
+                        strips()
+                        bottomRow()
+                    }
                 }
             }
         } else {
@@ -2043,7 +2050,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
     val described = modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else if (active) "색감 고르기. 지금 색을 바꿔 두었어요" else "색감 고르기" }.press(onClick)
     if (plain) {
         // 색 있는 우표 대신 아이콘만. 입혀 둔 것이 있으면 아래에 점 하나
-        Box(described.size(52.dp).clip(CircleShape).background(Ink.Over), contentAlignment = Alignment.Center) {
+        Box(described.size(52.dp).clip(CircleShape).background(over()), contentAlignment = Alignment.Center) {
             Icon(Ic.Palette, tint = Ink.Text, size = 24.dp)
             if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(4.dp).clip(CircleShape).background(Ink.Text))
         }
@@ -2060,7 +2067,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
     if (upright && showText) {
         // 넓이는 셔터(76dp)를 넘지 않는다
         Column(
-            described.widthIn(min = 64.dp, max = 76.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Over).padding(8.dp),
+            described.widthIn(min = 64.dp, max = 76.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(over()).padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             picture()
@@ -2069,7 +2076,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
         return
     }
     Row(
-        described.height(52.dp).clip(CircleShape).background(Ink.Over).padding(horizontal = 8.dp),
+        described.height(52.dp).clip(CircleShape).background(over()).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         picture()
