@@ -90,7 +90,7 @@ v0.2.184 뒤의 것이다. **아직 공개하지 않았다.**
 
 ## 아이폰판 (`feat/ios-cloud-1228`)
 
-`feat/ios`(`d5ba402`)는 글자 충돌 없이 합쳐지지만 `ios/tools/share.py --check` 에서 22줄이 걸려 빌드되지 않았다. 새 브랜치에서 `feat/cloud-1228` 과 합치고 모두 맞췄다. `feat/ios` 에는 푸시하지 않았다. 컴파일과 맥에서 설치 파일 만들기까지 통과했다(iPhone #15, `253655e`, 색감 즐겨찾기와 피부색 지키기까지. 설치 파일 `photo-coach-ipa` 는 Actions 의 Artifacts 에 7일 있다). 가상 아이폰 화면은 Artifacts 에 있지만 이 환경에서는 내려받지 못해 보지 못했다. 자세한 것은 그 브랜치의 `docs/아이폰-1228.md`.
+`feat/ios`(`d5ba402`)는 글자 충돌 없이 합쳐지지만 `ios/tools/share.py --check` 에서 22줄이 걸려 빌드되지 않았다. 새 브랜치에서 `feat/cloud-1228` 과 합치고 모두 맞췄다. `feat/ios` 에는 푸시하지 않았다. 컴파일과 맥에서 설치 파일 만들기까지 통과했다(iPhone #18, `db93a37`, 색감 띠와 HIG 맞춤까지. 설치 파일 `photo-coach-ipa` 는 Actions 의 Artifacts 에 7일 있다). 가상 아이폰 화면은 Artifacts 에 있지만 이 환경에서는 내려받지 못해 보지 못했다. 자세한 것은 그 브랜치의 `docs/아이폰-1228.md`.
 
 ## 사용자가 정할 것
 
