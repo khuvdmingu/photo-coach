@@ -2,11 +2,11 @@ package com.personal.photocoach.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
@@ -76,6 +76,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -227,8 +228,10 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
 @Composable
 fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
-    val fill by animateColorAsState(if (selected) Ink.Primary else Ink.Muted, tween(140), label = "chip")
-    val ink by animateColorAsState(if (selected) Ink.OnPrimary else Ink.Text, tween(140), label = "chip text")
+    val picked by animateFloatAsState(if (selected) 1f else 0f, tween(140), label = "chip")
+    val fill = lerp(Ink.Muted, Ink.Primary, picked)
+    // 글자색까지 서서히 바꾸면 중간에 바탕과 같은 색이 되어 글자가 사라진다. 반을 넘을 때 한 번에 바꾼다
+    val ink = if (picked > 0.5f) Ink.OnPrimary else Ink.Text
     // 보이는 칩은 36dp 쯤이지만 누르는 자리는 44dp 다
     Box(modifier.semantics { this.selected = selected }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
     Box(
