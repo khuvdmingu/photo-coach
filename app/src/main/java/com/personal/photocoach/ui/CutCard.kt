@@ -161,11 +161,18 @@ fun ColumnScope.CutCard(
             cut = cut.copy(ratio = r)
             before = false
         }
+        // 두 손가락으로 벌리기 어려울 때
+        Chip("2배로 키우기", cut.zoom > 1.05f) {
+            held = false
+            before = false
+            cut = cut.copy(zoom = if (cut.zoom > 1.05f) 1f else 2f)
+        }
     }
     VGap(12.dp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Txt("기울기 " + turnText(cut.turn), Type.Label, Modifier.weight(1f))
-        Chip("저절로 맞추기", false) {
+        Txt(turnText(cut.turn), Type.Label, Modifier.weight(1f))
+        // 고르는 칩이 아니라 한 번 하는 일이라 글자 버튼이다
+        LinkButton("저절로 맞추기", color = Ink.Primary) {
             before = false
             held = false
             scope.launch {
@@ -198,4 +205,4 @@ fun ColumnScope.CutCard(
 
 /** 오른쪽으로 3.2도 */
 internal fun turnText(turn: Float): String =
-    if (abs(turn) < 0.05f) "그대로" else (if (turn > 0) "오른쪽으로 " else "왼쪽으로 ") + "%.1f도".format(Locale.US, abs(turn))
+    if (abs(turn) < 0.05f) "기울기 그대로" else (if (turn > 0) "오른쪽으로 " else "왼쪽으로 ") + "%.1f도".format(Locale.US, abs(turn))
