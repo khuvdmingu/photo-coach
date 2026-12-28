@@ -5,106 +5,222 @@ Success
 찍음: onboarding_2
 누름: 카메라 열기
 찍음: camera_middle
+!! 앱이 꺼져 있음 (camera_middle)
+안 나옴: 좋아요, 1분간 숨기기
 찍음: camera_ready
+!! 앱이 꺼져 있음 (camera_ready)
 == 작은 움직임 ==
-누름: 사진 찍기
-누름: 돌아보기
-찍음: review_tools
-녹화: card
-찍음: card_open
-보임: 카드를 만든 뒤의 말 = 결과 카드를 새 사진으로 저장했어요
-누름: 닫기
-보임: 카드를 닫은 뒤 돌아보기 = 자리 바꿔 찍기
-찍음: card_back
-누름: 색감 바꾸기
-누름: 추천
-녹화: wash
-보임: 색감을 닫은 뒤 돌아보기 = 자리 바꿔 찍기
-누름: 사진 찍기
-누름: 돌아보기
-녹화: level
-녹화: square
-누름: 색감 고르기
-녹화: strip_in
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+못 찾음: 마지막에 찍은 사진 열기
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+못 찾음: 마지막에 찍은 사진 열기
+못 찾음: 색감 고르기
+못 찾음: 화면 보며 고르기
+녹화: strip_in x55cc2d5af9c0] Terminating thread with return code -22 (Invalid argument)
+[out#0/image2 @ 0x55cc2d5acc40] Nothing was written into output file, because at least one of its streams received no packets.
 녹화: strip_name
 찍음: strip_after
-누름: 닫기
-누름: 다음
-누름: 카메라 열기
-== 수평과 자르기 ==
-찍음: cut_lean
-누름: 사진 찍기
-누름: 돌아보기
-찍음: cut_review
-누름: 바로 세우기
-보임: 센서로 세웠을 때의 말 = 찍을 때 폰이 기운 만큼 돌려 바로 세웠어요. 막대로 더 맞출 수 있어요.
-찍음: cut_sensor
-누름: 원본 보기
-찍음: cut_before
-누름: 저절로 맞추기
-찍음: cut_auto
-누름: 1:1
-찍음: cut_square
-누름: 새 사진으로 저장
-찍음: cut_saved
-누름: 사진 보기
-찍음: cut_photo
-누름: 사진 찍기
-누름: 돌아보기
-찍음: cut_level_review
-누름: 자르기
-찍음: cut_level
-누름: 다른 사진
-누름: Photo taken
-누름: 저절로 맞추기
-찍음: cut_other
-막대: 사진 기울기 0.80
-찍음: cut_slide
-보임: 눕힌 뒤에도 남은 기울기 = 오른쪽으로 7.8도
-찍음: cut_turned
-보임: 다시 세운 뒤의 기울기 = 오른쪽으로 7.8도
-누름: 사진 찍기
-안 나옴: 돌아보기
-누름: 마지막에 찍은 사진 열기
-못 찾음: 자르기
+!! 앱이 꺼져 있음 (strip_after)
+못 찾음: 닫기
 누름: 다음
 누름: 카메라 열기
 == 투명한 화면 ==
-누름: 설정
-누름: 투명한 화면
+못 찾음: 설정
+못 찾음: 투명한 화면
 찍음: plain_setting
-누름: 카메라로
+!! 앱이 꺼져 있음 (plain_setting)
+못 찾음: 카메라로
 찍음: plain
+!! 앱이 꺼져 있음 (plain)
 찍음: plain_tip
-누름: 버튼 더 보기
+!! 앱이 꺼져 있음 (plain_tip)
+못 찾음: 버튼 더 보기
 찍음: plain_more
-누름: 사진 비율 3:4
-누름: 사진 비율 9:16
+!! 앱이 꺼져 있음 (plain_more)
+못 찾음: 사진 비율 3:4
+못 찾음: 사진 비율 9:16
 찍음: plain_wide
-누름: 사진 비율 1:1
-누름: 버튼 접기
+!! 앱이 꺼져 있음 (plain_wide)
+못 찾음: 사진 비율 1:1
+못 찾음: 버튼 접기
 찍음: plain_full
+!! 앱이 꺼져 있음 (plain_full)
 찍음: plain_full_tip
-누름: 사진 비율 전체
-누름: 색감 고르기
+!! 앱이 꺼져 있음 (plain_full_tip)
+못 찾음: 사진 비율 전체
+못 찾음: 색감 고르기
 찍음: plain_looks
-누름: 화면 보며 고르기
-누름: 안개 낀 산
+!! 앱이 꺼져 있음 (plain_looks)
+못 찾음: 화면 보며 고르기
+못 찾음: 안개 낀 산
 찍음: plain_strip
-누름: 닫기
+!! 앱이 꺼져 있음 (plain_strip)
+못 찾음: 닫기
 찍음: plain_with_look
-누름: 사진 찍기
-누름: 돌아보기
-찍음: plain_review
+!! 앱이 꺼져 있음 (plain_with_look)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+못 찾음: 마지막에 찍은 사진 열기
 찍음: plain_land
+!! 앱이 꺼져 있음 (plain_land)
 찍음: plain_mode
-누름: 설정
+!! 앱이 꺼져 있음 (plain_mode)
+못 찾음: 설정
 찍음: plain_settings
+!! 앱이 꺼져 있음 (plain_settings)
+누름: 다음
+누름: 카메라 열기
+찍음: no_permission
+못 찾음: 카메라 허용하기
+못 찾음: home_1
+못 찾음: home_2
+못 찾음: home_3
+못 찾음: sleep
+못 찾음: call_like_recents
+카메라 set-uid-state com.personal.photocoach idle: 
+안 나옴: 다시 시도
+막힘 안내: None
+찍음: blocked
+못 찾음: 사진 찍기
+찍음: blocked_shutter
+막힌 채 찍음: 늘어난 사진 0장
+카메라 reset-uid-state com.personal.photocoach: 
+찍음: unblocked
+못 찾음: 사진 찍기
+풀린 뒤 찍음: 늘어난 사진 0장
+찍음: unblocked_photo
+안 나옴: 카메라가 멈췄어요, 다시 시도
+5초 나갔다 옴, 헛알림: None
+안 나옴: 카메라가 멈췄어요, 다시 시도
+14초 나갔다 옴, 헛알림: None
+못 찾음: 2초 영상
+못 찾음: 색감 고르기
+남은 자리 4653 MB
+채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
+못 찾음: 사진 찍기
+안 나옴: 저장 공간, 저장했어요, 저장하지 못했어요, 찍지 못했어요
+찍음: full_6mb
+자리 6MB: 늘어난 사진 0장
+남은 자리 4668 MB
+채운 뒤: /dev/block/dm-46   6082144 5938916      1016 100% /data/user/0
+못 찾음: 사진 찍기
+안 나옴: 저장 공간, 저장했어요, 저장하지 못했어요, 찍지 못했어요
+찍음: full_1mb
+자리 1MB: 늘어난 사진 0장
+못 찾음: 사진 찍기
+찍음: full_after
+누름: 다음
+누름: 카메라 열기
+== 색감 ==
+못 찾음: 색감 고르기
+찍음: looks
+!! 앱이 꺼져 있음 (looks)
+못 찾음: 2026 안개 낀 산
+못 찾음: 막대 색감 세기
+안 보임: 반으로 내린 세기
+못 찾음: 피부색 지키기
+찍음: looks_skin
+!! 앱이 꺼져 있음 (looks_skin)
+못 찾음: 즐겨찾기에 넣기
+안 보임: 즐겨찾기에서 빼기
+찍음: looks_favorite
+!! 앱이 꺼져 있음 (looks_favorite)
+못 찾음: 시대
+못 찾음: 2026 도시의 초록
+안 보임: 만지지 않은 색감의 세기
+찍음: looks_era
+!! 앱이 꺼져 있음 (looks_era)
+못 찾음: 2026 안개 낀 산
+안 보임: 다시 고른 색감의 세기
+못 찾음: 즐겨찾기
+찍음: looks_shelf
+!! 앱이 꺼져 있음 (looks_shelf)
+못 찾음: 원래대로
+못 찾음: 닫기
+못 찾음: 색감 고르기
+못 찾음: 화면 보며 고르기
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+못 찾음: 마지막에 찍은 사진 열기
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+못 찾음: 마지막에 찍은 사진 열기
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+못 찾음: 마지막에 찍은 사진 열기
+못 찾음: 색감 고르기
+못 찾음: 추천
+못 찾음: 찍은 사진에 입히기
+못 찾음: 야간
+안 보임: 야간 설명
+찍음: mode_야간
+!! 앱이 꺼져 있음 (mode_야간)
+못 찾음: HDR
+안 보임: HDR 설명
+찍음: mode_HDR
+!! 앱이 꺼져 있음 (mode_HDR)
+못 찾음: 야간
+안 보임: 야간 설명
+찍음: mode_야간
+!! 앱이 꺼져 있음 (mode_야간)
 ---- 꺼진 기록 ----
-없음
+rsonal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~Z4rf3JGRanL53W_gKamMFg==/com.personal.photocoach-uri9Hm0-7AC7NwIS39lI0A==/base.apk!classes8.dex)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:121)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.internal.ComposableLambdaImpl$invoke$1.invoke(ComposableLambda.kt:122)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.internal.ComposableLambdaImpl$invoke$1.invoke(ComposableLambda.kt:122)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:196)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.recomposeToGroupEnd(Composer.kt:2895)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.skipCurrentGroup(Composer.kt:3231)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.doCompose-aFTiNEg(Composer.kt:3855)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.recompose-aFTiNEg$runtime(Composer.kt:3779)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1075)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1364)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:156)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:627)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1404)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1415)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.view.Choreographer.doCallbacks(Choreographer.java:1015)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.view.Choreographer.doFrame(Choreographer.java:941)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1389)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [androidx.compose.runtime.PausableMonotonicFrameClock@ab35c3b, androidx.compose.ui.platform.MotionDurationScaleImpl@51a6f58, StandaloneCoroutine{Cancelling}@3e68b1, AndroidUiDispatcher@85eb196]
+
 ---- 앱 오류 줄 ----
-12-28 05:01:02.119  4923  5035 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-28 05:04:52.771   554  2359 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-28 05:05:13.661  6348  6435 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-28 05:10:07.366   554  1411 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
-12-28 05:10:28.455  7551  7654 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 06:31:49.686  4865  4865 E AndroidRuntime: Process: com.personal.photocoach, PID: 4865
+12-28 06:31:49.686  4865  4865 E AndroidRuntime: java.lang.VerifyError: Verifier rejected class com.personal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~Z4rf3JGRanL53W_gKamMFg==/com.personal.photocoach-uri9Hm0-7AC7NwIS39lI0A==/base.apk!classes8.dex)
+12-28 06:31:49.686  4865  4865 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:31:49.686  4865  4865 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:31:49.686  4865  4865 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
+12-28 06:35:19.843  6075  6075 E AndroidRuntime: Process: com.personal.photocoach, PID: 6075
+12-28 06:35:19.843  6075  6075 E AndroidRuntime: java.lang.VerifyError: Verifier rejected class com.personal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~Z4rf3JGRanL53W_gKamMFg==/com.personal.photocoach-uri9Hm0-7AC7NwIS39lI0A==/base.apk!classes8.dex)
+12-28 06:35:19.843  6075  6075 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:35:19.843  6075  6075 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:35:19.843  6075  6075 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
+12-28 06:39:28.603  7152  7152 E AndroidRuntime: Process: com.personal.photocoach, PID: 7152
+12-28 06:39:28.603  7152  7152 E AndroidRuntime: java.lang.VerifyError: Verifier rejected class com.personal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~Z4rf3JGRanL53W_gKamMFg==/com.personal.photocoach-uri9Hm0-7AC7NwIS39lI0A==/base.apk!classes8.dex)
+12-28 06:39:28.603  7152  7152 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:39:28.603  7152  7152 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:39:28.603  7152  7152 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: Process: com.personal.photocoach, PID: 8803
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: java.lang.VerifyError: Verifier rejected class com.personal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~Z4rf3JGRanL53W_gKamMFg==/com.personal.photocoach-uri9Hm0-7AC7NwIS39lI0A==/base.apk!classes8.dex)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:44:40.860  8803  8803 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
