@@ -114,7 +114,6 @@ private fun App(hub: Hub) {
                     onDeviceCheck = {},
                     onGlossary = { glossaryFromSettings = true; route = Route.GLOSSARY },
                     onReplayOnboarding = {
-                        prefs.onboarded = false
                         replaying = true
                         route = Route.ONBOARDING
                     },

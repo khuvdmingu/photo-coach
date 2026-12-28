@@ -233,6 +233,9 @@ internal fun CameraScreen(
     var notice by remember { mutableStateOf<Notice?>(null) }
     var openTerm by remember { mutableStateOf<Term?>(null) }
     var showLooks by remember { mutableStateOf(false) }
+    /** 색감 시트에서 '원래대로'를 누른 다음 되살릴 것. 다른 것을 고르거나 시트를 닫으면 비운다 */
+    var undoReset by remember { mutableStateOf<(() -> Unit)?>(null) }
+    LaunchedEffect(showLooks) { if (!showLooks) undoReset = null }
     /** 색감 띠: 화면을 가리지 않고 옆으로 넘기며 고른다. 화면이 낮은 눕힌 모양에서는 내놓지 않는다 */
     var strip by remember { mutableStateOf(false) }
     var review by remember { mutableStateOf<Taken?>(null) }
@@ -796,9 +799,9 @@ internal fun CameraScreen(
                     picks = content.picks[scene.id].orEmpty(),
                     scene = scene.label,
                     current = look, amount = amount, warmth = warmth,
-                    onPick = ::pickLook,
+                    onPick = { undoReset = null; pickLook(it) },
                     onAmount = ::setAmount,
-                    onWarmth = { warmth = it; prefs.lookWarmth = it },
+                    onWarmth = { undoReset = null; warmth = it; prefs.lookWarmth = it },
                     texture = texture,
                     onTexture = { texture = it; prefs.lookTexture = it },
                     keepSkin = keepSkin,
@@ -820,7 +823,22 @@ internal fun CameraScreen(
                         showLooks = false
                         strip = true
                     }),
-                    onLabReset = { grade = Grade.NONE },
+                    onReset = {
+                        val l = look
+                        val w = warmth
+                        val g = grade
+                        undoReset = {
+                            pickLook(l)
+                            warmth = w
+                            prefs.lookWarmth = w
+                            grade = g
+                        }
+                        pickLook(null)
+                        warmth = 0f
+                        prefs.lookWarmth = 0f
+                        grade = Grade.NONE
+                    },
+                    onUndoReset = undoReset?.let { back -> { undoReset = null; back() } },
                     onPhoto = {},
                     labOn = !grade.isIdentity,
                     compareLater = canCompare && (countdown > 0 || busy),
