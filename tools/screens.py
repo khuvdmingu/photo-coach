@@ -905,13 +905,64 @@ def shut():
         time.sleep(2)
 
 
+def plain():
+    """12-28 투명한 화면: 꼭 쓰는 것만, 더 보기, 안내 한 줄, 화면을 꽉 채운 비율, 가로"""
+    log("== 투명한 화면 ==")
+    tap("설정", exact=True, wait=4)
+    for _ in range(6):
+        if find("투명한 화면", exact=True):
+            break
+        swipe_up()
+    tap("투명한 화면", exact=True, wait=2)
+    shot("plain_setting")
+    tap("카메라로", wait=8)
+    shot("plain")
+    lean(5)
+    time.sleep(3)
+    shot("plain_tip")
+    hold("up")
+    tap("버튼 더 보기", exact=True, wait=3)
+    shot("plain_more")
+    for r in ("3:4", "9:16", "1:1"):
+        if r == "1:1":
+            shot("plain_wide")
+        tap("사진 비율 " + r, exact=True, wait=6)
+    tap("버튼 접기", exact=True, wait=3)
+    time.sleep(6)
+    shot("plain_full")
+    lean(5)
+    time.sleep(3)
+    shot("plain_full_tip")
+    hold("up")
+    tap("사진 비율 전체", exact=True, wait=6)
+    tap("색감 고르기", wait=4)
+    shot("plain_looks")
+    tap("화면 보며 고르기", exact=True, wait=4)
+    tap("안개 낀 산", wait=4, last=True)
+    shot("plain_strip")
+    tap("닫기", exact=True, wait=3)
+    shot("plain_with_look")
+    if snap():
+        shot("plain_review")
+        shut()
+    hold("left")
+    time.sleep(3)
+    shot("plain_land")
+    hold("up")
+    adb("shell", "input", "swipe", "560", "700", "160", "700", "200")
+    time.sleep(6)
+    shot("plain_mode")
+    tap("설정", exact=True, wait=4)
+    shot("plain_settings")
+
+
 def micro():
     """12-28 더한 움직임: 결과 카드 봉투, 바로 서는 사진, 색감 띠와 이름, 돌아보기로 돌아오기"""
     log("== 작은 움직임 ==")
     if snap():
         shot("review_tools")
         go = at("결과 카드 만들기", last=True)
-        film("card", go, secs=20, fps=8, start=6.0, take=104)
+        film("card", go, secs=14, fps=10, start=1.2, take=120)
         shot("card_open")
         seen("결과 카드를 새 사진으로", "카드를 만든 뒤의 말")
         tap("닫기", exact=True, wait=3, last=True)
@@ -1646,6 +1697,18 @@ def movie(name):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
 
+def fresh():
+    """앱 자료를 비우고 처음 안내를 지나 카메라까지 간다"""
+    hold("up")
+    adb("shell", "pm", "clear", APP)
+    for p in ("CAMERA", "RECORD_AUDIO"):
+        adb("shell", "pm", "grant", APP, "android.permission." + p)
+    launch()
+    tap("다음", wait=3)
+    tap("카메라 열기", wait=8)
+    time.sleep(10)
+
+
 def main():
     log(adb("install", "-r", apk, timeout=240).strip())
     # 그래픽 칩이 없는 가상 폰이라 화면을 작게 줄여야 색감 셰이더를 버틴다
@@ -1667,10 +1730,12 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     # 이것들은 같이 적으면 차례로 다 본다
-    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras),
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras), ("plain", plain),
                           ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice)) if n in sys.argv[3:]]
     if some:
-        for f in some:
+        for i, f in enumerate(some):
+            if i:
+                fresh()
             f()
         return
     if "pairs" in sys.argv[3:]:

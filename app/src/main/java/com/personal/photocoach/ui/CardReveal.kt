@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -47,7 +48,8 @@ fun ColumnScope.CardReveal(uri: Uri, saved: String, low: Boolean, onOpen: () -> 
     val card = image
     val flap = remember { Path() }
     val pocket = remember { Path() }
-    Canvas(Modifier.fillMaxWidth().height(if (low) 176.dp else 400.dp).semantics { contentDescription = "만든 결과 카드" }) {
+    // 빠지는 봉투가 아래 글과 버튼 위에 겹치지 않게 칸 안에서만 그린다
+    Canvas(Modifier.fillMaxWidth().height(if (low) 176.dp else 400.dp).clipToBounds().semantics { contentDescription = "만든 결과 카드" }) {
         card ?: return@Canvas
         val t = go.value
         val open = part(t, 0f, 0.3f)
@@ -64,7 +66,7 @@ fun ColumnScope.CardReveal(uri: Uri, saved: String, low: Boolean, onOpen: () -> 
             drawRect(Ink.Secondary, Offset(left, top), Size(ew, eh), alpha = shown)
             if (open >= 0.5f) flapAt(flap, left, top, ew, eh, open, shown)
         }
-        // 카드: 봉투보다 작은 채로 들어 있다가 올라오면서 커진다. 아직 안에 있는 부분은 봉투 아래로 삐져나오지 않게 자른다
+        // 카드: 봉투보다 작은 채로 들어 있다가 올라오면서 커진다. 봉투 아래로 삐져나오지 않게 자른다
         val inside = minOf(ew * 0.88f / card.width, eh * 0.86f / card.height)
         val full = minOf(size.width / card.width, size.height / card.height)
         val k = lerp(inside, full, rise * rise)
@@ -75,7 +77,8 @@ fun ColumnScope.CardReveal(uri: Uri, saved: String, low: Boolean, onOpen: () -> 
             card, dstOffset = IntOffset(((size.width - w) / 2).roundToInt(), (cy - h / 2).roundToInt()),
             dstSize = IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)),
         )
-        if (rise < 1f) clipRect(bottom = if (rise < 0.5f) top + eh else size.height) { paint() } else paint()
+        // 봉투가 아래로 빠지면서 카드의 나머지가 드러난다
+        if (shown > 0f) clipRect(bottom = minOf(top + eh, size.height)) { paint() } else paint()
         // 봉투 앞면: 가운데가 V 로 파여 카드가 나오는 것이 보인다
         if (shown > 0f) {
             pocket.reset()

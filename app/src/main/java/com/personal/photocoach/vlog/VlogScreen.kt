@@ -676,6 +676,13 @@ private fun Options(
     VGap(8.dp)
     Txt(words["music_note"].orEmpty(), Type.Meta)
     LaunchedEffect(hear) { if (hear != Music.NONE) listen(hear) }
+    // 듣다가 앱을 나가면 같이 멎는다
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_PAUSE) hear = Music.NONE }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch) }
+    }
     if (sharp != null) {
         Pick("화질", sharp, "선명하게", "보통", onSharp)
         if (sharp) {
