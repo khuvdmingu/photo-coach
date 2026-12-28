@@ -181,7 +181,7 @@ fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier
 @Composable
 private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
     Row(Modifier.press(onClick).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Txt(label, Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
+        Txt(label, Type.Meta, color = if (Ink.plain) Ink.Text else Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout)
     }
@@ -199,11 +199,11 @@ fun EvChip(ev: Float, modifier: Modifier = Modifier, onReset: () -> Unit) {
             Modifier.clip(TrackShape).background(Ink.Over).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Txt("밝기", Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
+            Txt("밝기", Type.Meta, color = if (Ink.plain) Ink.Text else Ink.Text.copy(alpha = 0.85f))
             Spacer(Modifier.size(4.dp))
             Txt(signed(ev), Type.Readout)
             Spacer(Modifier.size(8.dp))
-            Icon(Ic.Close, tint = Ink.TextSoft, size = 16.dp)
+            Icon(Ic.Close, tint = if (Ink.plain) Ink.Text else Ink.TextSoft, size = 16.dp)
         }
     }
 }

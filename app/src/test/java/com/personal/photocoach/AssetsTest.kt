@@ -80,7 +80,7 @@ class AssetsTest {
     }
 
     @Test fun cutHasEveryWord() {
-        assertEquals(setOf("title", "reading", "broken", "ask", "sensor", "found", "none", "saved", "failed"), root.getJSONObject("cut").keyNames())
+        assertEquals(setOf("title", "reading", "broken", "ask", "sensor", "found", "none", "saved", "saved_small", "failed"), root.getJSONObject("cut").keyNames())
         assertTrue(root.getJSONObject("review").getString("leaning").isNotBlank())
     }
 
