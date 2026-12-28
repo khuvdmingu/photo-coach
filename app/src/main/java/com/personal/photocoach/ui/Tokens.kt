@@ -1,5 +1,8 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
@@ -14,36 +17,44 @@ import androidx.compose.ui.unit.sp
  * 간격 규칙: 4dp 단위(4, 8, 12, 16, 20, 24, 32). 아주 작은 곳만 2dp 단위.
  */
 object Ink {
-    val Bg = Color(0xFF12100E)
-    val Card = Color(0xFF1C1916)
-    val Muted = Color(0xFF2A2622)
-    val Line = Color(0xFF38332D)
+    /** 화면 모양 '투명한 화면'(12-28 사용자 요청): 앱의 색을 모두 흰색과 회색으로 바꾼다. 찍은 사진과 색감 그림의 색은 그대로다 */
+    var plain by mutableStateOf(false)
 
-    val Text = Color(0xFFF7F1E8)
-    val TextSoft = Color(0xFFB0A79B)
-    val TextFaint = Color(0xFFA39A8E)
+    private fun pick(warm: Long, gray: Long) = Color(if (plain) gray else warm)
+
+    val Bg get() = pick(0xFF12100E, 0xFF0E0E0E)
+    val Card get() = pick(0xFF1C1916, 0xFF1A1A1A)
+    val Muted get() = pick(0xFF2A2622, 0xFF272727)
+    val Line get() = pick(0xFF38332D, 0xFF3A3A3A)
+
+    val Text get() = pick(0xFFF7F1E8, 0xFFFFFFFF)
+    val TextSoft get() = pick(0xFFB0A79B, 0xFFABABAB)
+    val TextFaint get() = pick(0xFFA39A8E, 0xFF9E9E9E)
 
     /** 화면에서 가장 중요한 단추 하나, 고른 칩 */
-    val Primary = Color(0xFFFFE0AD)
-    val OnPrimary = Color(0xFF241A0E)
-    val Secondary = Color(0xFF3A3024)
-    val OnSecondary = Color(0xFFF0DDBD)
+    val Primary get() = pick(0xFFFFE0AD, 0xFFFFFFFF)
+    val OnPrimary get() = pick(0xFF241A0E, 0xFF111111)
+    val Secondary get() = pick(0xFF3A3024, 0xFF333333)
+    val OnSecondary get() = pick(0xFFF0DDBD, 0xFFE6E6E6)
 
     /** 맞췄어요: 초록 모서리, 수평 맞음 */
-    val Good = Color(0xFF5FD08F)
+    val Good get() = pick(0xFF5FD08F, 0xFFFFFFFF)
 
     /** 고쳐 볼 것이 있어요: 안내 카드의 왼쪽 점, 기운 수평선 */
-    val Warn = Color(0xFFF0B25A)
+    val Warn get() = pick(0xFFF0B25A, 0xFFBDBDBD)
     val Danger = Color(0xFFFF7B72)
 
     /** 카메라 위 유리 패널. 뒤가 흐려지지 않는 기기에서도 글이 읽히게 진하게 */
-    val Glass = Color(0xFF12100E).copy(alpha = 0.62f)
+    val Glass get() = Bg.copy(alpha = 0.62f)
 
-    /** 카메라 화면 위 안내 카드와 프로 패널. 뒤가 비치지 않는다 */
-    val GlassSolid = Card
+    /** 카메라 화면 위 안내 카드와 프로 패널. 투명한 화면이 아니면 뒤가 비치지 않는다. 투명할 때의 진하기는 하얀 장면 위의 흰 글이 4.5:1 로 읽히는 만큼 */
+    val GlassSolid get() = if (plain) Color.Black.copy(alpha = 0.55f) else Card
+
+    /** 카메라 화면 위 버튼과 띠의 바탕. 투명할 때의 진하기는 하얀 장면 위의 흰 아이콘이 3:1 로 보이는 만큼. 검은 자리에서는 아예 보이지 않는다 */
+    val Over get() = if (plain) Color.Black.copy(alpha = 0.42f) else Muted
 
     /** 고르지 않은 단추의 글자 */
-    val TextIdle = Color(0xFFD8CFC3)
+    val TextIdle get() = pick(0xFFD8CFC3, 0xFFD6D6D6)
     val GlassLine = Color.White.copy(alpha = 0.08f)
 
     /** 카메라 그림이 놓이는 바탕, 시트 뒤를 덮는 그늘 */
@@ -55,6 +66,14 @@ object Ink {
     /** 3분할 격자 */
     val GuideShadow = Color.Black.copy(alpha = 0.45f)
     val Grid = Color.White.copy(alpha = 0.28f)
+}
+
+/** 저장하는 사진에 남는 색: 날짜 도장, 결과 카드, 영상 제목. 화면 모양을 바꿔도 사진은 달라지지 않게 고정한다 */
+object Photo {
+    val Stamp = Color(0xFFF0B25A)
+    val Paper = Color(0xFFF7F1E8)
+    val Small = Color(0xFF3A3024)
+    val Big = Color(0xFF241A0E)
 }
 
 /** 모서리. Duo 의 큰 반지름 + 스쿼클. 아래 큰 단추는 알약 모양 */
@@ -72,19 +91,35 @@ val KoreanWrap = TextStyle(
     lineBreak = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase),
 )
 
+/** [text], [soft], [faint] 만 다른 글자 한 벌 */
+private class TypeSet(text: Color, soft: Color, faint: Color) {
+    val Display = TextStyle(color = text, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+    val Title = TextStyle(color = text, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+    val Body = TextStyle(color = text, fontSize = 17.sp, lineHeight = 26.sp)
+    val Soft = TextStyle(color = soft, fontSize = 15.sp, lineHeight = 22.sp)
+    val Meta = TextStyle(color = soft, fontSize = 13.sp, lineHeight = 18.sp)
+    val Label = TextStyle(color = text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    val Section = TextStyle(color = faint, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+
+    /** 카메라 위 숫자 (ISO, 셔터) */
+    val Readout = TextStyle(color = text, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+}
+
 /**
  * 글자 크기. 애플 HIG 의 글자 단계(기본 17, 가장 작게 11)에 맞췄고, 한글은 획이 많아 줄 사이만 조금 넓다.
  * 화면 글은 모두 왼쪽 정렬, 해요체, 가운뎃점 없이
  */
 object Type {
-    val Display = TextStyle(color = Ink.Text, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
-    val Title = TextStyle(color = Ink.Text, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-    val Body = TextStyle(color = Ink.Text, fontSize = 17.sp, lineHeight = 26.sp)
-    val Soft = TextStyle(color = Ink.TextSoft, fontSize = 15.sp, lineHeight = 22.sp)
-    val Meta = TextStyle(color = Ink.TextSoft, fontSize = 13.sp, lineHeight = 18.sp)
-    val Label = TextStyle(color = Ink.Text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
-    val Section = TextStyle(color = Ink.TextFaint, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+    private val warm = TypeSet(Color(0xFFF7F1E8), Color(0xFFB0A79B), Color(0xFFA39A8E))
+    private val gray = TypeSet(Color.White, Color(0xFFABABAB), Color(0xFF9E9E9E))
+    private val now get() = if (Ink.plain) gray else warm
 
-    /** 카메라 위 숫자 (ISO, 셔터) */
-    val Readout = TextStyle(color = Ink.Text, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+    val Display get() = now.Display
+    val Title get() = now.Title
+    val Body get() = now.Body
+    val Soft get() = now.Soft
+    val Meta get() = now.Meta
+    val Label get() = now.Label
+    val Section get() = now.Section
+    val Readout get() = now.Readout
 }

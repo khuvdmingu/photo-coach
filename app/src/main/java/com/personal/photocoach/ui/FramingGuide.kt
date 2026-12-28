@@ -461,7 +461,7 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
         VGap(8.dp)
         // 사용자가 구도를 직접 골랐으면 그 구도의 설명을, 추천이면 까닭을 보여 준다
         val why = session.reason?.takeIf { session.manual == null }?.let { reasons[it] }
-        Txt(why ?: if (!session.applied && aim != null && !aim.aligned) "초록 점을 원에 맞춰요. 다른 곳을 눌러 바꿀 수 있어요." else note[1],
+        Txt(why ?: if (!session.applied && aim != null && !aim.aligned) "점을 원에 맞춰요. 다른 곳을 눌러 바꿀 수 있어요." else note[1],
             Type.Meta, color = Ink.Text)
     }
 }
