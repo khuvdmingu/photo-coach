@@ -161,7 +161,7 @@ FILES = {
         drop("com.personal.photocoach.voice.VoiceState", "com.personal.photocoach.camera.ShutterFeedback"),
         # 안드로이드판의 찰과 칵 사이(ShutterFeedback.CLOSE_MS)
         rep("ShutterFeedback.CLOSE_MS", "55"),
-        cut("/** 음성으로 바꾸는 중 */", "/** 피사체 한가운데를 가리지 않고"),
+        cut("/** 소리 크기까지 여기서만 읽는다.", "/** 피사체 한가운데를 가리지 않고"),
     ],
     "ui/LookStrip.kt": [],
     "ui/LooksSheet.kt": [
