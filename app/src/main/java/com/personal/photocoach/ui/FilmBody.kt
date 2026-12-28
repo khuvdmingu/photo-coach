@@ -40,9 +40,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -53,13 +56,13 @@ import androidx.compose.ui.unit.sp
 import com.personal.photocoach.data.Look
 import com.personal.photocoach.data.LookGroup
 import com.personal.photocoach.device.zoomLabel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.round
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * 화면 모양 '필름 카메라'에서만 쓰는 부품들 (12-22).
@@ -266,16 +269,19 @@ fun PrintCard(print: Print, quarter: Int, modifier: Modifier = Modifier, onOpen:
         if (value == null) close()
     }
     val dev = remember(print.uri) { Animatable(0f) }
+    // 화면 읽기를 쓰면 '사진 보기'에 닿을 때까지 기다린다
+    val patience = LocalAccessibilityManager.current
     LaunchedEffect(image) {
         if (image == null) return@LaunchedEffect
         dev.animateTo(1f, tween(900))
-        delay(1600)
+        delay(patience?.calculateRecommendedTimeoutMillis(1600L, containsText = true, containsControls = true) ?: 1600L)
         close()
     }
     val img = image ?: return
     Box(
         modifier.fillMaxSize().background(Ink.Bg)
-            .pointerInput(Unit) { detectTapGestures { close() } },
+            .pointerInput(Unit) { detectTapGestures { close() } }
+            .semantics { paneTitle = "방금 찍은 사진"; isTraversalGroup = true },
         contentAlignment = Alignment.Center,
     ) {
         Column(Modifier.fillMaxSize().rotateLayout(quarter).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {

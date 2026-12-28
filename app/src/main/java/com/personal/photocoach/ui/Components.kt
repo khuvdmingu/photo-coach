@@ -3,17 +3,12 @@ package com.personal.photocoach.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -22,6 +17,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,9 +27,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -46,16 +39,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -68,16 +62,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.semantics.*
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,6 +83,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,10 +97,10 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** 값이 걸리는 자리(막대의 끝과 가운데)나 켜고 끌 때 손끝에 톡. 진동을 꺼 두었으면 아무것도 하지 않는다. 카메라 화면이 채운다 */
 val LocalTap = staticCompositionLocalOf<() -> Unit> { {} }
@@ -349,6 +349,8 @@ fun pullCloses(y: Float, height: Int, speed: Float, flick: Float): Boolean =
 fun BoxScope.Sheet(
     visible: Boolean,
     onDismiss: () -> Unit,
+    /** 화면 읽기가 시트가 열렸을 때 읽는 이름 */
+    name: String,
     haze: HazeState? = null,
     side: Int = 0,
     /** 시트를 연 채로 다른 것을 보일 때 바꾼다. 바뀌면 맨 위부터 보인다 */
@@ -370,7 +372,13 @@ fun BoxScope.Sheet(
                 .fillMaxSize()
                 // 끌어내린 만큼 뒤 화면이 밝아진다
                 .drawBehind { drawRect(Ink.Stage, alpha = 0.35f * (1f - (pull.y / maxOf(pull.height, 1)).coerceIn(0f, 1f))) }
-                .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) },
+                .pointerInput(Unit) { detectTapGestures(onTap = { dismiss() }) }
+                // 화면 읽기: 바깥을 눌러 닫을 수 있고, 화면을 다 덮는 이 칸이 뒤의 셔터와 모드를 읽기 순서에서 가린다
+                .semantics {
+                    contentDescription = "시트 닫기"
+                    traversalIndex = 1f
+                    onClick { dismiss(); true }
+                },
         )
     }
     AnimatedVisibility(
@@ -386,11 +394,15 @@ fun BoxScope.Sheet(
         exit = if (side == 0) slideOutVertically(targetOffsetY = { it }) else slideOutHorizontally(targetOffsetX = { if (side > 0) it else -it }),
     ) {
         val scroll = key(page) { rememberScrollState() }
+        val pane = Modifier.semantics {
+            paneTitle = name
+            isTraversalGroup = true
+        }
         val shape = remember(side) { SquircleShape(if (side == 0) Radii.Sheet else Radii.Card, Radii.SMOOTHING) }
         if (side == 0) {
             DisposableEffect(Unit) { onDispose { pull.y = 0f } }
             Column(
-                Modifier
+                pane
                     .fillMaxWidth()
                     .offset { IntOffset(0, pull.y.roundToInt()) }
                     .onSizeChanged { pull.height = it.height }
@@ -413,7 +425,7 @@ fun BoxScope.Sheet(
             }
         } else {
             Column(
-                Modifier
+                pane
                     .padding(8.dp)
                     .fillMaxHeight()
                     .fillMaxWidth(0.55f)

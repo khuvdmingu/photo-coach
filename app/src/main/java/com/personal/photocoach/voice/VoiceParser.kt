@@ -15,6 +15,8 @@ sealed interface VoiceCmd {
     data class Mode(val mode: CaptureMode) : VoiceCmd
     data class Zoom(val ratio: Float) : VoiceCmd
     /** 지금 배율의 몇 배로. 1 보다 크면 당기고 작으면 넓힌다 */
+    /** 하던 대로 둔다 */
+    data object Keep : VoiceCmd
     data class ZoomBy(val factor: Float) : VoiceCmd
     /** +1 따뜻하게, -1 차갑게 */
     data class Warm(val dir: Int) : VoiceCmd
@@ -56,7 +58,7 @@ class VoiceParser(private val looks: List<Look>) {
         }
 
         // "야간 모드 끄지 마": 하던 대로 두라는 말이다. 거기까지는 아무것도 하지 않는다
-        eatRe(keepWord)
+        val kept = eatRe(keepWord)
 
         // 원래대로
         if (eatAny("원래대로", "원본으로", "기본색", "원래색") || eatRe(clearLookWord)) {
@@ -69,7 +71,7 @@ class VoiceParser(private val looks: List<Look>) {
         t = t.replace(bothOffWord, "$1꺼")
         // "광각 꺼", "망원 말고": 1배로 돌아간다. "확대하지 마": 배율을 그대로 둔다
         val plainZoom = eatRe(zoomOffWord)
-        while (eatRe(zoomKeepWord)) Unit
+        val held = eatRe(zoomKeepWord)
 
         // 찍지 말라는 말은 맨 먼저 뺀다. 남은 '찍', '촬영' 만 찍으라는 말이다
         while (eatRe(noShootWord)) Unit
@@ -221,6 +223,8 @@ class VoiceParser(private val looks: List<Look>) {
 
         // '촬영 모드', '셔터 소리' 는 찍으라는 말이 아니다
         if (eatAny("찰칵", "셔터눌러", "셔터쳐") || eatRe(shootWord)) out += VoiceCmd.Shoot
+        // 그대로 두라는 말뿐이면 모르는 말이 아니라 알아들은 것이다
+        if (out.isEmpty() && (kept || held)) out += VoiceCmd.Keep
         return out
     }
 
@@ -231,6 +235,7 @@ class VoiceParser(private val looks: List<Look>) {
             VoiceCmd.ClearLook -> "원래 색"
             is VoiceCmd.Mode -> c.mode.label
             is VoiceCmd.Zoom -> trimZoom(c.ratio) + "배"
+            VoiceCmd.Keep -> "그대로 둘게요"
             is VoiceCmd.ZoomBy -> if (c.factor > 1f) "더 당기기" else "더 넓게"
             is VoiceCmd.Warm -> if (c.dir > 0) "따뜻하게" else "차갑게"
             is VoiceCmd.Bright -> if (c.dir > 0) "밝게" else "어둡게"
@@ -342,12 +347,12 @@ class VoiceParser(private val looks: List<Look>) {
             "어두운방", "첫사진", "거리사진", "잡지사진", "여행영상", "모노", "즉석", "후지", "리코", "청량", "주네", "아이폰",
             "초록", "녹색", "갈색", "보라", "주황", "오렌지", "원색", "청록",
         )
-        private val asLook = Regex("^(?:$|느낌|색(?:$|감|으로|로|입|을|톤)|빛으로|필터|필름|효과|톤|풍(?!경|선)|영화|스타일|감성|분위기|시절|처럼|같[은이]|으로|로(?!고)|해|적용|입혀|바꿔)")
+        private val asLook = Regex("^(?:$|느낌|색(?:$|감|으로|로|입|을|톤)|빛으로|필터|필름|효과|톤|풍(?!경|선)|영화|스타일|감성|분위기|시절|처럼|에서찍은(?:것|거|듯|느낌)|같[은이]|으로|로(?!고)|해|적용|입혀|바꿔)")
         private val snsOffWord = Regex("(?:2011년?)?정사각형?sns(?=$gap{0,3}$off)")
 
         private val bothOffWord = Regex("(플래[시쉬]|타이머|필터|색감)(?:이?랑|하고|와|과)(?=(?:플래[시쉬]|타이머|필터|색감)$gap{0,4}$off)")
-        private val zoomOffWord = Regex("(?:(?:초?광각|망원(?!경|동|시장)|넓게|줌(?!빼|좀빼|인|아웃))(?:$gap{0,3}$off|(?:으?로)?찍지(?:마|말)))|(?:확대|줌인)(?:를|을|좀)?(?:꺼|끄|취소|해제)")
-        private val zoomKeepWord = Regex("(?:더|그만)?(?:확대|축소|줌인|줌아웃|당기|당겨)$gap{0,2}(?:지(?:마|말|않)|그만|말고|안(?=해|하|돼|되))|(?:그만|안)(?:확대|축소|당겨|당기)[가-힣]?")
+        private val zoomOffWord = Regex("(?:(?:초?광각|망원(?!경|동|시장)|넓게|줌(?!빼|좀빼|인|아웃))(?:$gap{0,3}$off|(?:으?로)?찍지(?:마|말)))|(?:확대|줌인)(?:를|을|좀)?(?:꺼|끄|취소|해제)|(?:\\d+(?:\\.\\d+)?|[영일이삼사오육칠팔구십한두세네열점]+|다섯|스무)배(?:꺼|끄|취소|해제)")
+        private val zoomKeepWord = Regex("밝기.{0,2}(?:올리|높이|키우|낮추|내리|줄이)지(?:마|말)|(?:더|그만)?(?:확대|축소|줌인|줌아웃|당기|당겨)$gap{0,2}(?:지(?:마|말|않)|그만|말고|안(?=해|하|돼|되))|(?:그만|안)(?:확대|축소|당겨|당기)[가-힣]?")
         private val zoomOutWord = Regex("줌(?:좀|을)?빼|축소|줌아웃")
         private val teleWord = Regex("망원(?!경|동|시장)")
         private val ratioOffWord = Regex("(?:정사각형?|전체화면|풀화면|꽉채우|꽉채워|꽉차게|화면꽉)$gap{0,3}$off")

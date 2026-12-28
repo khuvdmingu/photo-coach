@@ -152,10 +152,10 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
             }
         }
 
-        Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
+        Sheet(visible = quiz, name = "구도 찾기", onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
 
         val shown = keepLast(open)
-        Sheet(visible = open != null, onDismiss = { open = null }, page = shown?.id) {
+        Sheet(visible = open != null, name = shown?.title ?: "용어", onDismiss = { open = null }, page = shown?.id) {
             val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }
