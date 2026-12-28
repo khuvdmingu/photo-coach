@@ -911,7 +911,7 @@ def micro():
     if snap():
         shot("review_tools")
         go = at("결과 카드 만들기", last=True)
-        film("card", go, secs=20, fps=8, start=6.0, take=104)
+        film("card", go, secs=14, fps=10, start=1.2, take=120)
         shot("card_open")
         seen("결과 카드를 새 사진으로", "카드를 만든 뒤의 말")
         tap("닫기", exact=True, wait=3, last=True)
