@@ -162,7 +162,7 @@ fun ColumnScope.CutCard(
             before = false
         }
         // 두 손가락으로 벌리기 어려울 때
-        Chip("2배로 키우기", cut.zoom > 1.05f) {
+        Chip("2배", cut.zoom > 1.05f) {
             held = false
             before = false
             cut = cut.copy(zoom = if (cut.zoom > 1.05f) 1f else 2f)

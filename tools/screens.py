@@ -1646,6 +1646,18 @@ def movie(name):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
 
+def fresh():
+    """앱 자료를 비우고 처음 안내를 지나 카메라까지 간다"""
+    hold("up")
+    adb("shell", "pm", "clear", APP)
+    for p in ("CAMERA", "RECORD_AUDIO"):
+        adb("shell", "pm", "grant", APP, "android.permission." + p)
+    launch()
+    tap("다음", wait=3)
+    tap("카메라 열기", wait=8)
+    time.sleep(10)
+
+
 def main():
     log(adb("install", "-r", apk, timeout=240).strip())
     # 그래픽 칩이 없는 가상 폰이라 화면을 작게 줄여야 색감 셰이더를 버틴다
@@ -1670,7 +1682,9 @@ def main():
     some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras),
                           ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice)) if n in sys.argv[3:]]
     if some:
-        for f in some:
+        for i, f in enumerate(some):
+            if i:
+                fresh()
             f()
         return
     if "pairs" in sys.argv[3:]:
