@@ -50,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,6 +58,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -287,7 +289,7 @@ private val TrackShape = RoundedCornerShape(24.dp)
 @Composable
 private fun ChoiceTrack(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val pill = remember { Pill() }
-    val slide = remember { Animatable(1f) }
+    val slide = pill.slide
     // 새 칸으로 옮길 때만 미끄러진다. 처음 자리를 잡거나 글자가 바뀌어 칸 넓이만 달라지면 바로 맞춘다
     LaunchedEffect(pill.moves) {
         if (pill.moves == 0) return@LaunchedEffect
@@ -318,6 +320,7 @@ private fun ChoiceTrack(modifier: Modifier = Modifier, content: @Composable RowS
 private class Pill {
     var track: LayoutCoordinates? = null
     var key: Any? = null
+    val slide = Animatable(1f)
     var from by mutableStateOf<Rect?>(null)
     var at by mutableStateOf<Rect?>(null)
     var moves by mutableIntStateOf(0)
@@ -327,7 +330,8 @@ private class Pill {
         val t = track?.takeIf { it.isAttached && item.isAttached } ?: return
         val r = t.localBoundingBoxOf(item, clipBounds = false)
         if (key != null && key != who) {
-            from = at
+            // 미끄러지는 중에 또 바뀌면 지금 보이는 자리에서 이어 간다. 자리를 재는 중이라 움직이는 값을 지켜보지는 않는다
+            from = Snapshot.withoutReadObservation { at?.let { now -> lerp(from ?: now, now, if (started == moves) slide.value else 0f) } }
             moves++
         }
         key = who
@@ -918,6 +922,15 @@ private fun ZoomDial(zoom: Float, range: ClosedFloatingPointRange<Float>, stops:
         }
         drawLine(Ink.Primary, Offset(cx, 0f), Offset(cx, h), 2.dp.toPx())
     }
+}
+
+/** 소리 크기까지 여기서만 읽는다. 다 들어 카드가 사라지는 동안에는 마지막 모습을 그대로 둔다 */
+@Composable
+fun LiveVoiceCard(state: State<VoiceState>, onStop: () -> Unit) {
+    val last = remember { arrayOfNulls<VoiceState>(1) }
+    val now = state.value
+    if (now != VoiceState.Idle) last[0] = now
+    VoiceCard(last[0] ?: now, null, onStop = onStop)
 }
 
 /** 음성으로 바꾸는 중 */

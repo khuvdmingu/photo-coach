@@ -308,14 +308,12 @@ fun ColumnScope.CompositionQuiz(content: Content, onDone: () -> Unit, onClose: (
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (id in row) {
                 val term = content.term(id) ?: continue
-                Box(Modifier.semantics { stateDescription = if (id in got) "찾음" else "" }) {
-                    Chip(term.name, picked == id) {
-                        picked = id
-                        if (id in quiz.marks && id !in got) {
-                            tap()
-                            found = (got + id).joinToString(",")
-                            if (got.size + 1 == quiz.marks.size) onDone()
-                        }
+                Chip(term.name, picked == id, done = if (id in got) "찾음" else null) {
+                    picked = id
+                    if (id in quiz.marks && id !in got) {
+                        tap()
+                        found = (got + id).joinToString(",")
+                        if (got.size + 1 == quiz.marks.size) onDone()
                     }
                 }
             }

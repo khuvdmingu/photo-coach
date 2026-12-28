@@ -3,6 +3,7 @@ package com.personal.photocoach.color
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.pow
 
 /** 만질 수 있는 값 하나. 값은 모두 -1..1, 0 이 그대로 */
@@ -99,10 +100,13 @@ fun List<Grade>.putBack(at: Int, g: Grade): List<Grade> = toMutableList().apply 
 private class Baked(g: Grade) {
     private val gain = 2f.pow(g[Knob.EXPOSURE] * 2f)
     private val con = g[Knob.CONTRAST]
-    private val hi = g[Knob.HIGHLIGHTS]
-    private val sh = g[Knob.SHADOWS]
-    private val wh = g[Knob.WHITES]
-    private val bk = g[Knob.BLACKS]
+    // 이웃한 둘을 끝까지 맞서게 밀면(어두운 곳은 내리고 검정은 올리고) 검정이 짙은 회색보다 밝아진다. 그때만 함께 줄인다
+    private val dark = against(g[Knob.SHADOWS], g[Knob.BLACKS])
+    private val light = against(g[Knob.HIGHLIGHTS], g[Knob.WHITES])
+    private val hi = g[Knob.HIGHLIGHTS] * light
+    private val sh = g[Knob.SHADOWS] * dark
+    private val wh = g[Knob.WHITES] * light
+    private val bk = g[Knob.BLACKS] * dark
     private val temp = g[Knob.TEMP]
     private val tint = g[Knob.TINT]
     private val vib = g[Knob.VIBRANCE]
@@ -114,6 +118,9 @@ private class Baked(g: Grade) {
     private val curve = listOf("all", "r", "g", "b").map { k -> g.curves[k]?.let { Curve(it) } }
     private val cube = g.cube
     private val hsl = FloatArray(3)
+
+    private fun against(near: Float, end: Float): Float =
+        if (near * end >= 0f) 1f else 1f / max(1f, 0.8f * abs(near) + 0.6f * abs(end))
 
     private fun tone(g: Grade, key: String): FloatArray? {
         val s = g.v["$key.s"] ?: return null

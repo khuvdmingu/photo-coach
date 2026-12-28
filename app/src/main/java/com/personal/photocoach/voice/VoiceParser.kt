@@ -324,6 +324,7 @@ class VoiceParser(private val looks: List<Look>) {
                 val v = digitWords.getValue(it.groupValues[1]) + digitWords.getValue(it.groupValues[2]) / 10f
                 return v to it.value
             }
+            compound(t, times)?.let { return it.first.toFloat() to it.second }
             for ((w, v) in zoomWords) {
                 // '세배하는 사진', '세뱃돈' 은 3배가 아니다
                 val more = if (w == "세") "(?!하는|하러|하고있|드리|돈)" else ""
@@ -402,12 +403,38 @@ class VoiceParser(private val looks: List<Look>) {
         /** '이 초점', '오 초밥' 처럼 초로 시작하는 다른 말은 시간이 아니다 */
         private const val notSecond = "초(?!점|록|밥|콜|상|대|원|광)"
 
-        private val secWords = listOf("이십" to 20, "스무" to 20, "삼십" to 30, "삼" to 3, "세" to 3, "오" to 5, "다섯" to 5, "십" to 10, "열" to 10, "이" to 2, "두" to 2)
+        private val secWords = listOf("이십" to 20, "스무" to 20, "삼십" to 30, "삼" to 3, "세" to 3, "오" to 5, "다섯" to 5, "십" to 10, "열" to 10, "이" to 2, "두" to 2,
+            // '일', '한', '구' 는 뺀다. '생일 초', '진한 초코', '친구 초대' 가 시간이 된다
+            "네" to 4, "사" to 4, "여섯" to 6, "육" to 6, "일곱" to 7, "칠" to 7, "여덟" to 8, "팔" to 8, "아홉" to 9)
             .sortedByDescending { it.first.length }
+
+        /** 타이머가 셀 수 있는 가장 긴 시간 */
+        private const val MOST_SECONDS = 30
+
+        private val native = mapOf("한" to 1, "두" to 2, "세" to 3, "네" to 4, "다섯" to 5, "여섯" to 6, "일곱" to 7, "여덟" to 8, "아홉" to 9)
+
+        /** '십오', '이십오', '열두' 처럼 두 자리로 말한 수. 끝 글자만 읽으면 '십오 초' 가 5초가 된다. (수, 먹을 글자) */
+        private fun compound(t: String, unit: String): Pair<Int, String>? {
+            Regex("([이삼사오육칠팔구]?)십([일이삼사오육칠팔구]?)$unit").find(t)?.let {
+                val (a, b) = it.destructured
+                return (digitWords[a] ?: 1) * 10 + (digitWords[b] ?: 0) to it.value
+            }
+            Regex("(열|스물)(다섯|여섯|일곱|여덟|아홉|한|두|세|네)$unit").find(t)?.let {
+                val (a, b) = it.destructured
+                return (if (a == "열") 10 else 20) + native.getValue(b) to it.value
+            }
+            return null
+        }
 
         /** (초, 먹을 글자) */
         fun findSeconds(t: String): Pair<Int, String>? {
-            Regex("(\\d{1,2})초").find(t)?.let { return it.groupValues[1].toInt() to it.value }
+            Regex("(?<!\\d)(\\d{1,3})초").find(t)?.let { return it.groupValues[1].toInt().coerceAtMost(MOST_SECONDS) to it.value }
+            // '3분 찍어줘' 는 세 사람이다. 기다리라는 말일 때만 시간으로 읽는다
+            Regex("(?<!\\d)(\\d{1,2})분(?=뒤|후|있다|타이머)|(?<=타이머)(\\d{1,2})분").find(t)?.let {
+                val n = it.groupValues[1].ifEmpty { it.groupValues[2] }.toInt()
+                return (n * 60).coerceAtMost(MOST_SECONDS) to it.value
+            }
+            compound(t, notSecond)?.let { return it.first.coerceAtMost(MOST_SECONDS) to it.second }
             for ((w, v) in secWords) {
                 if (Regex(w + notSecond).containsMatchIn(t)) return v to (w + "초")
             }

@@ -321,7 +321,7 @@ half4 main(float2 xy) {
      */
     fun render(src: Bitmap, p: LookParams): Bitmap = render(src, p, newShader())
 
-    /** 색감 목록처럼 여러 장을 잇달아 만들 때. 색감마다 셰이더를 새로 컴파일하지 않고 값만 바꾼다. 한 스레드에서만 부른다 */
+    /** 색감 목록처럼 여러 장을 잇달아 만들 때. 색감마다 셰이더를 새로 컴파일하지 않고 값만 바꾼다. 한 번에 하나씩만 부른다 */
     class Batch {
         private val shader by lazy { newShader() }
         fun render(src: Bitmap, p: LookParams): Bitmap = render(src, p, shader)

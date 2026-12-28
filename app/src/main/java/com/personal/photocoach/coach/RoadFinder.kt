@@ -166,14 +166,17 @@ class RoadMemory {
             if (++misses >= 2) road = null
             return
         }
-        misses = 0
         val shown = road
         road = when {
             shown != null && near(shown, next) -> mix(shown, next)
             before != null && near(before, next) -> next
-            shown != null && before != null -> null
-            else -> shown
+            // 한 번 엉뚱한 자리에서 나온 것은 놓친 것과 같이 센다
+            else -> {
+                if (++misses >= 2) road = null
+                return
+            }
         }
+        misses = 0
     }
 
     private fun near(a: Road, b: Road) = abs(a.point.x - b.point.x) < 0.09f && abs(a.point.y - b.point.y) < 0.09f
