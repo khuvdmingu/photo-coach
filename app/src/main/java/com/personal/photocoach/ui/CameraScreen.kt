@@ -85,6 +85,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -568,12 +569,15 @@ fun CameraScreen(
     LaunchedEffect(pick.warning) { if (pick.warning != null) goodArmed = true }
     LaunchedEffect(good) { if (good && coachOn && goodArmed && !framing.active) { goodArmed = false; shutterFx.good(feedback) } }
 
+    // 화면 읽기를 쓰거나 폰에서 '작업 시간'을 늘려 두었으면 알림을 그만큼 오래 둔다
+    val patience = LocalAccessibilityManager.current
     LaunchedEffect(notice) {
         val current = notice ?: return@LaunchedEffect
+        val ms = patience?.calculateRecommendedTimeoutMillis(current.ms, containsText = true, containsControls = current.action != null) ?: current.ms
         // 사진을 잃었다는 말은 다른 안내에 가려 있는 동안 시간을 세지 않는다
         if (current.bad) snapshotFlow { trouble == null && !(slowShot && capturing) }.first { it }
         // 개발용 판은 가상 폰이 느려서 알림을 오래 띄운다 (tools/screens.py)
-        delay(current.ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
+        delay(if (ms >= Long.MAX_VALUE / 8) ms else ms * (if (com.personal.photocoach.BuildConfig.DEBUG) 6 else 1))
         if (notice === current) notice = null
     }
     // 초점을 잡은 동안 위아래로 끌면 밝기. 끄는 동안에는 동그라미를 거두지 않는다

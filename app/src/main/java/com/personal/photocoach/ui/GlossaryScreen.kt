@@ -202,10 +202,18 @@ private fun HabitCard(h: Habits.Top, term: Term?, onForget: () -> Unit, onTerm: 
         VGap(4.dp)
         Txt("최근 찍은 " + h.shots + "장 가운데 " + h.count + "장에서 찍는 순간 이 안내가 떠 있었어요.", Type.Meta)
         VGap(4.dp)
+        // 지우면 되돌릴 수 없어서 그 자리에서 한 번 더 묻는다
+        var sure by remember { mutableStateOf(false) }
+        if (sure) Txt("지난 사진의 기록을 모두 지울까요? 되돌릴 수 없어요.", Type.Soft, color = Ink.Text)
         // 왼쪽 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
         Row(Modifier.offset(x = (-12).dp)) {
-            if (term != null) LinkButton(term.name + " 알아보기", color = Ink.Primary) { onTerm(term) }
-            LinkButton("기록 지우기", color = Ink.TextSoft, onClick = onForget)
+            if (sure) {
+                LinkButton("취소") { sure = false }
+                LinkButton("모두 지우기", color = Ink.Danger, onClick = onForget)
+            } else {
+                if (term != null) LinkButton(term.name + " 알아보기", color = Ink.Primary) { onTerm(term) }
+                LinkButton("기록 지우기", color = Ink.TextSoft) { sure = true }
+            }
         }
     }
 }
