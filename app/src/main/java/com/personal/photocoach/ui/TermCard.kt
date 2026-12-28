@@ -302,7 +302,7 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
         val w = maxWidth
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Ink.Muted))
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(Ink.Primary))
-        val knob = 20.dp
+        val knob = 28.dp
         val x = with(density) { ((w - knob) * fraction.coerceIn(0f, 1f)).toPx().roundToInt() }
         Box(
             Modifier

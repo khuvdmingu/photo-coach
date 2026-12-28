@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Route.SETTINGS -> {
                         BackHandler { route = Route.CAMERA }
-                        Arrive {
+                        Tappable(prefs) { Arrive {
                             SettingsScreen(
                                 prefs = prefs,
                                 onBack = { route = Route.CAMERA },
@@ -182,7 +182,7 @@ class MainActivity : ComponentActivity() {
                                     route = Route.ONBOARDING
                                 },
                             )
-                        }
+                        } }
                     }
                     Route.DEVICE -> {
                         BackHandler { route = Route.SETTINGS }
