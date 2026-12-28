@@ -153,7 +153,7 @@ FILES = {
         rep("                    .navigationBarsPadding()\n"),
         rep("                    .verticalScroll(scroll)\n                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)", "                    .verticalScroll(scroll)\n                    .sheetBottom()\n                    .padding(start = 20.dp, end = 20.dp)"),
         cut("/** [on] 인 동안 화면이 저절로 꺼지지 않게", "/**\n * 새 화면이 열릴 때"),
-        rep("text = if (maxLines == 1 || big) text else remember(text) { keepLastWords(text) },", "text = remember(text) { com.personal.photocoach.ios.keepWords(text) },"),
+        rep("text = if (maxLines == 1 || big) text else remember(text) { keepLastWords(text) },", "text = remember(text, big) { com.personal.photocoach.ios.keepWords(text, big) },"),
     ],
     "ui/CompareView.kt": [],
     "ui/Micro.kt": [],
