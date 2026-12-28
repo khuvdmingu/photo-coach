@@ -6,30 +6,38 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
-== 작은 움직임 ==
-누름: 사진 찍기
-누름: 돌아보기
-찍음: review_tools
-녹화: card
-찍음: card_open
-보임: 카드를 만든 뒤의 말 = 결과 카드를 새 사진으로 저장했어요
-누름: 닫기
-보임: 카드를 닫은 뒤 돌아보기 = 자리 바꿔 찍기
-찍음: card_back
-누름: 색감 바꾸기
-누름: 추천
-녹화: wash
-보임: 색감을 닫은 뒤 돌아보기 = 자리 바꿔 찍기
-누름: 사진 찍기
-누름: 돌아보기
-녹화: level
-녹화: square
+== 투명한 화면 ==
+누름: 설정
+누름: 투명한 화면
+찍음: plain_setting
+누름: 카메라로
+찍음: plain
+찍음: plain_tip
+누름: 버튼 더 보기
+찍음: plain_more
+누름: 사진 비율 3:4
+누름: 사진 비율 9:16
+찍음: plain_wide
+누름: 사진 비율 1:1
+누름: 버튼 접기
+찍음: plain_full
+찍음: plain_full_tip
+누름: 사진 비율 전체
 누름: 색감 고르기
-녹화: strip_in
-녹화: strip_name
-찍음: strip_after
+찍음: plain_looks
+누름: 화면 보며 고르기
+누름: 안개 낀 산
+찍음: plain_strip
 누름: 닫기
+찍음: plain_with_look
+누름: 사진 찍기
+누름: 돌아보기
+찍음: plain_review
+찍음: plain_land
+찍음: plain_mode
+누름: 설정
+찍음: plain_settings
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 02:19:39.660  3633  4115 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 02:29:09.137  3157  3835 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
