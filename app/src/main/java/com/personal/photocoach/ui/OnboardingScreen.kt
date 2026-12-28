@@ -166,6 +166,6 @@ private fun SceneOption(scene: Scene, desc: String, chosen: Boolean, onClick: ()
             VGap(4.dp)
             Txt(desc, Type.Meta)
         }
-        if (chosen) Icon(Ic.Check, tint = Ink.Primary)
+        Tick(chosen, Ink.Primary, 24.dp)
     }
 }

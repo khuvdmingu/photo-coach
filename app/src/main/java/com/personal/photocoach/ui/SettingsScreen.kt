@@ -1,29 +1,19 @@
 package com.personal.photocoach.ui
 
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.runtime.rememberCoroutineScope
-import com.personal.photocoach.coach.PlaceBook
-import com.personal.photocoach.data.Content
-import com.personal.photocoach.sensors.Whereabouts
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,10 +21,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -42,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,18 +42,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.ShutterFeedback
+import com.personal.photocoach.coach.PlaceBook
+import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Feedback
 import com.personal.photocoach.data.HapticLevel
 import com.personal.photocoach.data.LabelStyle
-import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.data.LayoutStyle
-import com.personal.photocoach.data.UiLevel
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.SoundLevel
+import com.personal.photocoach.data.UiLevel
+import com.personal.photocoach.sensors.Whereabouts
 import com.personal.photocoach.voice.VoiceExamples
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 설정. 화면 모양, 찍을 때 알림, 안내선, 저장 형식, 음성 명령 도움말, 기기 점검.
@@ -136,9 +139,9 @@ fun SettingsScreen(
                 Sub("화면 단계")
                 for (s in UiLevel.entries) {
                     val icon = when (s) {
-                        UiLevel.SIMPLE -> Ic.AutoAwesome
-                        UiLevel.MIDDLE -> Ic.Apps
-                        UiLevel.ADVANCED -> Ic.Tune
+                        UiLevel.SIMPLE -> Ic.Counter1
+                        UiLevel.MIDDLE -> Ic.Counter2
+                        UiLevel.ADVANCED -> Ic.Counter3
                     }
                     ChoiceRow(icon, s.label, s.desc, s == uiLevel) {
                         uiLevel = s
@@ -148,14 +151,14 @@ fun SettingsScreen(
                         if (s == UiLevel.SIMPLE || s == UiLevel.MIDDLE && prefs.mode == CaptureMode.PRO.id) prefs.mode = CaptureMode.PHOTO.id
                     }
                 }
-                VGap(8.dp)
+                VGap(16.dp)
                 Sub("화면 모양")
                 for (s in LayoutStyle.entries) {
                     val icon = when (s) {
                         LayoutStyle.OPEN -> Ic.Fullscreen
                         LayoutStyle.FRAMED -> Ic.FitScreen
                         LayoutStyle.CAMERA -> Ic.PhotoCamera
-                        LayoutStyle.PLAIN -> Ic.MoreHoriz
+                        LayoutStyle.PLAIN -> Ic.Opacity
                     }
                     ChoiceRow(icon, s.label, s.desc, s == layout) {
                         layout = s
@@ -163,7 +166,7 @@ fun SettingsScreen(
                         Ink.plain = s == LayoutStyle.PLAIN
                     }
                 }
-                VGap(8.dp)
+                VGap(16.dp)
                 Sub("버튼 이름 표시")
                 for (s in LabelStyle.entries) {
                     val icon = when (s) {
@@ -202,7 +205,7 @@ fun SettingsScreen(
                 if (feedback.haptic) {
                     VGap(4.dp)
                     Row(
-                        Modifier.padding(start = 34.dp),
+                        Modifier.padding(start = 36.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -220,7 +223,7 @@ fun SettingsScreen(
                 if (feedback.sound) {
                     VGap(4.dp)
                     Row(
-                        Modifier.padding(start = 34.dp),
+                        Modifier.padding(start = 36.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -247,7 +250,7 @@ fun SettingsScreen(
                     timerThree = it
                     prefs.timerThree = it
                 }
-                VGap(8.dp)
+                VGap(16.dp)
                 Sub("저장")
                 ToggleRow(
                     Ic.HdrOn, "Ultra HDR",
@@ -265,7 +268,7 @@ fun SettingsScreen(
                     raw = it
                     prefs.raw = it
                 }
-                ToggleRow(Ic.Timer, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
+                ToggleRow(Ic.Event, "날짜와 시각 넣기", "사진 오른쪽 아래에 찍은 때를 적어요. 글자 없는 사진도 필요하면 아래 원본 저장을 켜 두세요.", stamp) {
                     stamp = it
                     prefs.stamp = it
                 }
@@ -281,7 +284,7 @@ fun SettingsScreen(
 
             Section("말로 바꾸기") {
                 Row(verticalAlignment = Alignment.Top) {
-                    Icon(Ic.Mic, tint = Ink.Primary, size = 22.dp)
+                    Icon(Ic.Mic, tint = Ink.Primary, size = 24.dp)
                     HGap(12.dp)
                     Column(Modifier.weight(1f)) {
                         Txt("카메라 오른쪽 아래 마이크를 누르고 말해요.", Type.Body)
@@ -330,11 +333,11 @@ private fun PlaceRows(on: Boolean, onChange: (Boolean) -> Unit) {
             else -> ask.launch(Whereabouts.PERMISSION)
         }
     }
-    if (denied && !live) LinkRow(Ic.Settings, "위치를 허용해 주세요", "앱 설정의 권한에서 위치를 켜면 쓸 수 있어요.") {
+    if (denied && !live) LinkRow(Ic.LocationOff, "위치를 허용해 주세요", "앱 설정의 권한에서 위치를 켜면 쓸 수 있어요.") {
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
     }
     if (live) {
-        LinkRow(Ic.CenterFocusStrong, "지금 어디로 보이는지 확인", found ?: "누르면 지금 도시와 해 지는 시각을 보여 줘요.") {
+        LinkRow(Ic.LocationOn, "지금 어디로 보이는지 확인", found ?: "누르면 지금 도시와 해 지는 시각을 보여 줘요.") {
             found = "찾고 있어요"
             scope.launch {
                 val at = Whereabouts.once(context)
@@ -372,15 +375,17 @@ private fun Sub(title: String) {
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Txt(title, Type.Display.copy(fontSize = 20.sp, lineHeight = 28.sp))
     VGap(8.dp)
-    Column(content = content)
+    // 켜면 딸린 줄이 펼쳐진다. 아래 줄이 툭 밀리지 않게
+    Column(Modifier.animateContentSize(spring(stiffness = 700f)), content = content)
     VGap(32.dp)
 }
 
 @Composable
 private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: Boolean, onClick: () -> Unit) {
+    val dot by animateColorAsState(if (selected) Ink.Primary else Color.Transparent, tween(140), label = "dot")
     // 화면 읽기에 무엇을 골랐는지 알린다
-    Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, tint = if (selected) Ink.Primary else Ink.TextSoft, size = 22.dp)
+    Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, tint = if (selected) Ink.Primary else Ink.TextSoft, size = 24.dp)
         HGap(12.dp)
         Column(Modifier.weight(1f)) {
             Txt(label, Type.Title, color = if (selected) Ink.Text else Ink.TextSoft)
@@ -389,11 +394,11 @@ private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: 
         HGap(12.dp)
         Box(
             Modifier.size(24.dp).clip(CircleShape)
-                .background(if (selected) Ink.Primary else Color.Transparent)
+                .background(dot)
                 .border(2.dp, if (selected) Ink.Primary else Ink.Line, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Icon(Ic.Check, tint = Ink.OnPrimary, size = 16.dp)
+            Tick(selected, Ink.OnPrimary, 16.dp)
         }
     }
 }
@@ -401,39 +406,42 @@ private fun ChoiceRow(icon: ImageVector, label: String, desc: String, selected: 
 @Composable
 private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolean, onChange: (Boolean) -> Unit) {
     val tap = LocalTap.current
+    val touch = remember { MutableInteractionSource() }
+    val held by touch.collectIsPressedAsState()
     Row(Modifier.fillMaxWidth().toggleable(
         value = on, role = Role.Switch, indication = null,
-        interactionSource = remember { MutableInteractionSource() }, onValueChange = { tap(); onChange(it) },
+        interactionSource = touch, onValueChange = { tap(); onChange(it) },
     ).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, tint = if (on) Ink.Primary else Ink.TextSoft, size = 22.dp)
+        Icon(icon, tint = if (on) Ink.Primary else Ink.TextSoft, size = 24.dp)
         HGap(12.dp)
         Column(Modifier.weight(1f)) {
             Txt(label, Type.Title)
             Txt(desc, Type.Meta)
         }
         HGap(12.dp)
-        Switch(on)
+        Switch(on, held)
     }
 }
 
-/** 켜고 끄는 스위치. 색만이 아니라 손잡이의 자리로도 켜졌는지 알 수 있고, 미끄러지며 바뀐다 */
+/** 켜고 끄는 스위치. 누르고 있으면 손잡이가 갈 쪽으로 늘어난다. 색만이 아니라 손잡이의 자리로도 켜졌는지 알 수 있고, 미끄러지며 바뀐다 */
 @Composable
-private fun Switch(on: Boolean) {
-    val at by animateDpAsState(if (on) 20.dp else 0.dp, spring(dampingRatio = 0.75f, stiffness = 700f), label = "switch")
+private fun Switch(on: Boolean, held: Boolean) {
+    val wide by animateDpAsState(if (held) 32.dp else 28.dp, spring(dampingRatio = 0.8f, stiffness = 900f), label = "switch hold")
+    val at by animateDpAsState(if (!on) 0.dp else if (held) 16.dp else 20.dp, spring(dampingRatio = 0.75f, stiffness = 700f), label = "switch")
     val track by animateColorAsState(if (on) Ink.Primary else Ink.Line, label = "switch track")
     val knob by animateColorAsState(if (on) Ink.OnPrimary else Ink.Text, label = "switch knob")
     Box(
-        Modifier.size(width = 51.dp, height = 31.dp).clip(CircleShape).background(track).padding(2.dp),
+        Modifier.size(width = 52.dp, height = 32.dp).clip(CircleShape).background(track).padding(2.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.offset { IntOffset(at.roundToPx(), 0) }.size(27.dp).clip(CircleShape).background(knob))
+        Box(Modifier.offset { IntOffset(at.roundToPx(), 0) }.size(wide, 28.dp).clip(CircleShape).background(knob))
     }
 }
 
 @Composable
 private fun LinkRow(icon: ImageVector, label: String, desc: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().press(onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, tint = Ink.TextSoft, size = 22.dp)
+    Row(Modifier.fillMaxWidth().press(onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, tint = Ink.TextSoft, size = 24.dp)
         HGap(12.dp)
         Column(Modifier.weight(1f)) {
             Txt(label, Type.Title)
