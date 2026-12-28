@@ -1016,6 +1016,12 @@ fun CameraScreen(
     // 볼륨 버튼으로 찍기. 시트가 떠 있는 동안은 볼륨 버튼이 본래대로 소리 크기를 바꾼다
     val covered = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || zoomed != null
     val pressed by rememberUpdatedState { shoot() }
+    // 시트를 열면 듣기도, 말로 시킨 촬영도 그만둔다. 시트 뒤에서 말없이 찍히지 않게
+    LaunchedEffect(covered) {
+        if (!covered) return@LaunchedEffect
+        voiceJob?.cancel()
+        voice.cancel()
+    }
     DisposableEffect(covered) {
         if (!covered && prefs.volumeKeys) ShutterKeys.onPress = { pressed() }
         onDispose { ShutterKeys.onPress = null }
