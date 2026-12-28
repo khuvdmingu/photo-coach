@@ -153,7 +153,7 @@ fun IconBtn(
         if (badge != null) {
             Txt(
                 badge,
-                Type.Meta.copy(fontSize = 10.sp, lineHeight = 10.sp),
+                Type.Meta.copy(fontSize = 11.sp, lineHeight = 11.sp),
                 color = tint,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 4.dp),
             )

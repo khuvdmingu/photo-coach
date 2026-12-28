@@ -526,7 +526,7 @@ fun ColumnScope.ShotCard(
     var lines by remember { mutableStateOf(true) }
     val image by rememberPhoto(shot.uri, 1080)
     HdrWindow(image)
-    val tall = if (low) 144.dp else 240.dp
+    val tall = if (low) 144.dp else 208.dp
     SheetHead("돌아보기", close)
     // 사진이 열리기 전에도 자리를 잡아 두어 아래 글이 밀리지 않게 한다
     if (image == null) Box(Modifier.fillMaxWidth().height(tall).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))

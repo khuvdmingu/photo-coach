@@ -72,12 +72,15 @@ val KoreanWrap = TextStyle(
     lineBreak = LineBreak(LineBreak.Strategy.HighQuality, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase),
 )
 
-/** 글자 크기. 화면 글은 모두 왼쪽 정렬, 해요체, 가운뎃점 없이 */
+/**
+ * 글자 크기. 애플 HIG 의 글자 단계(기본 17, 가장 작게 11)에 맞췄고, 한글은 획이 많아 줄 사이만 조금 넓다.
+ * 화면 글은 모두 왼쪽 정렬, 해요체, 가운뎃점 없이
+ */
 object Type {
-    val Display = TextStyle(color = Ink.Text, fontSize = 26.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
+    val Display = TextStyle(color = Ink.Text, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
     val Title = TextStyle(color = Ink.Text, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-    val Body = TextStyle(color = Ink.Text, fontSize = 16.sp, lineHeight = 25.sp)
-    val Soft = TextStyle(color = Ink.TextSoft, fontSize = 14.sp, lineHeight = 21.sp)
+    val Body = TextStyle(color = Ink.Text, fontSize = 17.sp, lineHeight = 26.sp)
+    val Soft = TextStyle(color = Ink.TextSoft, fontSize = 15.sp, lineHeight = 22.sp)
     val Meta = TextStyle(color = Ink.TextSoft, fontSize = 13.sp, lineHeight = 18.sp)
     val Label = TextStyle(color = Ink.Text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
     val Section = TextStyle(color = Ink.TextFaint, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)

@@ -84,7 +84,7 @@ fun ColumnScope.CutCard(
     /** 저절로 맞추기의 결과: 아직이면 null, 찾았으면 true */
     var found by remember(uri) { mutableStateOf<Boolean?>(null) }
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
-    val tall = if (low) 148.dp else 320.dp
+    val tall = if (low) 148.dp else 300.dp
 
     SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = opened?.image

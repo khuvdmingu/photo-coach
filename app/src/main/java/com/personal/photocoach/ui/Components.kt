@@ -219,7 +219,7 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Txt(label, Type.Label.copy(fontSize = 14.sp), color = color, maxLines = 1)
+        Txt(label, Type.Label, color = color, maxLines = 1)
     }
 }
 
@@ -239,7 +239,7 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Txt(label, Type.Label.copy(fontSize = 14.sp), color = ink, maxLines = 1)
+        Txt(label, Type.Label, color = ink, maxLines = 1)
     }
     }
 }
