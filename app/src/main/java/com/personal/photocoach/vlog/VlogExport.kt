@@ -115,7 +115,9 @@ object VlogExport {
                 if (mixed) {
                     try {
                         export(context, whole(removeAudio = false, force = true), temp, onProgress)
-                    } catch (_: ExportException) {
+                    } catch (e: ExportException) {
+                        // 배경음악이 있으면 말소리보다 음악을 먼저 뺀다 (아래에서 음악 없이 다시 만든다)
+                        if (tune != null) throw e
                         muted = true
                         withContext(Dispatchers.IO) { temp.delete() }
                         export(context, whole(removeAudio = true, force = false), temp, onProgress)

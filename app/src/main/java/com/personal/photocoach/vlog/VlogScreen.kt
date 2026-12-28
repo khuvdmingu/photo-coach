@@ -667,15 +667,18 @@ private fun Options(
     VGap(8.dp)
     // 고르면 바로 조금 들려준다. 설정을 닫으면 멎는다
     var hear by remember { mutableStateOf(Music.NONE) }
+    var heard by remember { mutableIntStateOf(0) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in Music.entries) Chip(m.label, m == music) {
             onMusic(m)
             hear = m
+            // 다 들은 뒤 같은 것을 다시 눌러도 처음부터 들려준다
+            heard += 1
         }
     }
     VGap(8.dp)
     Txt(words["music_note"].orEmpty(), Type.Meta)
-    LaunchedEffect(hear) { if (hear != Music.NONE) listen(hear) }
+    LaunchedEffect(hear, heard) { if (hear != Music.NONE) listen(hear) }
     // 듣다가 앱을 나가면 같이 멎는다
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {

@@ -554,6 +554,67 @@ class SavedColorTest {
     }
 
     /** 바로 세우고 자르기: 기운 지평선이 눕고, 빈 귀퉁이가 없고, Ultra HDR 의 밝기 지도도 같이 돌아가며, 고른 사진은 남는다 */
+    /** 네 귀퉁이 색이 다른 사진 파일. 왼쪽 위부터 빨강, 초록, 파랑, 흰색 */
+    private fun quarters(w: Int, h: Int, orientation: Int, made: String?): File {
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+        val p = Paint()
+        Canvas(b).apply {
+            for ((i, c) in listOf(Color.RED, Color.GREEN, Color.BLUE, Color.WHITE).withIndex()) {
+                p.color = c
+                drawRect(i % 2 * w / 2f, i / 2 * h / 2f, (i % 2 + 1) * w / 2f, (i / 2 + 1) * h / 2f, p)
+            }
+        }
+        val f = File(app.cacheDir, "quarters.jpg")
+        f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        b.recycle()
+        ExifInterface(f.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+            if (made != null) setAttribute(ExifInterface.TAG_SOFTWARE, made)
+            saveAttributes()
+        }
+        return f
+    }
+
+    private fun corners(b: Bitmap): String = listOf(1 to 1, 3 to 1, 1 to 3, 3 to 3).joinToString("") { (x, y) ->
+        val c = b.getPixel(b.width * x / 4, b.height * y / 4)
+        val (r, g, l) = Triple(Color.red(c) > 128, Color.green(c) > 128, Color.blue(c) > 128)
+        if (r && g && l) "W" else if (r) "R" else if (g) "G" else if (l) "B" else "?"
+    }
+
+    /** 아주 큰 사진도 남길 자리는 줄이지 않고 저장하나 (메모리 때문에 통째로는 줄여서 연다) */
+    @Test fun cutKeepsABigPhotoSharp() {
+        val src = insertFile(quarters(5200, 4600, ExifInterface.ORIENTATION_ROTATE_90, "PhotoCoach y1970"), "qc_big")
+        var small = false
+        val saved = PostProcess.cut(app, src, Cut(zoom = 2f)) { small = true }!!
+        val got = open(saved)
+        log("큰 사진 자르기: %d x %d, 줄임 %s, %s".format(got.width, got.height, small, corners(got)))
+        assertEquals(2300, got.width)
+        assertEquals(2600, got.height)
+        assertTrue("줄이지 않았다", !small)
+        assertEquals("BRWG", corners(got))
+        assertTrue("색을 고친 사진은 잘라도 그 표시가 남는다", PostProcess.edited(app, saved))
+        val all = PostProcess.cut(app, src, Cut(turn = 1f)) { small = true }!!
+        assertTrue("통째로 두면 줄였다고 알린다", small || open(all).width > 4000)
+        drop(src, saved, all)
+    }
+
+    /** 거울에 비친 채 적힌 사진(다른 앱의 셀카)도 갤러리에서 보이는 대로 저장하나 */
+    @Test fun mirroredPhotosStayAsSeen() {
+        for ((o, want) in listOf(
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL to "GRWB", ExifInterface.ORIENTATION_FLIP_VERTICAL to "BWRG",
+            ExifInterface.ORIENTATION_TRANSPOSE to "RBGW", ExifInterface.ORIENTATION_TRANSVERSE to "WGBR",
+        )) {
+            val file = quarters(800, 600, o, null)
+            // 안드로이드가 보여 주는 모습과도 같은지 본다 (미리보기가 이것을 쓴다)
+            val seen = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(file)) { d, _, _ -> d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
+            assertEquals("보이는 모습 $o", want, corners(seen))
+            val src = insertFile(file, "qc_mirror")
+            val saved = PostProcess.cut(app, src, Cut(zoom = 1.1f))!!
+            assertEquals("저장한 모습 $o", want, corners(open(saved)))
+            drop(src, saved)
+        }
+    }
+
     @Test fun cutLevelsTheHorizon() {
         // 하늘과 바다, 건물이 시계 방향으로 6도 기운 그림
         val lean = Bitmap.createBitmap(W * 2, H * 2, Bitmap.Config.ARGB_8888)

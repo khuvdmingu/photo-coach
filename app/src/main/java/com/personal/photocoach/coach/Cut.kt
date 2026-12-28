@@ -9,6 +9,20 @@ import kotlin.math.tan
 /** 사진에서 남길 네모. 픽셀 단위이고 가운데와 반쪽 크기로 적는다. 사진을 돌린 만큼 네모가 사진 위에서 거꾸로 기울어 있다 */
 data class CutFrame(val cx: Float, val cy: Float, val halfW: Float, val halfH: Float)
 
+/** 사진 속 똑바른 네모 (픽셀) */
+data class PhotoBox(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val w get() = right - left
+    val h get() = bottom - top
+
+    /** 바로 선 사진의 네모를, 시계 방향으로 [deg] 도 돌려야 바로 서는 파일([rawW] x [rawH])에서의 자리로 */
+    fun toRaw(deg: Int, rawW: Int, rawH: Int): PhotoBox = when (deg) {
+        90 -> PhotoBox(top, rawH - right, bottom, rawH - left)
+        180 -> PhotoBox(rawW - right, rawH - bottom, rawW - left, rawH - top)
+        270 -> PhotoBox(rawW - bottom, left, rawW - top, right)
+        else -> this
+    }
+}
+
 /**
  * 사진을 바로 세우고 자르는 값. 크기가 다른 사진(화면의 작은 것, 저장할 큰 것)에 똑같이 쓰려고 비율로 적는다.
  * 어떻게 움직여도 남길 네모가 사진 밖으로 나가지 않아 빈 귀퉁이가 생기지 않는다.
@@ -36,6 +50,16 @@ data class Cut(
         val outW = halfW * c + halfH * s
         val outH = halfW * s + halfH * c
         return CutFrame(within(cx * w, outW, w), within(cy * h, outH, h), halfW, halfH)
+    }
+
+    /** 기운 네모를 감싸는 똑바른 네모. 큰 사진에서 이만큼만 연다 */
+    fun box(w: Int, h: Int): PhotoBox {
+        val f = frame(w.toFloat(), h.toFloat())
+        val c = cos(Math.toRadians(turn.toDouble())).toFloat()
+        val s = abs(sin(Math.toRadians(turn.toDouble()))).toFloat()
+        val x = f.halfW * c + f.halfH * s
+        val y = f.halfW * s + f.halfH * c
+        return PhotoBox((f.cx - x).toInt().coerceIn(0, w - 1), (f.cy - y).toInt().coerceIn(0, h - 1), (f.cx + x + 1).toInt().coerceIn(1, w), (f.cy + y + 1).toInt().coerceIn(1, h))
     }
 
     private fun within(at: Float, half: Float, full: Float): Float =
