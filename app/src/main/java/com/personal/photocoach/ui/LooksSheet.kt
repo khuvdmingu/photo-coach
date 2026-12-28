@@ -380,7 +380,7 @@ private fun hasTexture(l: Look): Boolean =
 @Composable
 internal fun WarmthSlider(warmth: Float, onWarmth: (Float) -> Unit) {
     Txt("색온도 느낌 " + warmthLabel(warmth), Type.Label)
-    ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" })
+    ValueSlider(fraction = (warmth + 1f) / 2f, onFraction = { f -> onWarmth(((f * 2f - 1f) * 20f).roundToInt() / 20f) }, modifier = Modifier.semantics { contentDescription = "색온도 느낌" }, notch = 0.5f)
     Row(Modifier.fillMaxWidth()) {
         Txt("차갑게", Type.Meta, modifier = Modifier.weight(1f))
         Txt("따뜻하게", Type.Meta)

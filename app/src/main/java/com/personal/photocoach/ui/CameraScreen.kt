@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1716,6 +1717,7 @@ fun CameraScreen(
             else -> -1
         }
         val listH = (LocalConfiguration.current.screenWidthDp - 208).coerceAtLeast(160).dp
+        CompositionLocalProvider(LocalTap provides stepTick) {
         Box(Modifier.fillMaxSize().then(if (landscape) Modifier.systemBarsPadding().rotateLayout(quarter) else Modifier)) {
             // 색감 시트
             if (comparing) {
@@ -1949,6 +1951,7 @@ fun CameraScreen(
                     )
                 }
             }
+        }
         }
         PhotoZoom(zoomed, quarter, content.review.getValue("zoom")) { zoomed = null }
     }

@@ -164,7 +164,7 @@ fun ColumnScope.CutCard(
         cut = cut.copy(turn = if (abs(t) < 0.35f) 0f else t)
         before = false
         found = null
-    }, Modifier.semantics { contentDescription = "사진 기울기" })
+    }, Modifier.semantics { contentDescription = "사진 기울기" }, notch = 0.5f)
     VGap(12.dp)
     val ready = !saving && !cut.isIdentity
     PillButton(
