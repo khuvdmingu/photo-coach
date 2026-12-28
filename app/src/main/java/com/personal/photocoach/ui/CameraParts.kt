@@ -445,6 +445,15 @@ fun Guides(
                 drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(bar, 0f), Offset(bar, h), stroke, pathEffect = dash)
                 drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(w - bar, 0f), Offset(w - bar, h), stroke, pathEffect = dash)
             }
+        } else if (cinema != null && w > h) {
+            // 화면이 폰을 따라 도는 아이폰판에서는 가로로 들면 칸 자체가 가로다. 그때는 위아래가 잘린다
+            val keep = w / cinema
+            if (keep < h) {
+                val bar = (h - keep) / 2f
+                val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))
+                drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(0f, bar), Offset(w, bar), stroke, pathEffect = dash)
+                drawLine(Ink.Mark.copy(alpha = 0.4f), Offset(0f, h - bar), Offset(w, h - bar), stroke, pathEffect = dash)
+            }
         }
 
         when (if (radial) "radial" else lookGuide) {
@@ -608,7 +617,7 @@ fun TipCard(
 @Composable
 fun PlainTip(text: String, label: String?, onTerm: (() -> Unit)?, onAction: () -> Unit) {
     Row(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(TrackShape).background(over()).padding(start = 12.dp, end = 4.dp),
+        Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(TrackShape).background(over()).holdTaps().padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(text, Type.Label, Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -923,7 +932,7 @@ fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier
                     is VoiceState.Listening -> {
                         Txt(if (state.partial.isBlank()) "듣고 있어요" else state.partial, Type.Label)
                         Spacer(Modifier.height(2.dp))
-                        Txt("예: 1970년대 따뜻하게, 웨스 앤더슨, 야간 모드, 두 배, 3초 뒤 찍어", Type.Meta)
+                        Txt(com.personal.photocoach.voice.VOICE_HINT, Type.Meta)
                     }
                     is VoiceState.Error -> Txt(state.message, Type.Label, color = Ink.Warn)
                     VoiceState.Idle -> Unit
@@ -937,7 +946,7 @@ fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier
 @Composable
 fun StatusBar(text: String, haze: HazeState?, label: String? = null, action: () -> Unit = {}) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
-    Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().then(if (Ink.plain) Modifier.clip(shape).background(over()) else Modifier.glass(haze, shape))
+    Row(Modifier.widthIn(max = 440.dp).fillMaxWidth().then(if (Ink.plain) Modifier.clip(shape).background(over()).holdTaps() else Modifier.glass(haze, shape))
         .padding(start = 16.dp, end = if (label == null) 16.dp else 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Txt(text, Type.Label, Modifier.weight(1f).padding(vertical = 8.dp)

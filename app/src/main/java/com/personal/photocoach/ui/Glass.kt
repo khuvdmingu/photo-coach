@@ -30,7 +30,7 @@ fun Modifier.glass(haze: HazeState?, shape: Shape, solid: Boolean = false): Modi
     val filled = when {
         solid -> base.background(Ink.Card)
         haze != null -> base.hazeEffect(state = haze, style = glassStyle())
-        else -> base.background(Ink.GlassSolid)
+        else -> base.background(Ink.GlassSolid).holdTaps()
     }
     // 투명한 화면의 안내에는 테두리도 두지 않는다
     return if (Ink.plain && !solid && haze == null) filled else filled.border(1.dp, Ink.GlassLine, shape)

@@ -72,7 +72,11 @@ fun Backdrop(view: PreviewView?, params: LookParams, on: Boolean, modifier: Modi
     val look by rememberUpdatedState(params)
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(view, on, owner) {
-        if (view == null || !on) return@LaunchedEffect
+        if (view == null || !on) {
+            // 다시 켤 때 예전 장면이 잠깐 비치지 않게 비운다
+            image = null
+            return@LaunchedEffect
+        }
         var last: IntArray? = null
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
