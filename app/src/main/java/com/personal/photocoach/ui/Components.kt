@@ -261,14 +261,17 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
 
 /** 고르기 칩 (장면, 배율, 색 프리셋) */
 @Composable
-fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, /** 이미 해낸 것이면 화면 읽기가 읽을 말. 귀퉁이에 체크도 붙는다 */ done: String? = null, onClick: () -> Unit) {
     // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
     val picked by animateFloatAsState(if (selected) 1f else 0f, tween(140), label = "chip")
     val fill = lerp(Ink.Muted, Ink.Primary, picked)
     // 글자색까지 서서히 바꾸면 중간에 바탕과 같은 색이 되어 글자가 사라진다. 반을 넘을 때 한 번에 바꾼다
     val ink = if (picked > 0.5f) Ink.OnPrimary else Ink.Text
     // 보이는 칩은 36dp 쯤이지만 누르는 자리는 44dp 다
-    Box(modifier.semantics { this.selected = selected }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.semantics {
+        this.selected = selected
+        if (done != null) stateDescription = done
+    }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
     Box(
         Modifier
             .clip(CircleShape)
@@ -278,6 +281,9 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
         contentAlignment = Alignment.Center,
     ) {
         Txt(label, Type.Label, color = ink, maxLines = 1)
+    }
+    if (done != null) Box(Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(Ink.Good), contentAlignment = Alignment.Center) {
+        Icon(Ic.Check, tint = Ink.Bg, size = 12.dp)
     }
     }
 }

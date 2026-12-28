@@ -571,10 +571,19 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
             }
         }
         val list = rememberLazyListState()
-        LaunchedEffect(clips.size) { if (clips.isNotEmpty()) list.animateScrollToItem(clips.size - 1) }
-        // 옮긴 컷이 화면 밖으로 나가면 따라간다
+        val had = remember { arrayOfNulls<Pair<LocalDate, List<Clip>>>(1) }
         LaunchedEffect(clips) {
-            val at = clips.indexOf(chosen)
+            val old = had[0]
+            had[0] = day to clips
+            if (clips.isEmpty()) return@LaunchedEffect
+            // 처음 열거나 날짜를 바꾸거나 새로 찍으면 맨 끝으로. 지웠을 때는 보던 자리에 그대로 둔다
+            val came = if (old == null || old.first != day) clips.takeLast(1) else clips.filter { it !in old.second }
+            if (clips.last() in came) {
+                list.animateScrollToItem(clips.size - 1)
+                return@LaunchedEffect
+            }
+            // 되돌린 컷이나 옮긴 컷이 화면 밖이면 따라간다
+            val at = clips.indexOf(came.firstOrNull() ?: chosen)
             val seen = list.layoutInfo.visibleItemsInfo
             if (at >= 0 && seen.isNotEmpty() && (at <= seen.first().index || at >= seen.last().index)) list.animateScrollToItem((at - 1).coerceAtLeast(0))
         }
