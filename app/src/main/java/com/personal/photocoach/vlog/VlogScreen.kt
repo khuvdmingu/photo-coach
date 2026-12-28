@@ -762,7 +762,7 @@ private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onPress: 
 
 @Composable
 private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Thumb, Radii.SMOOTHING) }
     val image by produceState<ImageBitmap?>(null, c.file.path) {
         value = withContext(Dispatchers.IO) { frameOf(c.file)?.asImageBitmap() }
     }
@@ -847,7 +847,7 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
                 },
                 modifier = Modifier.aspectRatio(ratio),
             )
-            Txt("찍은 컷", Type.Label, Modifier.align(Alignment.TopStart).padding(12.dp).background(Ink.GlassSolid, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
+            Txt("찍은 컷", Type.Label, Modifier.align(Alignment.TopStart).padding(12.dp).background(Ink.GlassSolid, SquircleShape(Radii.Item, Radii.SMOOTHING)).padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
 }
