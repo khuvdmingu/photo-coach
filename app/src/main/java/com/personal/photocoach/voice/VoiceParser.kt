@@ -63,6 +63,8 @@ class VoiceParser(private val looks: List<Look>) {
             out += VoiceCmd.ClearLook
         }
 
+        // "2011 정사각형 SNS 꺼": 색감 이름에 든 '정사각형' 은 비율이 아니다
+        t = t.replace(snsOffWord, "sns")
         // "플래시랑 타이머 꺼": 둘 다 끄라는 말이다
         t = t.replace(bothOffWord, "$1꺼")
         // "광각 꺼", "망원 말고": 1배로 돌아간다. "확대하지 마": 배율을 그대로 둔다
@@ -101,7 +103,9 @@ class VoiceParser(private val looks: List<Look>) {
                 }
             }
             for ((alias, l) in aliasIndex) {
-                if (t.contains(alias)) {
+                val i = t.indexOf(alias)
+                // "부모님 찍어줘", "계단에서 찍어" 는 찍을 것이나 자리를 말한 것이다
+                if (i >= 0 && (alias !in everyday || asLook.containsMatchIn(t.substring(i + alias.length)))) {
                     look = l
                     eat(alias)
                     break
@@ -331,6 +335,15 @@ class VoiceParser(private val looks: List<Look>) {
 
         /** 이름과 끄는 말 사이. '플래시 켜고 마지막에' 처럼 켜라는 말이 끼거나, '야간 모드 플래시 꺼' 처럼 다른 것을 끄라는 말이면 아니다 */
         private const val gap = "(?:(?!켜|초|\\d|찍|촬영|플래[시쉬]|타이머|필터|색감).)"
+
+        /** 색감을 부르는 말이지만 평소에는 찍을 것이나 자리를 가리키는 말. 색감답게 말했을 때만([asLook]) 고른다 */
+        private val everyday = setOf(
+            "부모님", "계단", "복도", "사막", "파리", "홍콩", "동화", "아가씨", "웨딩", "세븐", "네온", "매직아워", "소실점", "대칭",
+            "어두운방", "첫사진", "거리사진", "잡지사진", "여행영상", "모노", "즉석", "후지", "리코", "청량", "주네", "아이폰",
+            "초록", "녹색", "갈색", "보라", "주황", "오렌지", "원색", "청록",
+        )
+        private val asLook = Regex("^(?:$|느낌|색(?:$|감|으로|로|입|을|톤)|빛으로|필터|필름|효과|톤|풍(?!경|선)|영화|스타일|감성|분위기|시절|처럼|같[은이]|으로|로(?!고)|해|적용|입혀|바꿔)")
+        private val snsOffWord = Regex("(?:2011년?)?정사각형?sns(?=$gap{0,3}$off)")
 
         private val bothOffWord = Regex("(플래[시쉬]|타이머|필터|색감)(?:이?랑|하고|와|과)(?=(?:플래[시쉬]|타이머|필터|색감)$gap{0,4}$off)")
         private val zoomOffWord = Regex("(?:(?:초?광각|망원(?!경|동|시장)|넓게|줌(?!빼|좀빼|인|아웃))(?:$gap{0,3}$off|(?:으?로)?찍지(?:마|말)))|(?:확대|줌인)(?:를|을|좀)?(?:꺼|끄|취소|해제)")

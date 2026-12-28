@@ -151,6 +151,18 @@ class VoiceParserTest {
         same(listOf(VoiceCmd.Timer(0), VoiceCmd.SetFlash(Flash.OFF)), "플래시랑 타이머 꺼")
     }
 
+    /** 찍을 것이나 자리를 말했을 뿐인데 색감이 바뀌면 안 된다 */
+    @Test fun doesNotPickLookFromThingsToShoot() {
+        for (s in listOf("부모님 찍어줘", "계단에서 찍어", "초록 나무 찍어줘", "보라색 꽃 찍어줘", "후지산 찍어줘", "아이폰 찍어줘", "첫 사진 찍자", "모노레일 찍어줘", "파리에서 찍어줘"))
+            assertEquals(s, listOf(VoiceCmd.Shoot), parser.parse(s))
+        assertEquals(1999, lookOf("초록으로")?.year)
+        assertEquals(2000, lookOf("홍콩 느낌으로 찍어줘")?.year)
+        assertEquals(2016, lookOf("보라색으로 해줘")?.year)
+        assertEquals("s_iphone", lookOf("아이폰처럼")?.id)
+        assertEquals(1980, lookOf("복도")?.year)
+        same(listOf(VoiceCmd.ClearLook), "초록 빼줘", "2011 정사각형 SNS 꺼줘")
+    }
+
     @Test fun hearsWideRatioAndManual() {
         same(listOf(VoiceCmd.SetRatio(Ratio.R9_16)), "16대9로", "9대16")
         same(listOf(VoiceCmd.Mode(CaptureMode.PRO)), "수동으로", "프로 모드")
