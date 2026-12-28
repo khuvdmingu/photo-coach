@@ -1667,7 +1667,7 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     # 이 셋은 같이 적으면 차례로 다 본다
-    some = [f for n, f in (("micro", micro), ("cut", cut), ("extras", extras)) if n in sys.argv[3:]]
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras)) if n in sys.argv[3:]]
     if some:
         for f in some:
             f()
