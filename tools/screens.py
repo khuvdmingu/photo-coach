@@ -634,7 +634,8 @@ def looks():
             if not tap("마지막에 찍은 사진 열기", exact=True, wait=10):
                 return False
         shot(name + "_review")
-        return tap("색감 바꾸기", exact=True, wait=6)
+        # 가로로 든 돌아보기에서는 아래로 밀어야 버튼이 나온다
+        return reach("색감 바꾸기", wait=6) if name.endswith("_land") else tap("색감 바꾸기", exact=True, wait=6)
 
     if dress("recolor"):
         shot("recolor_open")
@@ -672,7 +673,7 @@ def looks():
         shot("recolor_land")
         tap("추천", exact=True, wait=8, last=True)
         shot("recolor_land_pick")
-        shut()
+    shut()
     hold("up")
     tap("색감 고르기", wait=3)
     tap("추천", wait=2)

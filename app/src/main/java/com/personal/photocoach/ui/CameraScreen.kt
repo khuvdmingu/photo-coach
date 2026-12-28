@@ -976,12 +976,13 @@ fun CameraScreen(
             untilReady()
             takeNow()
             // 여럿이 찍을 때 눈 감은 사람이 없는 장을 고르게. 한 장씩 찍는 때와 오래 여는 사진은 뺀다. 셔터를 누르면 그만둔다
-            if (!prefs.timerThree || series != null || trying != null) return@launch
+            // 오래 여는 사진인지는 누른 바로 뒤에 본다. 일찍 끝나거나 실패하면 표시가 먼저 지워진다
+            if (!prefs.timerThree || series != null || trying != null || slowShot) return@launch
             repeat(2) {
                 delay(BURST_MS)
-                if (slowShot) return@launch
                 untilReady()
                 takeNow()
+                if (slowShot) return@launch
             }
         }
     }
@@ -1146,14 +1147,15 @@ fun CameraScreen(
         if (cutSaving) return
         cutSaving = true
         scope.launch {
-            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.cut(context, uri, c) }.getOrNull() }
+            var small = false
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.cut(context, uri, c) { small = true } }.getOrNull() }
             cutSaving = false
             if (saved == null) {
                 notifyUser(content.cut.getValue("failed"))
             } else {
                 if (cutting?.first == uri) cutting = null
                 kept()
-                notice = Notice(content.cut.getValue("saved"), "사진 보기") { openGallery(saved) }
+                notice = Notice(content.cut.getValue(if (small) "saved_small" else "saved"), "사진 보기") { openGallery(saved) }
             }
         }
     }
