@@ -932,7 +932,7 @@ fun VoiceCard(state: VoiceState, haze: HazeState?, modifier: Modifier = Modifier
                     is VoiceState.Listening -> {
                         Txt(if (state.partial.isBlank()) "듣고 있어요" else state.partial, Type.Label)
                         Spacer(Modifier.height(2.dp))
-                        Txt("예: 1970년대 따뜻하게, 웨스 앤더슨, 야간 모드, 두 배, 3초 뒤 찍어", Type.Meta)
+                        Txt(com.personal.photocoach.voice.VOICE_HINT, Type.Meta)
                     }
                     is VoiceState.Error -> Txt(state.message, Type.Label, color = Ink.Warn)
                     VoiceState.Idle -> Unit

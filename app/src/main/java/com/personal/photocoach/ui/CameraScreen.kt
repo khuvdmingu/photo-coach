@@ -1027,6 +1027,7 @@ fun CameraScreen(
                 }
                 is VoiceCmd.Mode -> setMode(c.mode)
                 is VoiceCmd.Zoom -> controller.setZoom(c.ratio)
+                is VoiceCmd.ZoomBy -> controller.setZoom(controller.zoom.value * c.factor)
                 is VoiceCmd.Warm -> warm(warmth + 0.35f * c.dir)
                 is VoiceCmd.Bright -> controller.setExposureEv((controller.exposure.value?.evOf(controller.exposureIndex.value) ?: 0f) + 0.7f * c.dir)
                 is VoiceCmd.Timer -> setTimer(c.seconds)
