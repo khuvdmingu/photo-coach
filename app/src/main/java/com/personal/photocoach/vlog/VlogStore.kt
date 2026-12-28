@@ -41,11 +41,26 @@ class VlogStore(private val root: File) {
         .mapNotNull { d -> runCatching { LocalDate.parse(d.name) }.getOrNull()?.takeIf { clips(it).isNotEmpty() } }
         .sortedDescending()
 
-    /** 그날 찍은 컷, 찍은 차례대로 */
+    /** 그날 찍은 컷. 찍은 차례대로이고, [move] 로 옮긴 적이 있으면 그 차례대로. 옮긴 뒤에 찍은 것은 맨 뒤에 붙는다 */
     fun clips(day: LocalDate): List<Clip> = File(root, day.toString()).listFiles().orEmpty()
         .filter { it.extension == "mp4" && it.length() > 0 }
         .mapNotNull { f -> runCatching { LocalTime.parse(f.nameWithoutExtension, NAME) }.getOrNull()?.let { Clip(f, day, it) } }
         .sortedBy { it.time }
+        .let { all ->
+            val order = orderOf(day).takeIf { it.exists() }?.let { f -> runCatching { f.readLines() }.getOrNull() } ?: return@let all
+            all.sortedBy { c -> order.indexOf(c.file.name).let { if (it < 0) order.size else it } }
+        }
+
+    private fun orderOf(day: LocalDate) = File(File(root, day.toString()), ORDER)
+
+    /** 컷을 앞(-1)이나 뒤(+1)로 한 칸 옮긴다. 더 갈 데가 없으면 false */
+    fun move(clip: Clip, by: Int): Boolean {
+        val all = clips(clip.day).toMutableList()
+        val at = all.indexOfFirst { it.file == clip.file }
+        if (at < 0 || at + by !in all.indices) return false
+        all.add(at + by, all.removeAt(at))
+        return runCatching { orderOf(clip.day).writeText(all.joinToString("\n") { it.file.name }) }.isSuccess
+    }
 
     /** 목록에서 빼되 [sweep] 하기 전에는 [restore] 로 되돌릴 수 있다. 지나간 순간은 다시 찍을 수 없어서 */
     fun delete(clip: Clip) {
@@ -61,7 +76,10 @@ class VlogStore(private val root: File) {
         for (f in root.walk().filter { it.isFile && it.name.endsWith(GONE) }.toList()) {
             f.delete()
             // 빈 날짜 폴더는 남기지 않는다 (비어 있지 않으면 지워지지 않는다). 오늘 폴더는 막 찍으려는 컷의 자리일 수 있어 둔다
-            f.parentFile?.takeIf { it.name != LocalDate.now().toString() }?.delete()
+            val dir = f.parentFile ?: continue
+            // 차례를 적은 것만 남았으면 같이 지운다
+            if (dir.listFiles().orEmpty().all { it.name == ORDER }) File(dir, ORDER).delete()
+            if (dir.name != LocalDate.now().toString()) dir.delete()
         }
     }
 
@@ -69,6 +87,7 @@ class VlogStore(private val root: File) {
         private val NAME: DateTimeFormatter = DateTimeFormatter.ofPattern("HHmmss")
         private const val PART = ".part"
         private const val GONE = ".gone"
+        private const val ORDER = "order.txt"
 
         /** 다음에 찍을 컷의 크기: 넓게, 중간, 가깝게를 차례로 */
         fun nextShot(count: Int): String = if (count > 0 && count % 3 == 0) "again" else listOf("wide", "middle", "close")[count % 3]

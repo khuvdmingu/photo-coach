@@ -83,6 +83,7 @@ fun SettingsScreen(
     var liveThumbs by remember { mutableStateOf(prefs.liveThumbs) }
     var stamp by remember { mutableStateOf(prefs.stamp) }
     var volumeKeys by remember { mutableStateOf(prefs.volumeKeys) }
+    var timerThree by remember { mutableStateOf(prefs.timerThree) }
     var soundLevel by remember { mutableStateOf(prefs.soundLevel) }
     var hapticLevel by remember { mutableStateOf(prefs.hapticLevel) }
     var labelStyle by remember { mutableStateOf(prefs.labelStyle) }
@@ -233,6 +234,10 @@ fun SettingsScreen(
                 ) {
                     volumeKeys = it
                     prefs.volumeKeys = it
+                }
+                ToggleRow(Ic.Timer, "타이머로 세 장 찍기", "타이머가 끝나면 1초쯤 사이를 두고 세 장을 찍어요. 여럿이 찍을 때 눈 감은 사람이 없는 사진을 고르기 좋아요. 야간처럼 오래 찍는 사진은 한 장만 찍어요.", timerThree) {
+                    timerThree = it
+                    prefs.timerThree = it
                 }
                 VGap(8.dp)
                 Sub("저장")
@@ -420,7 +425,7 @@ private fun ToggleRow(icon: ImageVector, label: String, desc: String, on: Boolea
 }
 
 @Composable
-internal fun Switch(on: Boolean) {
+private fun Switch(on: Boolean) {
     Box(
         Modifier.size(width = 44.dp, height = 26.dp).clip(CircleShape).background(if (on) Ink.Primary else Ink.Muted).padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,

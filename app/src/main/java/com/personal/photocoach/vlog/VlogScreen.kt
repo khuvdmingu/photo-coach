@@ -523,8 +523,12 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                         }
                     }
                     sel != null -> {
-                        Txt(sel.label + "에 찍은 컷", Type.Meta, Modifier.weight(1f))
-                        LinkButton("이 컷 지우기", color = Ink.Danger) {
+                        val at = clips.indexOf(sel)
+                        Txt((at + 1).toString() + "번째, " + sel.label, Type.Meta, Modifier.weight(1f))
+                        // 끝에 있는 컷은 갈 수 있는 쪽만 보인다
+                        if (at > 0) LinkButton("앞으로", color = Ink.Primary) { if (store.move(sel, -1)) version++ }
+                        if (at in 0 until clips.lastIndex) LinkButton("뒤로", color = Ink.Primary) { if (store.move(sel, 1)) version++ }
+                        LinkButton("지우기", color = Ink.Danger) {
                             store.delete(sel)
                             chosen = null
                             erased = sel
@@ -558,6 +562,12 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         }
         val list = rememberLazyListState()
         LaunchedEffect(clips.size) { if (clips.isNotEmpty()) list.animateScrollToItem(clips.size - 1) }
+        // 옮긴 컷이 화면 밖으로 나가면 따라간다
+        LaunchedEffect(clips) {
+            val at = clips.indexOf(chosen)
+            val seen = list.layoutInfo.visibleItemsInfo
+            if (at >= 0 && seen.isNotEmpty() && (at <= seen.first().index || at >= seen.last().index)) list.animateScrollToItem((at - 1).coerceAtLeast(0))
+        }
         LazyRow(
             Modifier.fillMaxWidth().height(80.dp),
             state = list,

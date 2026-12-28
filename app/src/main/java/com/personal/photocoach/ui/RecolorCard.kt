@@ -46,6 +46,8 @@ fun ColumnScope.RecolorCard(
     /** 카메라에서 피부색 지키기를 켜 두었으면 여기서도 켠 채로 연다 */
     skinAtStart: Boolean,
     saving: Boolean,
+    /** 가로로 들어 시트가 낮다. 사진을 줄여 색감 칸이 같이 보이게 한다 */
+    low: Boolean,
     onOther: () -> Unit,
     onClose: () -> Unit,
     onSave: (LookParams) -> Unit,
@@ -95,9 +97,9 @@ fun ColumnScope.RecolorCard(
         LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
     }
     val photo = image
-    if (photo == null) Box(Modifier.fillMaxWidth().height(280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
+    if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
         Txt(words.getValue("reading"), Type.Soft)
-    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = 300.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
+    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 132.dp else 300.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
         Image(photo, if (look == null) "고른 사진" else "고른 사진에 " + look?.title + " 색감을 입힌 모습", Modifier.fillMaxSize().graphicsLayer {
             clip = true
             renderEffect = if (before || params.isIdentity || size.width < 1f || size.height < 1f) null

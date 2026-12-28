@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.coach.Cut
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.ui.Ink
@@ -123,9 +124,28 @@ object PostProcess {
     fun recolor(context: Context, uri: Uri, params: LookParams): Uri? =
         apply(context, uri, params, cinema = null, keepOriginal = true, label = params.look?.id ?: "", name = nameOf(context, uri), screenTurn = 0)
 
-    /** 이 앱이 이미 고쳐 저장한 사진인가. 그 위에 또 입히면 색이 겹친다 */
+    /** 바로 세우고 자른다. 고른 사진은 그대로 두고 새 사진으로 저장한다 */
+    fun cut(context: Context, uri: Uri, cut: Cut): Uri? {
+        val opened = open(context, uri) ?: return null
+        val bmp = opened.bmp
+        val light = hdrOf(bmp)
+        val f = cut.frame(bmp.width.toFloat(), bmp.height.toFloat())
+        val out = Bitmap.createBitmap((f.halfW * 2).toInt().coerceAtLeast(1), (f.halfH * 2).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val m = Matrix().apply {
+            postTranslate(-f.cx, -f.cy)
+            postRotate(cut.turn)
+            postTranslate(out.width / 2f, out.height / 2f)
+        }
+        Canvas(out).drawBitmap(bmp, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        val moved = if (Build.VERSION.SDK_INT >= 34) light?.cut(cut, bmp.width, bmp.height) else null
+        bmp.recycle()
+        if (Build.VERSION.SDK_INT >= 34) moved?.onto(out)
+        return save(context, out, opened.tags, nameOf(context, uri) + "_cut", "cut")
+    }
+
+    /** 이 앱이 이미 색을 고쳐 저장한 사진인가. 그 위에 또 입히면 색이 겹친다 (자르기만 한 것은 뺀다) */
     fun edited(context: Context, uri: Uri): Boolean = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_SOFTWARE) }?.startsWith("PhotoCoach") == true
+        context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_SOFTWARE) }?.let { it.startsWith("PhotoCoach") && !it.endsWith(" cut") } == true
     }.getOrDefault(false)
 
     /** 메모리가 모자라 밝기 지도를 못 읽어도 사진은 저장한다 */
