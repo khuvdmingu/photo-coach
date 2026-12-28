@@ -17,6 +17,7 @@ import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.Term
 import com.personal.photocoach.ios.Store
 import com.personal.photocoach.ui.GlossaryScreen
+import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
@@ -31,7 +32,7 @@ private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS }
 /** 안드로이드판 MainActivity 와 같은 흐름. 2초 영상과 기기 점검은 첫 판에 없다 */
 @Composable
 private fun App(hub: Hub) {
-    val prefs = remember { Prefs(Store()) }
+    val prefs = remember { Prefs(Store()).also { Ink.plain = it.layout == LayoutStyle.PLAIN } }
     val content = remember { Content.load() }
     // 화면 찍기에서 바로 열 화면 (-screen looks). 평소에는 없다
     val start = remember { NSUserDefaults.standardUserDefaults.stringForKey("screen") }

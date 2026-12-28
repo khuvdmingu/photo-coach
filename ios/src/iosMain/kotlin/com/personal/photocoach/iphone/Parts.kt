@@ -71,8 +71,20 @@ internal fun Preview(hub: Hub, params: LookParams, seed: () -> Float, comparison
 
 /** 색감 버튼: 지금 색감의 우표를 보여 준다. 글자는 [labels] 설정대로 */
 @Composable
-internal fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, plain: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val now = look?.takeIf { active }
+    if (plain) {
+        // 투명한 화면: 색 있는 우표 대신 아이콘만. 입혀 둔 것이 있으면 아래에 점 하나
+        Box(
+            modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else "색감 고르기" }
+                .press(onClick).size(52.dp).clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Ic.Palette, tint = Ink.Text, size = 24.dp)
+            if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(4.dp).clip(CircleShape).background(Ink.Text))
+        }
+        return
+    }
     val showText = labels == LabelStyle.BOTH || labels == LabelStyle.FEW && now != null
     Row(
         modifier.semantics { contentDescription = if (now != null) "색감 고르기. 지금 " + now.title else "색감 고르기" }

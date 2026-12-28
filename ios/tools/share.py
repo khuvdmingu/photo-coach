@@ -239,7 +239,15 @@ FILES = {
         rep("하늘과 기압으로 날씨 보기", "하늘 색으로 날씨 보기"),
         rep("알아보고, 폰의 기압계로 날씨가 나빠지는 흐름을 봐요. 인터넷을 쓰지 않고, 기압 값과 시각만 이 폰에 12시간 남겨요.", "알아봐요. 인터넷을 쓰지 않아요."),
         cut("                PlaceRows(placeNudge) {", '            Section("화면") {', "            }\n\n"),
-        cut('                Sub("화면 모양")', '                Sub("버튼 이름 표시")'),
+        # 화면 모양은 둘뿐이라 고르기 대신 켜고 끈다
+        cut('                Sub("화면 모양")', '                Sub("버튼 이름 표시")',
+            """                ToggleRow(Ic.MoreHoriz, LayoutStyle.PLAIN.label, LayoutStyle.PLAIN.desc, layout == LayoutStyle.PLAIN) {
+                    layout = if (it) LayoutStyle.PLAIN else LayoutStyle.OPEN
+                    prefs.layout = layout
+                    Ink.plain = it
+                }
+                VGap(8.dp)
+"""),
         rep("찰칵 소리를 내요. 크기는 아래에서 골라요. 폰이 무음이나 진동 모드면 안 나요.", "아이폰의 찰칵 소리를 내요."),
         rep("소리도 진동도 없이 찍어요. 조용한 곳에서 써요.", "진동 없이 찍어요. 한국과 일본에서 산 아이폰은 찰칵 소리를 끌 수 없어요."),
         rep("누르면 톡, 찍히면 찰칵 하고 두 박자로 울려요.", "찍을 때 손에 톡 하고 울려요."),

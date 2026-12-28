@@ -63,6 +63,7 @@ import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.LabelStyle
+import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.data.Look
 import com.personal.photocoach.data.LookMemory
 import com.personal.photocoach.data.Prefs
@@ -104,6 +105,7 @@ import com.personal.photocoach.ui.ShutterButton
 import com.personal.photocoach.ui.SquircleShape
 import com.personal.photocoach.ui.StatusBar
 import com.personal.photocoach.ui.TermCard
+import com.personal.photocoach.ui.PlainTip
 import com.personal.photocoach.ui.TipCard
 import com.personal.photocoach.ui.Tone
 import com.personal.photocoach.ui.TryControls
@@ -241,8 +243,12 @@ internal fun CameraScreen(
     val params = LookParams(look, amount, warmth, texture, grade, keepSkin)
     val canCompare = !params.isIdentity && (look == null || amount > 0.001f || !grade.isIdentity)
     val clear = comparing || labOpen
-    val simple = uiLevel == UiLevel.SIMPLE
-    val advanced = uiLevel == UiLevel.ADVANCED
+    // 투명한 화면 (안드로이드판 IA 16절): '더 보기'([more])를 누르기 전에는 꼭 쓰는 것만([few])
+    val bare = remember { prefs.layout == LayoutStyle.PLAIN }
+    var more by remember { mutableStateOf(false) }
+    val few = bare && !more
+    val simple = uiLevel == UiLevel.SIMPLE && !bare
+    val advanced = uiLevel == UiLevel.ADVANCED && !few
     val good = pick.warning == null && hasStats && ready
 
     fun notifyUser(text: String) { notice = Notice(text) }
@@ -252,6 +258,7 @@ internal fun CameraScreen(
     }
     fun openTermById(id: String) { content.term(id)?.let { openTerm = it } }
 
+    BackHandler(bare && more) { more = false }
     BackHandler(countdown > 0) { cancelTimer() }
     BackHandler(labOpen) { labOpen = false }
     BackHandler(strip) { strip = false }
@@ -515,8 +522,9 @@ internal fun CameraScreen(
     // ---- 화면 조각 ----
     val icons: @Composable () -> Unit = {
         IconBtn(Ic.Settings, rot, "설정") { leave(onOpenSettings) }
-        IconBtn(null, rot, "화면 단계 " + uiLevel.label + ". 누르면 " + uiLevel.next().label, text = uiLevel.label) { setLevel(uiLevel.next()) }
-        IconBtn(
+        if (!bare) IconBtn(null, rot, "화면 단계 " + uiLevel.label + ". 누르면 " + uiLevel.next().label, text = uiLevel.label) { setLevel(uiLevel.next()) }
+        // 투명한 화면에서는 켜 둔 것만 남겨 끌 수 있게 한다
+        if (!few || flash != Flash.OFF) IconBtn(
             when (flash) {
                 Flash.OFF -> Ic.FlashOff
                 Flash.AUTO -> Ic.FlashAuto
@@ -532,22 +540,23 @@ internal fun CameraScreen(
                 Flash.ON -> "플래시를 켰어요"
             })
         }
-        if (!simple || timer > 0) IconBtn(
+        if (!simple && !few || timer > 0) IconBtn(
             if (timer == 0) Ic.TimerOff else Ic.Timer, rot, if (timer == 0) "타이머 꺼짐" else "타이머 ${timer}초",
             active = timer > 0, badge = if (timer > 0) timer.toString() else null,
         ) {
-            setTimer(if (simple) 0 else TimerSteps.firstOrNull { it > timer } ?: 0)
+            setTimer(if (simple || few) 0 else TimerSteps.firstOrNull { it > timer } ?: 0)
             notifyUser(if (timer == 0) "타이머를 껐어요" else "타이머 " + timer + "초예요")
         }
-        if (!simple || ratio != Ratio.R3_4) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
+        if (!simple && !few || ratio != Ratio.R3_4) IconBtn(null, rot, "사진 비율 " + ratio.label, text = ratio.label) {
             setRatio(ratio.next())
             notifyUser("비율 " + ratio.label)
         }
-        if (!simple) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { leave(onOpenGlossary) }
+        if (!simple && !few) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { leave(onOpenGlossary) }
+        if (bare) IconBtn(if (more) Ic.Close else Ic.MoreHoriz, rot, if (more) "버튼 접기" else "버튼 더 보기") { more = !more }
     }
 
     val lookButton: @Composable (LabelStyle) -> Unit = { style ->
-        LookButton(look = look, active = !params.isIdentity, labels = style) { showLooks = true }
+        LookButton(look = look, active = !params.isIdentity, labels = if (few) LabelStyle.ICON else style, plain = bare) { showLooks = true }
     }
     val shutter: @Composable () -> Unit = {
         ShutterButton(
@@ -605,7 +614,7 @@ internal fun CameraScreen(
             if (comparing) CompareDivider(0, split) { split = it }
             else LiveGuides(
                 hub, scene, good && coachOn, showGrid || mission?.goGuide == "grid", showLevel || mission?.goGuide == "level", showGrid || coachOn,
-                look?.takeIf { amount > 0f }, mission?.goGuide,
+                look?.takeIf { amount > 0f }, mission?.goGuide, marks = !bare || mission != null,
             )
             if (!clear) focusAt?.let { FocusRing(it, null, false, rot) }
             if (!clear) Column(Modifier.align(Alignment.TopStart).padding(top = 8.dp)) {
@@ -613,7 +622,7 @@ internal fun CameraScreen(
                     val info by hub.info
                     Readouts(iso = info.iso, exposureNs = info.exposureNs, ev = ev, lensName = hub.lensName(zoom), onTerm = ::openTermById)
                 }
-                if (showHistogram && !simple) hub.stats.value?.let { Histogram(it) { openTermById("histogram") } }
+                if (showHistogram && !simple && !few) hub.stats.value?.let { Histogram(it) { openTermById("histogram") } }
             }
             if (!clear) Box(Modifier.align(Alignment.BottomCenter).padding(12.dp)) {
                 val w = pick.warning
@@ -627,12 +636,17 @@ internal fun CameraScreen(
                         message.action?.invoke()
                     }
                     mission != null -> MissionCard(mission) { onMission(null) }
+                    coachOn && w != null && few -> {
+                        val fix = available(w)
+                        PlainTip(fix.text, fix.action?.let { fix.actionLabel ?: "고치기" }, content.term(w.term)?.let { t -> { openTerm = t } }) { fix.action?.let(::onTipAction) }
+                    }
                     coachOn && w != null -> TipCard(
                         tip = available(w), term = content.term(w.term),
                         isNewTerm = w.term != null && w.term !in learned, haze = null, compact = wide,
                         onAction = ::onTipAction, onTerm = { openTerm = it }, onSnooze = { coach.snooze(w.id) },
                     )
-                    coachOn && good -> GoodBadge(idle = pick.idle?.let { available(it) }, haze = null, compact = wide, onTerm = ::openTermById, onAction = ::onTipAction)
+                    // 투명한 화면에서는 셔터 고리가 굵어지는 것으로 알린다
+                    coachOn && good && !few -> GoodBadge(idle = pick.idle?.let { available(it) }, haze = null, compact = wide, onTerm = ::openTermById, onAction = ::onTipAction)
                 }
             }
         }
@@ -710,7 +724,7 @@ internal fun CameraScreen(
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { preview(Modifier, false) }
                     VGap(4.dp)
                     zoomBar(Modifier)
-                    if (strip) looksStrip() else SceneChips(scene, labels, onScene = ::setScene)
+                    if (strip) looksStrip() else if (!few) SceneChips(scene, labels, onScene = ::setScene)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { lookButton(labels) }
                         shutter()
@@ -722,7 +736,7 @@ internal fun CameraScreen(
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { preview(Modifier, false) }
                         VGap(8.dp)
                         zoomBar(Modifier)
-                        if (strip) looksStrip() else SceneChips(scene, labels, onScene = ::setScene)
+                        if (strip) looksStrip() else if (!few) SceneChips(scene, labels, onScene = ::setScene)
                     }
                     HGap(8.dp)
                     rail(Modifier.width(if (stripRight) right + STRIP_EXTRA else 80.dp).padding(top = if (stripRight) stripTop else 0.dp))
@@ -744,7 +758,7 @@ internal fun CameraScreen(
                         VGap(4.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             zoomBar(Modifier.weight(1f))
-                            SceneChips(scene, LabelStyle.FEW, Modifier.weight(1.4f), onScene = ::setScene)
+                            if (!few) SceneChips(scene, LabelStyle.FEW, Modifier.weight(1.4f), onScene = ::setScene)
                         }
                     }
                     HGap(8.dp)
@@ -858,7 +872,7 @@ internal fun CameraScreen(
 
 /** 자세는 1초에 50번 바뀐다. 값이 아니라 읽는 법을 넘겨 선만 다시 그린다 */
 @Composable
-private fun LiveGuides(hub: Hub, scene: Scene, good: Boolean, grid: Boolean, level: Boolean, lines: Boolean, look: Look?, go: String?) {
+private fun LiveGuides(hub: Hub, scene: Scene, good: Boolean, grid: Boolean, level: Boolean, lines: Boolean, look: Look?, go: String?, marks: Boolean) {
     val hold by remember { derivedStateOf { hub.motion.value.holdDeg } }
     val up by remember { derivedStateOf { hub.motion.value.elevDeg > Signals.RADIAL_DEG } }
     Guides(
@@ -872,6 +886,7 @@ private fun LiveGuides(hub: Hub, scene: Scene, good: Boolean, grid: Boolean, lev
         },
         cinema = look?.cinemaRatio,
         radial = lines && (scene == Scene.LANDSCAPE || scene == Scene.TRAVEL) && up,
+        marks = marks,
     )
 }
 
