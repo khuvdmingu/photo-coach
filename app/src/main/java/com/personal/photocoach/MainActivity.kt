@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -39,6 +40,7 @@ import com.personal.photocoach.ui.DeviceCheckScreen
 import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.Lively
 import com.personal.photocoach.ui.LocalTap
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
@@ -58,12 +60,49 @@ private fun Tappable(prefs: Prefs, content: @Composable () -> Unit) {
 }
 
 /** 화면: 처음 안내 → 카메라 ⇄ 용어 모음, 2초 영상, 설정 → 기기 점검 */
-private enum class Route { ONBOARDING, CAMERA, GLOSSARY, SETTINGS, DEVICE, VLOG }
+private enum class Route(val depth: Int) { ONBOARDING(0), CAMERA(1), GLOSSARY(2), SETTINGS(2), DEVICE(3), VLOG(2) }
 
 class MainActivity : ComponentActivity() {
     /** 볼륨 버튼과 리모컨으로 찍기 */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         ShutterKeys.handle(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount) || super.dispatchKeyEvent(event)
+
+    /**
+     * 주사율. 손을 대거나 화면이 움직이는 동안에는 폰이 낼 수 있는 가장 높은 값(S25 Ultra 는 120Hz)으로 그리고,
+     * 1.2초 조용하면 폰에 맡긴다. 카메라 그림은 1초에 30장이라 가만히 있을 때까지 높이면 열과 배터리만 쓴다.
+     * 폰 설정에서 주사율을 낮춰 두었으면 그 설정이 이긴다.
+     */
+    private val topRate by lazy {
+        val now = display?.mode
+        display?.supportedModes?.filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }?.maxOfOrNull { it.refreshRate } ?: 0f
+    }
+    private val settle = Runnable { rate(0f) }
+
+    private fun rate(hz: Float) {
+        val a = window.attributes
+        if (a.preferredRefreshRate == hz) return
+        a.preferredRefreshRate = hz
+        window.attributes = a
+    }
+
+    private fun lively() {
+        rate(topRate)
+        window.decorView.removeCallbacks(settle)
+        window.decorView.postDelayed(settle, 1_200)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        lively()
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onDestroy() {
+        window.decorView.removeCallbacks(settle)
+        if (Lively.onAsk == ask) Lively.onAsk = {}
+        super.onDestroy()
+    }
+
+    private val ask: () -> Unit = { lively() }
 
     /** 앱 아이콘을 길게 눌러 고른 화면 (res/xml/shortcuts.xml). 열고 나면 비운다 */
     private var asked by mutableStateOf<String?>(null)
@@ -79,6 +118,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Ink.Bg.toArgb()),
         )
         super.onCreate(savedInstanceState)
+        Lively.onAsk = ask
         if (savedInstanceState == null) asked = intent.getStringExtra("open")
         val prefs = Prefs(this)
         Ink.plain = prefs.layout == LayoutStyle.PLAIN
@@ -86,6 +126,8 @@ class MainActivity : ComponentActivity() {
         CameraController.catchUp(this, content::look)
 
         setContent {
+            // 앞 화면의 깊이. 더 깊이 들어가면 오른쪽에서, 돌아오면 왼쪽에서 온다
+            val before = remember { intArrayOf(0) }
             var route by remember { mutableStateOf(if (prefs.onboarded) Route.CAMERA else Route.ONBOARDING) }
             // 용어 카드에서 "카메라에서 해 보기"를 누른 용어. 한 장 찍거나 그만두면 비운다
             var mission by remember { mutableStateOf<Term?>(null) }
@@ -116,6 +158,11 @@ class MainActivity : ComponentActivity() {
                     glossaryFromSettings = false
                     route = Route.GLOSSARY
                 } else if (to == "vlog" && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) route = Route.VLOG
+            }
+
+            val back = remember(route) {
+                val deep = if (route == Route.GLOSSARY && glossaryFromSettings) Route.DEVICE.depth else route.depth
+                (deep < before[0]).also { before[0] = deep }
             }
 
             Box(Modifier.fillMaxSize().background(Ink.Bg)) {
@@ -153,10 +200,10 @@ class MainActivity : ComponentActivity() {
                         VlogScreen(content.vlog, prefs.feel, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }, Music.of(prefs.vlogMusic), { prefs.vlogMusic = it.id }) { route = Route.CAMERA }
                     }
                     Route.GLOSSARY -> {
-                        val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
-                        BackHandler(onBack = back)
+                        val leave = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
+                        BackHandler(onBack = leave)
                         var habitLog by remember { mutableStateOf(prefs.habits) }
-                        Tappable(prefs) { Arrive {
+                        Tappable(prefs) { Arrive(back) {
                             GlossaryScreen(
                                 content = content,
                                 learned = learned,
@@ -166,13 +213,13 @@ class MainActivity : ComponentActivity() {
                                 onForget = { prefs.habits = ""; habitLog = "" },
                                 onLearn = learn,
                                 onGo = { mission = it; route = Route.CAMERA },
-                                onBack = back,
+                                onBack = leave,
                             )
                         } }
                     }
                     Route.SETTINGS -> {
                         BackHandler { route = Route.CAMERA }
-                        Tappable(prefs) { Arrive {
+                        Tappable(prefs) { Arrive(back) {
                             SettingsScreen(
                                 prefs = prefs,
                                 onBack = { route = Route.CAMERA },
@@ -188,7 +235,7 @@ class MainActivity : ComponentActivity() {
                     }
                     Route.DEVICE -> {
                         BackHandler { route = Route.SETTINGS }
-                        Arrive { DeviceCheckScreen(onBack = { route = Route.SETTINGS }) }
+                        Arrive(back) { DeviceCheckScreen(onBack = { route = Route.SETTINGS }) }
                     }
                 }
             }

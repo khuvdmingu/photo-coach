@@ -133,12 +133,12 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                         Modifier
                             .fillMaxWidth()
                             .press { show(t) }
-                            .padding(horizontal = 24.dp, vertical = 14.dp)
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
                             .semantics { stateDescription = if (got) "읽음" else "새 용어" },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Primary))
-                        HGap(14.dp)
+                        HGap(12.dp)
                         Column(Modifier.weight(1f)) {
                             Txt(t.title, Type.Title)
                             VGap(2.dp)

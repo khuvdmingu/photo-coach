@@ -1,5 +1,7 @@
 package com.personal.photocoach.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -11,24 +13,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.WbPreset
@@ -77,8 +82,8 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>,
         CloseButton(onClose)
         HGap(12.dp)
         // 긴 이름이 두 줄이 되어도 닫기 버튼은 첫 줄 옆에 있다
-        Column(Modifier.weight(1f).padding(top = 6.dp)) {
-            Txt(term.title, Type.Display.copy(fontSize = 22.sp))
+        Column(Modifier.weight(1f).padding(top = 8.dp)) {
+            Txt(term.title, Type.Display.copy(fontSize = 22.sp, lineHeight = 28.sp))
             if (term.plain.isNotBlank()) {
                 VGap(2.dp)
                 Txt("쉽게 말해 " + term.plain, Type.Soft, color = Ink.Primary)
@@ -167,8 +172,8 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>,
 @Composable
 private fun Bullet(text: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Box(Modifier.padding(top = 9.dp).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
-        HGap(10.dp)
+        Box(Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
+        HGap(8.dp)
         Txt(text, Type.Soft, color = Ink.Text)
     }
 }
@@ -277,6 +282,9 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
     // 막대가 아닌 곳(즐겨찾기, 저절로 맞추기)에서 바뀐 값도 이어서 센다.
     // 끄는 동안에는 손가락 자리로 센다. 가운데에 붙인 값으로 세면 천천히 끌 때 지나간 줄 모른다
     val pulling = remember { booleanArrayOf(false) }
+    var held by remember { mutableStateOf(false) }
+    // 잡으면 손잡이가 커져 손가락 옆으로도 보인다
+    val grip = animateFloatAsState(if (held) 1.15f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "grip")
     if (!pulling[0]) last[0] = fraction
     val set = { v: Float ->
         val from = last[0]
@@ -304,9 +312,9 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
             }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
-                    onDragStart = { pulling[0] = true },
-                    onDragEnd = { pulling[0] = false },
-                    onDragCancel = { pulling[0] = false },
+                    onDragStart = { pulling[0] = true; held = true },
+                    onDragEnd = { pulling[0] = false; held = false },
+                    onDragCancel = { pulling[0] = false; held = false },
                 ) { change, _ -> set(place(change.position.x, size.width)) }
             },
         contentAlignment = Alignment.CenterStart,
@@ -319,6 +327,10 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
             Modifier
                 .offset { androidx.compose.ui.unit.IntOffset(x, 0) }
                 .size(knob)
+                .graphicsLayer {
+                    scaleX = grip.value
+                    scaleY = grip.value
+                }
                 .clip(CircleShape)
                 .background(Ink.Text),
         )

@@ -124,7 +124,7 @@ fun ZoomRuler(
         Txt(
             zoomLabel(round(zoom * 10f) / 10f),
             Type.Label.copy(fontSize = 14.sp),
-            Modifier.graphicsLayer { rotationZ = rot },
+            Modifier.upright(rot),
             maxLines = 1,
         )
         Spacer(Modifier.height(4.dp))

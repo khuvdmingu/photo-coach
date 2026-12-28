@@ -11,8 +11,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -105,7 +107,10 @@ import kotlinx.coroutines.launch
 /** 값이 걸리는 자리(막대의 끝과 가운데)나 켜고 끌 때 손끝에 톡. 진동을 꺼 두었으면 아무것도 하지 않는다. 카메라 화면이 채운다 */
 val LocalTap = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
+/**
+ * 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌).
+ * 크기에 맞춰 줄인다. 같은 비율로 줄이면 작은 버튼은 눌린 줄 모르고 넓은 줄은 크게 출렁인다.
+ */
 @Composable
 fun Modifier.press(onClick: () -> Unit): Modifier = press(onClick, null)
 
@@ -113,7 +118,8 @@ fun Modifier.press(onClick: () -> Unit): Modifier = press(onClick, null)
 @Composable
 fun Modifier.press(onClick: () -> Unit, held: ((Boolean) -> Unit)?): Modifier {
     val hold by rememberUpdatedState(held)
-    val scale = remember { Animatable(1f) }
+    // 0 그대로, 1 다 눌림
+    val down = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val click by rememberUpdatedState(onClick)
     return this
@@ -122,22 +128,30 @@ fun Modifier.press(onClick: () -> Unit, held: ((Boolean) -> Unit)?): Modifier {
             this.onClick { click(); true }
         }
         .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
+            val k = 1f - down.value * pressDepth(size.maxDimension, 4.dp.toPx())
+            scaleX = k
+            scaleY = k
         }
         .pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
                     hold?.invoke(true)
-                    scope.launch { scale.animateTo(0.96f, spring(stiffness = 900f)) }
+                    val going = scope.launch { down.animateTo(1f, tween(80)) }
                     tryAwaitRelease()
                     hold?.invoke(false)
-                    scope.launch { scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 500f)) }
+                    scope.launch {
+                        // 톡 치고 바로 떼도 눌린 것이 보이게, 다 눌린 다음에 돌아온다
+                        going.join()
+                        down.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 500f))
+                    }
                 },
                 onTap = { click() },
             )
         }
 }
+
+/** 누를 때 줄어드는 비율. 어느 크기든 [depth] 만큼 줄어 보이되 2~8% 안에서 */
+fun pressDepth(longSide: Float, depth: Float): Float = if (longSide <= 0f) 0f else (depth / longSide).coerceIn(0.02f, 0.08f)
 
 /** 글자. 넘치면 말줄임 */
 @Composable
@@ -181,10 +195,11 @@ fun PillButton(
         Tone.SECONDARY -> Ink.OnSecondary
         Tone.GHOST -> Ink.TextSoft
     }
+    val shade by animateFloatAsState(if (!enabled && !busy) 0.4f else 1f, tween(160), label = "pill")
     Row(
         modifier
             .then(if (enabled) Modifier else Modifier.semantics { disabled() })
-            .dim(!enabled && !busy)
+            .graphicsLayer { alpha = shade }
             .press { if (enabled && !busy) onClick() }
             .height(height)
             .clip(CircleShape)
@@ -194,9 +209,12 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        if (busy) {
-            Spinner(fg)
-            HGap(8.dp)
+        // 도는 표시가 끼어들 때 이름이 툭 밀리지 않고 비켜난다
+        AnimatedVisibility(busy, enter = fadeIn(tween(160)) + expandHorizontally(tween(160)), exit = fadeOut(tween(100)) + shrinkHorizontally(tween(160))) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spinner(fg)
+                HGap(8.dp)
+            }
         }
         Txt(label, Type.Label, color = fg, maxLines = 1)
     }
@@ -242,7 +260,7 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
             .clip(CircleShape)
             .background(fill)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(label, Type.Label, color = ink, maxLines = 1)
@@ -506,15 +524,18 @@ fun KeepAwake(on: Boolean) {
     }
 }
 
-/** 새 화면이 열릴 때 살짝 올라오며 나타난다. 앞 화면과 겹치지 않아 카메라를 두 번 켜지 않는다 */
+/**
+ * 새 화면이 열릴 때 옆에서 살짝 미끄러져 온다. 들어갈 때는 오른쪽에서, 돌아올 때([back])는 왼쪽에서.
+ * 앞 화면과 겹치지 않아 카메라를 두 번 켜지 않는다
+ */
 @Composable
-fun Arrive(content: @Composable () -> Unit) {
+fun Arrive(back: Boolean = false, content: @Composable () -> Unit) {
     val come = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { come.animateTo(1f, spring(dampingRatio = 1f, stiffness = 380f)) }
+    LaunchedEffect(Unit) { Lively.ask(); come.animateTo(1f, spring(dampingRatio = 1f, stiffness = 380f)) }
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             alpha = come.value
-            translationY = 24.dp.toPx() * (1f - come.value)
+            translationX = (if (back) -32 else 32).dp.toPx() * (1f - come.value)
         },
     ) { content() }
 }

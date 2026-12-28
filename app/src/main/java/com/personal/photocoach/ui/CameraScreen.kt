@@ -31,7 +31,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -480,7 +479,9 @@ fun CameraScreen(
         if (d < -180f) d += 360f
         rotTarget += d
     }
-    val rot by animateFloatAsState(rotTarget, label = "rot")
+    // 도는 움직임은 버튼마다 그릴 때만 한다(upright). 여기서 하면 도는 동안 화면 전체를 프레임마다 다시 짠다
+    val rot = rotTarget
+    LaunchedEffect(rot) { Lively.ask() }
     val quarter = when (hold) {
         90 -> 3
         270 -> 1
@@ -1313,7 +1314,7 @@ fun CameraScreen(
                 framing.toggle()
             }
             if (!simple && !few) IconBtn(Ic.MenuBook, rot, "용어 모음", badge = learned.size.takeIf { it > 0 }?.toString()) { move(onOpenGlossary) }
-            if (bare) IconBtn(if (more) Ic.Close else Ic.MoreHoriz, rot, if (more) "버튼 접기" else "버튼 더 보기") { more = !more }
+            if (bare) CompositionLocalProvider(LocalPop provides false) { IconBtn(if (more) Ic.Close else Ic.MoreHoriz, rot, if (more) "버튼 접기" else "버튼 더 보기") { more = !more } }
         }
     }
 
@@ -1691,7 +1692,7 @@ fun CameraScreen(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth()
                     .statusBarsPadding(),
             ) {
-                CompositionLocalProvider(LocalOver provides bareTop) { topIcons() }
+                CompositionLocalProvider(LocalOver provides bareTop, LocalPop provides more) { topIcons() }
                 if (!landscape) {
                     if (!simple && !few) SceneChips(scene, labelStyle, onScene = ::setScene)
                     readouts()
@@ -2073,7 +2074,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
         // 색 있는 우표 대신 아이콘만. 입혀 둔 것이 있으면 아래에 점 하나
         Box(described.size(52.dp).clip(CircleShape).background(over()), contentAlignment = Alignment.Center) {
             Icon(Ic.Palette, tint = Ink.Text, size = 24.dp)
-            if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(4.dp).clip(CircleShape).background(Ink.Text))
+            if (active) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).clip(CircleShape).background(Ink.Text))
         }
         return
     }
@@ -2082,7 +2083,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
             Stamp(now, Modifier.size(width = 48.dp, height = 40.dp), scene = !film)
         } else {
             // 색감 없이 색온도나 만든 색만 입혀져 있을 때도 알아보게
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = if (active) Ink.Primary else Ink.Text, size = 22.dp) }
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Icon(Ic.Palette, tint = if (active) Ink.Primary else Ink.Text, size = 24.dp) }
         }
     }
     if (upright && showText) {

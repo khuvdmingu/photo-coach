@@ -1,13 +1,11 @@
 package com.personal.photocoach.ui
 
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personal.photocoach.camera.CaptureMode
@@ -263,7 +265,7 @@ private fun LookRow(
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     // 미니멀: 고르지 않은 줄은 상자 없이, 고른 줄만 옅은 바탕
     Column(
-        Modifier.fillMaxWidth().clip(shape)
+        Modifier.fillMaxWidth().clip(shape).animateContentSize(spring(stiffness = 700f))
             .background(if (selected) Ink.Mark.copy(alpha = 0.07f) else Color.Transparent),
     ) {
         // 화면 읽기에 고른 색감을 알린다
@@ -286,7 +288,7 @@ private fun LookRow(
                 Txt(look.title, Type.Label, maxLines = 1)
                 Txt(look.sub, Type.Meta, maxLines = 2)
             }
-            if (selected) Icon(Ic.Check, tint = Ink.Primary, size = 20.dp)
+            Tick(selected, Ink.Primary)
         }
         if (selected) {
             Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp)) {
@@ -303,7 +305,7 @@ private fun LookRow(
                         Spacer(Modifier.size(8.dp))
                         for (t in look.tips) {
                             Row(Modifier.padding(vertical = 2.dp)) {
-                                Box(Modifier.padding(top = 8.dp).size(5.dp).clip(CircleShape).background(Ink.TextSoft))
+                                Box(Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
                                 Spacer(Modifier.size(8.dp))
                                 Txt(t, Type.Soft)
                             }
@@ -349,7 +351,7 @@ private fun LookRow(
                     }
                 }
                 if (look.cinemaRatio != null) {
-                    Spacer(Modifier.size(6.dp))
+                    Spacer(Modifier.size(8.dp))
                     Txt("폰을 가로로 들고 찍으면 " + look.ratio + " 영화 비율로 잘라 저장해요.", Type.Meta)
                 }
             }
