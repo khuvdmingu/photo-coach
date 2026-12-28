@@ -83,8 +83,10 @@ object Spotlight {
         val top = each.minOf { it.y }
         val low = each.maxOf { it.y }
         // 키가 다른 일행은 두 얼굴에 다 닿게 세로로 늘린다
+        // 멀리 있는 둘도 혼자일 때처럼 넓게. 좁으면 파란 하늘에 둥근 자국이 보인다
+        val least = if (party.all { it.box.area < CLOSE }) WIDE else MIN
         val ry = each.map { it.ry }.average().toFloat() + (low - top) / 2
-        return Glow((left + right) / 2, (top + low) / 2, ((right - left) * 0.8f).coerceIn(MIN, MAX), ry.coerceIn(MIN, MAX))
+        return Glow((left + right) / 2, (top + low) / 2, ((right - left) * 0.8f).coerceIn(least, MAX), ry.coerceIn(least, MAX))
     }
 
     /** 손으로 고른 자리. 그 자리에 찾은 것이 있으면 그것, 없으면 누른 곳 둘레 */

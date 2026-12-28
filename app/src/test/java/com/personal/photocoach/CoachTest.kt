@@ -24,6 +24,20 @@ class CoachTest {
         }
     }
 
+    /** 문턱 근처에서 손이 떨려도 곁들이는 한 줄이 깜박이지 않는다 */
+    @Test fun softTipDoesNotFlicker() {
+        fun tip(id: String, priority: Int) = Tip(id, id, setOf(Scene.FULLBODY), priority, id, "", null, null, null)
+        val coach = Coach(listOf(tip("fit", 40), tip("idle", 10)))
+        val seen = (0 until 80).map { i ->
+            coach.update(if (i % 2 == 0 || i in 10..14) setOf("fit", "idle") else setOf("idle"), Scene.FULLBODY, 1_000_000L + i * 250L).idle?.id
+        }
+        assertTrue(seen.zipWithNext().count { (a, b) -> a != b } <= 1)
+        assertEquals("fit", seen.last())
+        // 정말 꺼지면 내린다
+        val after = (0 until 4).map { coach.update(setOf("idle"), Scene.FULLBODY, 1_100_000L + it * 250L).idle?.id }
+        assertEquals("idle", after.last())
+    }
+
     @Test fun levelThresholdMatchesGuide() {
         fun tilted(a: Float, elevation: Float = 90f) =
             "tilted" in Signals.active(base.copy(motion = MotionState(a, elevation)))

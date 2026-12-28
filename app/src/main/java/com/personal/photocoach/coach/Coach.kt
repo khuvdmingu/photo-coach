@@ -149,6 +149,9 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
     private var current: Tip? = null
     private var shownAt = 0L
     private var offStreak = 0
+    /** 곁들이는 한 줄도 문턱 근처에서 깜박이지 않게 같은 규칙으로 붙잡는다 */
+    private var soft: Tip? = null
+    private var softOff = 0
     private val snoozedUntil = mutableMapOf<String, Long>()
 
     /** '괜찮아요'를 누른 안내는 1분 동안 다시 안 띄운다 */
@@ -190,10 +193,15 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
         current = warning
 
         // 곁들이는 한 줄: 상황에 맞는 것(우선순위 20 초과)이 먼저, 없으면 늘 켜진 요령을 8초마다 돌려 가며
+        val calm = candidates.filter { !it.isWarning }
+        val fit = calm.filter { it.priority > 20 && (streak[it.id] ?: 0) >= holdTicks }.maxByOrNull { it.priority }
+        val was = soft
+        softOff = if (was != null && was !in candidates) softOff + 1 else 0
+        val stay = was != null && scene in was.scenes && softOff < holdTicks && (snoozedUntil[was.id] ?: 0L) < now && (fit == null || fit.priority <= was.priority)
+        soft = if (stay) was else fit
+        if (soft?.id != was?.id) softOff = 0
         val idle = if (warning == null) {
-            val soft = candidates.filter { !it.isWarning }
-            val situational = soft.filter { it.priority > 20 }.maxByOrNull { it.priority }
-            situational ?: soft.filter { it.priority <= 20 }.takeIf { it.isNotEmpty() }?.let { list ->
+            soft ?: calm.filter { it.priority <= 20 }.takeIf { it.isNotEmpty() }?.let { list ->
                 list[((now / 8000L) % list.size).toInt()]
             }
         } else null

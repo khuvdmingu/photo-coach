@@ -40,7 +40,9 @@ object HorizonFinder {
         var rough = 0L
         for (y in 0 until top - 3) for (x in 1 until w) rough += abs(gray[y * w + x] - gray[y * w + x - 1])
         if (rough > 9L * (top - 3) * (w - 1)) return null
-        return top.toFloat() / h
+        // 위아래 두 줄까지 넓혀 재서 또렷한 경계는 같은 점수가 여러 줄 이어지고, 그 맨 윗줄이 나온다. 그 가운데 차이가 가장 큰 줄이 진짜 경계다
+        val edge = (top..min(top + 8, h - BAND - 1)).maxBy { y -> (0 until w).sumOf { x -> step[y * w + x] } }
+        return edge.toFloat() / h
     }
 }
 
