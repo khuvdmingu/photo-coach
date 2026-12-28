@@ -1638,7 +1638,7 @@ def movie(name):
         log("!! 갤러리에 영상이 없음")
         return
     adb("pull", "/sdcard/Movies/PhotoCoach/" + names[-1], "/tmp/v.mp4", timeout=120)
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration,sample_rate,channels", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
     log("영상: " + r.stdout.strip().replace("\n", " / "))
     r = subprocess.run(["ffmpeg", "-hide_banner", "-i", "/tmp/v.mp4", "-af", "volumedetect", "-vn", "-f", "null", "-"], capture_output=True, text=True)
     log("소리: " + ", ".join(l.split("] ")[-1] for l in r.stderr.splitlines() if "_volume" in l))
@@ -1666,29 +1666,12 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
-    if "micro" in sys.argv[3:]:
-        micro()
-        return
-    if "cut" in sys.argv[3:]:
-        cutting()
-        return
-    if "extras" in sys.argv[3:]:
-        extras()
-        return
-    if "sturdy" in sys.argv[3:]:
-        sturdy()
-        return
-    if "polish" in sys.argv[3:]:
-        polish()
-        return
-    if "spot" in sys.argv[3:]:
-        spot()
-        return
-    if "looks" in sys.argv[3:]:
-        looks()
-        return
-    if "practice" in sys.argv[3:]:
-        practice()
+    # 이것들은 같이 적으면 차례로 다 본다
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras),
+                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice)) if n in sys.argv[3:]]
+    if some:
+        for f in some:
+            f()
         return
     if "pairs" in sys.argv[3:]:
         # 새 연습 쌍만. 목록을 내린 채 찾아도 이름이 맞는 것이 맨 위에 오는지도 본다

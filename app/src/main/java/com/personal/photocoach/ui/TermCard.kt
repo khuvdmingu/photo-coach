@@ -283,6 +283,12 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
         report(v)
     }
     val density = LocalDensity.current
+    val knob = 28.dp
+    // 손잡이의 가운데가 손가락 밑에 오게 센다. 손잡이는 막대 끝에서 반지름만큼 안쪽까지만 간다
+    fun place(x: Float, width: Int): Float {
+        val r = with(density) { knob.toPx() } / 2
+        return ((x - r) / (width - 2 * r).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -292,17 +298,16 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
                 setProgress { set(it.coerceIn(0f, 1f)); true }
             }
             .pointerInput(Unit) {
-                detectTapGestures { o -> set((o.x / size.width).coerceIn(0f, 1f)) }
+                detectTapGestures { o -> set(place(o.x, size.width)) }
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ -> set((change.position.x / size.width).coerceIn(0f, 1f)) }
+                detectHorizontalDragGestures { change, _ -> set(place(change.position.x, size.width)) }
             },
         contentAlignment = Alignment.CenterStart,
     ) {
         val w = maxWidth
         Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Ink.Muted))
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(Ink.Primary))
-        val knob = 28.dp
         val x = with(density) { ((w - knob) * fraction.coerceIn(0f, 1f)).toPx().roundToInt() }
         Box(
             Modifier
