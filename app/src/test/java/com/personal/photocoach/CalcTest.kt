@@ -13,6 +13,7 @@ import com.personal.photocoach.coach.Spot
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.color.Knob
 import com.personal.photocoach.color.XmpPreset
+import com.personal.photocoach.data.LookMemory
 import com.personal.photocoach.data.Looks
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.phoneName
@@ -34,6 +35,25 @@ import kotlin.math.abs
 
 /** 화면 없이 계산만 하는 작은 것들 */
 class CalcTest {
+    @Test fun favoritesKeepNewestFirst() {
+        val one = LookMemory.toggle("", "a")
+        val two = LookMemory.toggle(one, "b")
+        assertEquals(listOf("b", "a"), LookMemory.favorites(two))
+        assertEquals(listOf("a"), LookMemory.favorites(LookMemory.toggle(two, "b")))
+        assertEquals("", LookMemory.toggle(one, "a"))
+    }
+
+    @Test fun eachLookKeepsItsStrength() {
+        var text = LookMemory.remember("", "a", 0.4f)
+        text = LookMemory.remember(text, "b", 0.75f)
+        assertEquals(0.4f, LookMemory.amountOf(text, "a"), 0.001f)
+        assertEquals(1f, LookMemory.amountOf(text, "처음 보는 것"), 0f)
+        // 0 으로 내려 둔 색감을 다시 고르면 안 입혀진 것처럼 보이지 않게 끝까지 올린다
+        assertEquals(1f, LookMemory.amountOf(LookMemory.remember(text, "a", 0f), "a"), 0f)
+        assertEquals("b=0.75", LookMemory.remember(text, "a", 1f))
+        assertEquals(1f, LookMemory.amountOf("깨진 글,a=NaN,=3", "a"), 0f)
+    }
+
     @Test fun sliderEndsNeverCross() {
         val s25 = Limits.iso(12..12800)
         assertEquals(50f, s25.lo, 0f)

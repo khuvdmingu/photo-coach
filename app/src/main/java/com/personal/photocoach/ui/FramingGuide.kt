@@ -507,6 +507,8 @@ fun ColumnScope.ShotCard(
     onZoom: () -> Unit,
     onSpotlight: () -> Unit,
     onSeries: () -> Unit,
+    /** 다른 색감을 입혀 보기 */
+    onRecolor: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
     /** 해 보기로 찍은 사진이면 그 용어 */
     tried: Term? = null,
@@ -535,6 +537,7 @@ fun ColumnScope.ShotCard(
     // 사진에 그린 선이라 사진 바로 밑에 둔다
     Row(Modifier.offset(x = (-12).dp)) {
         LinkButton("크게 보기", onClick = onZoom)
+        LinkButton("색감 바꾸기", onClick = onRecolor)
         if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
     }
     tried?.let { t ->

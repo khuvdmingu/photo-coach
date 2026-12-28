@@ -20,6 +20,7 @@ class ColorJob(
 ) {
     fun json(): JSONObject = JSONObject().put("look", params.look?.id ?: "")
         .put("amount", params.amount.toDouble()).put("warmth", params.warmth.toDouble()).put("texture", params.texture.toDouble())
+        .put("skin", params.skin)
         .put("grade", params.grade.json()).put("keep", keepOriginal).put("label", label).put("name", name)
         .put("turn", screenTurn).put("stamp", stamp)
         .also { o -> cinema?.let { o.put("cinema", it.toDouble()) } }
@@ -32,7 +33,7 @@ class ColorJob(
             val worn = if (id.isEmpty()) null else look(id) ?: return null
             fun num(key: String) = o.getDouble(key).toFloat()
             ColorJob(
-                LookParams(worn, num("amount"), num("warmth"), num("texture"), Grade.parse(o.getJSONObject("grade"))),
+                LookParams(worn, num("amount"), num("warmth"), num("texture"), Grade.parse(o.getJSONObject("grade")), o.optBoolean("skin")),
                 if (o.has("cinema")) num("cinema") else null, o.getBoolean("keep"), o.getString("label"), o.getString("name"),
                 o.getInt("turn"), o.getBoolean("stamp"),
             )
