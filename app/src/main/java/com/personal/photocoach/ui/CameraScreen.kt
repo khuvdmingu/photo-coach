@@ -947,8 +947,11 @@ fun CameraScreen(
     }
 
     /** 세는 사이나 말하는 사이에 모드를 바꿨으면 카메라가 그 모드로 열린 뒤에 찍는다 */
-    suspend fun untilReady() {
-        withTimeoutOrNull(4_000) { while (!mayShoot()) delay(50) }
+    suspend fun untilReady(): Boolean = withTimeoutOrNull(4_000) { while (!mayShoot()) delay(50) } != null
+
+    /** 기다려도 카메라가 준비되지 않았다. 찍힌 줄 알고 자리를 뜨지 않게 알린다 */
+    fun tellNotTaken() {
+        notice = Notice("카메라가 아직 준비되지 않아 찍지 못했어요. 다시 눌러 주세요.", bad = true)
     }
 
     fun shoot() {
@@ -975,14 +978,20 @@ fun CameraScreen(
                 delay(1000)
             }
             countdown = 0
-            untilReady()
+            if (!untilReady()) {
+                tellNotTaken()
+                return@launch
+            }
             takeNow()
             // 여럿이 찍을 때 눈 감은 사람이 없는 장을 고르게. 한 장씩 찍는 때와 오래 여는 사진은 뺀다. 셔터를 누르면 그만둔다
             // 오래 여는 사진인지는 누른 바로 뒤에 본다. 일찍 끝나거나 실패하면 표시가 먼저 지워진다
             if (!prefs.timerThree || series != null || trying != null || slowShot) return@launch
             repeat(2) {
                 delay(BURST_MS)
-                untilReady()
+                if (!untilReady()) {
+                    tellNotTaken()
+                    return@launch
+                }
                 takeNow()
                 if (slowShot) return@launch
             }
@@ -1044,8 +1053,12 @@ fun CameraScreen(
                 delay(700)
                 // "야간 모드로 찍어" 처럼 모드도 바꿨으면 카메라가 그 모드로 열린 뒤에 찍는다
                 withTimeoutOrNull(4000) { controller.bound.first { it.failed || it.ready && it.mode == mode } }
-                untilReady()
-                shoot()
+                // 세고 있던 타이머가 있으면 곧 찍히니 둔다. 다시 누르면 타이머가 멈춘다
+                when {
+                    timerJob?.isActive == true -> Unit
+                    untilReady() -> shoot()
+                    else -> tellNotTaken()
+                }
             }
         }
     }
@@ -1065,7 +1078,8 @@ fun CameraScreen(
 
     fun onMic() {
         when {
-            voiceState is VoiceState.Listening -> voice.stop()
+            // 멈추라고 했는데도 인식기가 답이 없으면, 한 번 더 누를 때 아주 끝낸다
+            voiceState is VoiceState.Listening -> if (voice.stopping) voice.cancel() else voice.stop()
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
                 voiceAsk += 1
             else -> askMic.launch(Manifest.permission.RECORD_AUDIO)
