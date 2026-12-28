@@ -1701,7 +1701,7 @@ fun CameraScreen(
                     readouts()
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = if (clear) Alignment.Center else Alignment.TopCenter) {
-                    val shape = remember { SquircleShape(if (film) 12.dp else Radii.Card, Radii.SMOOTHING) }
+                    val shape = remember { SquircleShape(if (film) Radii.Thumb else Radii.Card, Radii.SMOOTHING) }
                     preview(
                         (if (ar == null) Modifier.fillMaxSize() else Modifier.aspectRatio(ar))
                             .clip(shape),
@@ -2060,7 +2060,7 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
     if (upright && showText) {
         // 넓이는 셔터(76dp)를 넘지 않는다
         Column(
-            described.widthIn(min = 64.dp, max = 76.dp).clip(RoundedCornerShape(20.dp)).background(Ink.Over).padding(8.dp),
+            described.widthIn(min = 64.dp, max = 76.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Over).padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             picture()

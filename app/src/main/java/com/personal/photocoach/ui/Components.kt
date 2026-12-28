@@ -264,7 +264,7 @@ fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: Strin
         cursorBrush = SolidColor(Ink.Primary),
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) {

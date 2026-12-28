@@ -222,7 +222,7 @@ fun Histogram(stats: FrameStats, onClick: () -> Unit) {
     }
     Row(
         Modifier.padding(horizontal = 12.dp, vertical = 4.dp).press(onClick)
-            .clip(RoundedCornerShape(16.dp)).background(Ink.Over)
+            .clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Over)
             .semantics { contentDescription = "밝기 그래프. " + (note ?: "뭉개진 곳이 거의 없어요") }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

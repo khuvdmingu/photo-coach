@@ -228,7 +228,7 @@ fun CameraCell(look: Look, selected: Boolean, modifier: Modifier = Modifier, onP
     Column(
         modifier.semantics {
             contentDescription = look.title + (if (selected) ", 고름" else "")
-        }.press(onPick).clip(SquircleShape(16.dp, Radii.SMOOTHING))
+        }.press(onPick).clip(SquircleShape(Radii.Item, Radii.SMOOTHING))
             .background(if (selected) Ink.Secondary else Color.Transparent)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
