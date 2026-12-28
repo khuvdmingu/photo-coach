@@ -1,40 +1,40 @@
-INFO         | removeView: view=0x55780c8e3810
+INFO         |   androidboot.vbmeta.size=6720
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7fade3401000 as it is in the protected range from 0x7face3400000 to 0x7fade3600000
+pc_memory_init: above 4g size: 40000000
+INFO         | Monitoring duration of emulator setup.
+WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
+INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2653/jwks/0f6e895b-63c1-4e38-ba52-a59e2331099c/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2653/jwks/0f6e895b-63c1-4e38-ba52-a59e2331099c for jwk keys.
+INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2653.ini
+INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Setting display: 0 configuration to: 1440x3120, dpi: 560x560 
+INFO         | setDisplayActiveConfig: id:0, 1440x3120
+WARNING      | getEnvironmentConfig: No environment config is provided
+INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
+INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
+INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 32211 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | Initialized camera with name: environment
+INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
+INFO         | createView
+INFO         | removeView: view=0x558c2e82ec60
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55784249b1e0
+INFO         | removeView: view=0x558c2e82ec60
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55782182e8f0
+INFO         | removeView: view=0x558c15417600
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55781db546e0
+INFO         | removeView: view=0x558c15417600
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55781be90bb0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55781be90bb0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55781be90bb0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55780a59d1e0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55780a59d1e0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x557828bda0b0
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55780967c370
-INFO         | Initialized camera with name: environment
-INFO         | createView
-[h264 @ 0x5578424e9f80] no frame!
-[h264 @ 0x5578424e9f80] no frame!
-[h264 @ 0x5578424e9f80] no frame!
-[h264 @ 0x557825e0bf80] no frame!
-[h264 @ 0x557825e0bf80] no frame!
-[h264 @ 0x55782556ed00] no frame!
-[h264 @ 0x55782556ed00] no frame!
+INFO         | removeView: view=0x558c15416f20

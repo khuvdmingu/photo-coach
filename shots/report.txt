@@ -5,261 +5,144 @@ Success
 찍음: onboarding_2
 누름: 카메라 열기
 찍음: camera_middle
+!! 앱이 꺼져 있음 (camera_middle)
+안 나옴: 좋아요, 1분간 숨기기
 찍음: camera_ready
-누름: 사진 찍기
-누름: 돌아보기
-찍음: look_back
-누름: 주인공 살리기
-찍음: spotlight
-누름: 영화처럼
-찍음: spotlight_film
-안 보임: 영화처럼 설명
-누름: 원본 보기
-찍음: spotlight_before
-누름: 새 사진으로 저장
-찍음: spotlight_saved
-누름: 사진 찍기
-누름: 돌아보기
-누름: 결과 카드 만들기
-찍음: card_saved
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-찍음: series_1
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 사진 찍기
-찍음: series_four
-누름: 옆으로 돌아
-찍음: series_liked
-누름: 닫기
-누름: 색감 고르기
-누름: 추천
+!! 앱이 꺼져 있음 (camera_ready)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: look_back_missed
+!! 앱이 꺼져 있음 (look_back_missed)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: card_missed
+!! 앱이 꺼져 있음 (card_missed)
+못 찾음: 사진 찍기
+안 나옴: 열어 보기
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: series_missed
+!! 앱이 꺼져 있음 (series_missed)
+못 찾음: 색감 고르기
+못 찾음: 추천
 찍음: looks_picks
-누름: 영화
-찍음: looks_film
-누름: 추천
-누름: 이 사진처럼 찍기
-찍음: photo_picker
-누름: Photo taken
-찍음: recipe
-못 찾음: 느낌 맞추기
-찍음: recipe_applied
-누름: 닫기
-누름: 색감 고르기
-누름: 색 만들기
-누름: 내 필터
-찍음: lab_mine
-누름: 빛
-찍음: lab_light
-누름: 색깔별
-찍음: lab_bands
-누름: 내 필터
-누름: 필터 파일 가져오기
-누름: swap.cube
-찍음: lab_cube
-누름: 원래대로
-찍음: lab_reset
-누름: 완료
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-누름: 사진 찍기
-찍음: series_back
-누름: 사진 찍기
-찍음: save_back
-안 나옴: 돌아보기, 사진 보기
-찍음: save_back_after
-찍음: switch_now
-찍자마자 야간: 늘어난 사진 1장
-찍음: switch_after
-누름: 사진
-누름: 용어 모음
-찍음: glossary
-찍음: glossary_2
-찍음: glossary_3
-누름: 3분할
-찍음: stand_before
-누름: 사진 B
-찍음: stand_1
-누름: 리딩라인
-누름: 사진 A
-찍음: stand_2
-누름: 프레임 구도
-누름: 사진 B
-찍음: stand_3
-누름: 전경
-누름: 사진 A
-찍음: stand_4
-누름: 여백 두기
-누름: 사진 B
-찍음: stand_5
-누름: 구도 찾기
-찍음: quiz
-누름: 프레임 구도
-찍음: quiz_1
-누름: 3분할
-찍음: quiz_2
-누름: 리딩라인
-찍음: quiz_3
-누름: 전경
-찍음: quiz_4
-누름: 여백 두기
-찍음: quiz_5
-누름: 관절 자르기
-찍음: practice_pair
-누름: 사진 B
-찍음: practice_answer
-누름: 화이트밸런스
-찍음: practice_white
-누름: 설정
-찍음: settings_1
-찍음: settings_2
-찍음: settings_3
-찍음: settings_4
-찍음: settings_5
-누름: 2초 영상
-찍음: vlog_empty
-누름: 2초 찍기
-찍음: vlog_recording
-누름: 2초 찍기
-누름: 2초 찍기
-찍음: vlog_three
-누름: 영상 설정
-찍음: vlog_options
-누름: 영상 제목
-찍음: vlog_typing
-누름: 닫기
-누름: 잇기
-찍음: vlog_exporting
-찍음: vlog_done
-누름: 영상 설정
-찍음: vlog_done_options
-누름: 닫기
-영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.902778|
-소리: n_samples: 0, n_samples: 47104, mean_volume: -87.3 dB, max_volume: -66.2 dB, histogram_66db: 37, histogram_67db: 1, histogram_68db: 4, histogram_69db: 1, histogram_70db: 11
-누름: 사진으로
-찍음: camera_back
+!! 앱이 꺼져 있음 (looks_picks)
+못 찾음: 영화
+못 찾음: 이 사진처럼 찍기
+못 찾음: 색감 고르기
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: series_back_missed
+!! 앱이 꺼져 있음 (series_back_missed)
+못 찾음: 찍자마자 모드 바꾸기
+못 찾음: 용어 모음
+못 찾음: 설정
+못 찾음: 2초 영상
 찍음: land_left
+!! 앱이 꺼져 있음 (land_left)
 찍음: land_right
-누름: 색감 고르기
+!! 앱이 꺼져 있음 (land_right)
+못 찾음: 색감 고르기
 찍음: land_looks
+!! 앱이 꺼져 있음 (land_looks)
 찍음: portrait_again
-누름: 사진 찍기
-누름: 돌아보기
-찍음: land_look_back
-누름: 닫기
-누름: 사진 찍기
-누름: 돌아보기
-누름: 결과 카드 만들기
-찍음: card_saved
-누름: 사진 찍기
-누름: 돌아보기
-누름: 자리 바꿔 찍기
-찍음: land_series_1
-누름: 사진 찍기
-누름: 사진 찍기
-누름: 사진 찍기
-찍음: land_series_four
-누름: 옆으로 돌아
-찍음: land_series_liked
-못 찾음: 닫기
-누름: 구도 안내 켜기
-찍음: framing
-찍음: framing_land
-누름: 구도 안내 끄기
-누름: 설정
-누름: 밝기 그래프
-찍음: histogram
-누름: 설정
-누름: 밝기 그래프
+!! 앱이 꺼져 있음 (portrait_again)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: land_look_back_missed
+!! 앱이 꺼져 있음 (land_look_back_missed)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: card_missed
+!! 앱이 꺼져 있음 (card_missed)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: land_series_missed
+!! 앱이 꺼져 있음 (land_series_missed)
+못 찾음: 구도 안내 켜기
+못 찾음: 설정
+못 찾음: 설정
 찍음: big_camera
-누름: 사진 찍기
-누름: 돌아보기
-찍음: big_look_back
-누름: 닫기
-누름: 색감 고르기
-찍음: big_looks
-누름: 용어 모음
-찍음: big_glossary
-누름: 프레임 구도
-누름: 사진 B
-찍음: big_stand
-누름: 카메라에서 해 보기
-찍음: big_mission
-누름: 사진 찍기
-누름: 견주어 보기
-찍음: big_mission_review
-누름: 용어 모음
-누름: 구도 찾기
-누름: 3분할
-찍음: big_quiz
-누름: 설정
-찍음: big_settings
-누름: 2초 영상
-찍음: big_vlog
-누름: 영상 설정
-찍음: big_vlog_options
-누름: 사진으로
+!! 앱이 꺼져 있음 (big_camera)
+못 찾음: 사진 찍기
+안 나옴: 돌아보기
+찍음: big_look_back_missed
+!! 앱이 꺼져 있음 (big_look_back_missed)
+못 찾음: 색감 고르기
+못 찾음: 용어 모음
+못 찾음: 설정
+못 찾음: 2초 영상
 찍음: big_land
-누름: 화면 단계
+!! 앱이 꺼져 있음 (big_land)
+못 찾음: 화면 단계
 찍음: camera_advanced
-누름: ISO
-찍음: term_iso
-누름: 프로
-찍음: pro_iso
-누름: 초점 
-찍음: pro_focus
-누름: 색온도 
-찍음: pro_white
-찍음: pro_land
-누름: 사진
-누름: 화면 단계
+!! 앱이 꺼져 있음 (camera_advanced)
+못 찾음: ISO
+못 찾음: 프로
+못 찾음: 화면 단계
 찍음: camera_simple
-누름: 설정
-못 찾음: 필름 카메라
-못 찾음: 필름 카메라
-누름: 필름 카메라
-찍음: film_body
-찍음: film_land
-누름: 색감 고르기
-찍음: film_looks
-누름: 필름과 카메라
-찍음: film_group
-누름: 설정
-못 찾음: 열린 화면
-누름: 열린 화면
-누름: 화면 단계
-누름: 색감 고르기
+!! 앱이 꺼져 있음 (camera_simple)
+못 찾음: 설정
+못 찾음: 설정
+못 찾음: 화면 단계
+못 찾음: 색감 고르기
+안 나옴: 시대
 찍음: looks_picks
-누름: 필름과 카메라
-못 찾음: 아이폰 따뜻한 색
-못 찾음: 아이폰 따뜻한 색
-누름: 아이폰 따뜻한 색
-찍음: look_iphone
-누름: 추천
-누름: 안개 낀 산
-찍음: look_chosen
-누름: 전후 비교
-찍음: compare
-누름: 완료
-누름: 색감 고르기
-누름: 닫기
+!! 앱이 꺼져 있음 (looks_picks)
+못 찾음: 필름과 카메라
+못 찾음: 안개 낀 산
+못 찾음: 전후 비교
+못 찾음: 닫기
 찍음: camera_with_look
-누름: 사진 찍기
+!! 앱이 꺼져 있음 (camera_with_look)
+못 찾음: 사진 찍기
 안 나옴: 돌아보기
 찍음: look_back_color_missed
+!! 앱이 꺼져 있음 (look_back_color_missed)
 찍음: land_with_look
-누름: 2초 영상
-찍음: vlog_color
-누름: 잇기
-찍음: vlog_color_done
-영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.902778|
-소리: n_samples: 0, n_samples: 47104, mean_volume: -87.3 dB, max_volume: -66.2 dB, histogram_66db: 37, histogram_67db: 1, histogram_68db: 4, histogram_69db: 1, histogram_70db: 11
+!! 앱이 꺼져 있음 (land_with_look)
+못 찾음: 2초 영상
 ---- 꺼진 기록 ----
-없음
+sonal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~U7f8bTyZEiLBfyhlqk8H4A==/com.personal.photocoach-imeVMdWCwGmnQ0EB3zWZ3g==/base.apk!classes8.dex)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:121)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.internal.ComposableLambdaImpl$invoke$1.invoke(ComposableLambda.kt:122)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.internal.ComposableLambdaImpl$invoke$1.invoke(ComposableLambda.kt:122)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.RecomposeScopeImpl.compose(RecomposeScopeImpl.kt:196)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.recomposeToGroupEnd(Composer.kt:2895)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.skipCurrentGroup(Composer.kt:3231)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.doCompose-aFTiNEg(Composer.kt:3855)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.ComposerImpl.recompose-aFTiNEg$runtime(Composer.kt:3779)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.CompositionImpl.recompose(Composition.kt:1075)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer.performRecompose(Recomposer.kt:1364)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer.access$performRecompose(Recomposer.kt:156)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:627)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1404)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1415)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.view.Choreographer.doCallbacks(Choreographer.java:1015)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.view.Choreographer.doFrame(Choreographer.java:941)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1389)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-28 06:29:12.620  4984  4984 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-28 06:29:12.620  4984  4984 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-28 06:29:12.620  4984  4984 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [androidx.compose.runtime.PausableMonotonicFrameClock@87647d9, androidx.compose.ui.platform.MotionDurationScaleImpl@f16e59e, StandaloneCoroutine{Cancelling}@cea187f, AndroidUiDispatcher@45d504c]
+
 ---- 앱 오류 줄 ----
-12-28 05:05:02.953  4995  5147 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-28 05:19:50.875  4995  4995 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
-12-28 05:20:06.784  4995  4995 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: Process: com.personal.photocoach, PID: 4984
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: java.lang.VerifyError: Verifier rejected class com.personal.photocoach.ui.CameraScreenKt: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int) failed to verify: void com.personal.photocoach.ui.CameraScreenKt.CameraScreen(com.personal.photocoach.data.Content, com.personal.photocoach.data.Prefs, java.util.Set, kotlin.jvm.functions.Function1, com.personal.photocoach.data.Term, kotlin.jvm.functions.Function1, com.personal.photocoach.ui.CameraMemory, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int): [0x5CD5] copy1 v3<-v316 type=Precise Constant: 1 cat=3 (declaration of 'com.personal.photocoach.ui.CameraScreenKt' appears in /data/app/~~U7f8bTyZEiLBfyhlqk8H4A==/com.personal.photocoach-imeVMdWCwGmnQ0EB3zWZ3g==/base.apk!classes8.dex)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.onCreate$lambda$0(MainActivity.kt:192)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at com.personal.photocoach.MainActivity.$r8$lambda$abroBZs3ph4GD-yrppD5lvf2GXw(Unknown Source:0)
+12-28 06:29:12.619  4984  4984 E AndroidRuntime: 	at com.personal.photocoach.MainActivity$$ExternalSyntheticLambda26.invoke(D8$$SyntheticClass:0)
