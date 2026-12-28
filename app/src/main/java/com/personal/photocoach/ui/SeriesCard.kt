@@ -34,7 +34,7 @@ object Series {
 /** 처음 사진과 자리를 바꿔 찍은 셋을 나란히 본다. 마음에 드는 것을 누르면 자리가 바꾼 것을 말해 준다 */
 @Composable
 fun ColumnScope.SeriesCard(shots: List<Uri>, words: Map<String, String>, onGallery: (Uri) -> Unit, onClose: () -> Unit) {
-    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Item, Radii.SMOOTHING) }
     var liked by remember(shots) { mutableIntStateOf(-1) }
     val images = shots.map { rememberPhoto(it, 720).value }
     // 네 장을 같은 크기로 놓아야 비교가 된다. 처음 사진의 모양을 따른다

@@ -149,7 +149,7 @@ fun LastPhoto(shot: LastShot, bump: Int, rot: Float, modifier: Modifier = Modifi
         pop.snapTo(1.16f)
         pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
     }
-    val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Thumb, Radii.SMOOTHING) }
     Box(
         modifier.semantics { contentDescription = if (shot.uri == null) "찍은 사진을 저장하고 있어요" else "마지막에 찍은 사진 열기" }
             .press(onClick).size(48.dp).padding(2.dp)

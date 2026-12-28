@@ -53,7 +53,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val tile = SquircleShape(16.dp, Radii.SMOOTHING)
+private val tile = SquircleShape(Radii.Item, Radii.SMOOTHING)
 
 /** 사진 둘을 이어 붙인 한 장. 왼쪽이 아쉬운 쪽, 오른쪽이 권하는 쪽이고 [flip] 이면 자리를 바꿔 보여 준다 */
 private class PhotoPair(val image: Int, val ratio: Float = 1f, val flip: Boolean = false, val marks: List<Mark> = emptyList())

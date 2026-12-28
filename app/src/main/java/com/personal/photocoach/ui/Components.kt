@@ -264,7 +264,7 @@ fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: Strin
         cursorBrush = SolidColor(Ink.Primary),
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) {
@@ -429,6 +429,9 @@ fun BoxScope.Sheet(
         }
     }
 }
+
+/** 빈 곳의 누름을 삼킨다. 안내 카드의 글을 눌렀을 때 뒤에 있는 카메라가 초점을 잡지 않게 */
+fun Modifier.holdTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
 
 /** 저장 버튼 위에 적는, 저장하지 못했다는 말. 화면 읽기도 바로 읽어 준다 */
 @Composable

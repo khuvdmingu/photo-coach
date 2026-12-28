@@ -154,7 +154,7 @@ fun ColumnScope.LooksContent(
         if (group == null && !fav) item(key = "photo") {
             Column {
             Row(Modifier.fillMaxWidth().press(onPhoto).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(56.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(56.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
                     Icon(Ic.PhotoLibrary, tint = Ink.Primary)
                 }
                 Spacer(Modifier.size(12.dp))
@@ -165,7 +165,7 @@ fun ColumnScope.LooksContent(
                 Icon(Ic.ChevronRight, tint = Ink.TextSoft, size = 20.dp)
             }
             Row(Modifier.fillMaxWidth().press(onRecolor).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(56.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(56.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Muted), contentAlignment = Alignment.Center) {
                     Icon(Ic.Palette, tint = Ink.Primary)
                 }
                 Spacer(Modifier.size(12.dp))
@@ -268,7 +268,7 @@ private fun LookRow(
     ) {
         // 화면 읽기에 고른 색감을 알린다
         Row(Modifier.fillMaxWidth().semantics { this.selected = selected }.press(onPick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val tshape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+            val tshape = remember { SquircleShape(Radii.Item, Radii.SMOOTHING) }
             if (!live) Stamp(look, Modifier.size(width = 76.dp, height = 60.dp), scene = true)
             else Box(
                 Modifier.size(56.dp).clip(tshape).background(Ink.Muted)
