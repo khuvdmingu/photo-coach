@@ -17,6 +17,7 @@ import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -169,7 +170,8 @@ object VlogExport {
         }
         try {
             suspendCancellableCoroutine { cont ->
-                val t = Transformer.Builder(context).addListener(object : Transformer.Listener {
+                // 형식을 정하지 않으면 첫 컷을 따라간다. 전화 음질(AMR)로 녹음하는 기기에서 음악까지 뭉개지고, 다른 앱에서 소리가 안 날 수 있다
+                val t = Transformer.Builder(context).setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if (cont.isActive) cont.resume(Unit)
                     }
