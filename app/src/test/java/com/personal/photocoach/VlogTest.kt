@@ -47,6 +47,28 @@ class VlogTest {
         assertEquals(listOf(day, day.minusDays(1)), s.days())
     }
 
+    /** 컷 차례를 바꾸면 남고, 지웠다 되돌린 컷은 옮겨 둔 자리로, 새로 찍은 컷은 맨 뒤로 온다 */
+    @Test fun movedClipsStayMoved() {
+        val s = VlogStore(tmp.root)
+        for ((h, t) in listOf(9 to "a", 10 to "b", 11 to "c")) s.newFile(day, LocalTime.of(h, 0)).writeText(t)
+        fun now() = VlogStore(tmp.root).clips(day).joinToString("") { it.file.readText() }
+        assertTrue(s.move(s.clips(day)[2], -1))
+        assertTrue(s.move(s.clips(day)[1], -1))
+        assertEquals("cab", now())
+        assertFalse("맨 앞에서 더 앞으로는 못 간다", s.move(s.clips(day)[0], -1))
+        s.newFile(day, LocalTime.of(8, 0)).writeText("d")
+        assertEquals("cabd", now())
+        val a = s.clips(day)[1]
+        s.delete(a)
+        assertEquals("cbd", s.clips(day).joinToString("") { it.file.readText() })
+        assertTrue(s.restore(a))
+        assertEquals("cabd", now())
+        // 다 지우면 차례를 적은 것도 남지 않는다
+        s.clips(day).forEach { s.delete(it) }
+        s.sweep()
+        assertTrue(s.days().isEmpty() && !File(tmp.root, day.toString()).exists())
+    }
+
     @Test fun sameSecondDoesNotOverwrite() {
         val s = VlogStore(tmp.root)
         val at = LocalTime.of(14, 5, 33)
