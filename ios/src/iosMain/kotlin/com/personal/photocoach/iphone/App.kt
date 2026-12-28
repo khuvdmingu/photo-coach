@@ -16,6 +16,7 @@ import com.personal.photocoach.data.Content
 import com.personal.photocoach.data.Prefs
 import com.personal.photocoach.data.Term
 import com.personal.photocoach.ios.Store
+import com.personal.photocoach.ui.Arrive
 import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.ui.Ink
@@ -56,6 +57,18 @@ private fun App(hub: Hub) {
         learned = prefs.learned
     }
 
+    // 더 깊이 들어가면 오른쪽에서, 돌아오면 왼쪽에서 온다
+    val before = remember { intArrayOf(0) }
+    val back = remember(route) {
+        val deep = when (route) {
+            Route.ONBOARDING -> 0
+            Route.CAMERA -> 1
+            Route.SETTINGS -> 2
+            Route.GLOSSARY -> if (glossaryFromSettings) 3 else 2
+        }
+        (deep < before[0]).also { before[0] = deep }
+    }
+
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
         when (route) {
             Route.ONBOARDING -> {
@@ -78,10 +91,10 @@ private fun App(hub: Hub) {
                 onOpenSettings = { route = Route.SETTINGS },
             )
             Route.GLOSSARY -> {
-                val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
-                BackHandler(onBack = back)
+                val leave = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
+                BackHandler(onBack = leave)
                 var habitLog by remember { mutableStateOf(prefs.habits) }
-                GlossaryScreen(
+                Arrive(back) { GlossaryScreen(
                     content = content,
                     learned = learned,
                     practiced = practiced,
@@ -90,12 +103,12 @@ private fun App(hub: Hub) {
                     onForget = { prefs.habits = ""; habitLog = "" },
                     onLearn = learn,
                     onGo = { mission = it; route = Route.CAMERA },
-                    onBack = back,
-                )
+                    onBack = leave,
+                ) }
             }
             Route.SETTINGS -> {
                 BackHandler { route = Route.CAMERA }
-                SettingsScreen(
+                Arrive(back) { SettingsScreen(
                     prefs = prefs,
                     onBack = { route = Route.CAMERA },
                     onDeviceCheck = {},
@@ -105,7 +118,7 @@ private fun App(hub: Hub) {
                         replaying = true
                         route = Route.ONBOARDING
                     },
-                )
+                ) }
             }
         }
     }

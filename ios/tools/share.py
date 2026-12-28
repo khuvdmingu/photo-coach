@@ -152,10 +152,11 @@ FILES = {
         # 홈 막대 위로 빈 자리가 두 번 겹치지 않게, 글은 막대 아래까지 밀려 내려가게
         rep("                    .navigationBarsPadding()\n"),
         rep("                    .verticalScroll(scroll)\n                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)", "                    .verticalScroll(scroll)\n                    .sheetBottom()\n                    .padding(start = 20.dp, end = 20.dp)"),
-        cut("/** [on] 인 동안 화면이 저절로 꺼지지 않게", "/** 새 화면이 열릴 때"),
-        rep("        text = text,\n        modifier = modifier,", "        text = remember(text) { com.personal.photocoach.ios.keepWords(text) },\n        modifier = modifier,"),
+        cut("/** [on] 인 동안 화면이 저절로 꺼지지 않게", "/**\n * 새 화면이 열릴 때"),
+        rep("text = if (maxLines == 1 || big) text else remember(text) { keepLastWords(text) },", "text = remember(text) { com.personal.photocoach.ios.keepWords(text) },"),
     ],
     "ui/CompareView.kt": [],
+    "ui/Micro.kt": [],
     "ui/CameraParts.kt": [
         drop("com.personal.photocoach.voice.VoiceState", "com.personal.photocoach.camera.ShutterFeedback"),
         # 안드로이드판의 찰과 칵 사이(ShutterFeedback.CLOSE_MS)
@@ -253,9 +254,9 @@ FILES = {
         rep("소리도 진동도 없이 찍어요. 조용한 곳에서 써요.", "진동 없이 찍어요. 한국과 일본에서 산 아이폰은 찰칵 소리를 끌 수 없어요."),
         rep("누르면 톡, 찍히면 찰칵 하고 두 박자로 울려요.", "찍을 때 손에 톡 하고 울려요."),
         rep("찰칵 소리와 진동이 같이 나요. 진짜 카메라를 누르는 느낌이에요. 폰이 무음이나 진동 모드면 진동만 나요.", "아이폰의 찰칵 소리와 진동이 같이 나요."),
-        cut("                if (feedback.haptic) {", '                VGap(8.dp)\n                Sub("저장")'),
+        cut("                if (feedback.haptic) {", '                VGap(16.dp)\n                Sub("저장")'),
         rep("                        sample.shot(prefs.feel)\n"),
-        cut('                ToggleRow(\n                    Ic.HdrOn, "Ultra HDR"', "                ToggleRow(Ic.Timer"),
+        cut('                ToggleRow(\n                    Ic.HdrOn, "Ultra HDR"', "                ToggleRow(Ic.Event"),
         rep(" 꺼도 Ultra HDR 사진에 색감을 입히면 원본이 남아요."),
         cut('            Section("말로 바꾸기") {', '            Section("더 보기") {'),
         rep('                LinkRow(Ic.FactCheck, "기기 점검", "이 폰에서 야간, 인물, HDR 처리와 RAW, 켈빈을 쓸 수 있는지 봐요.", onDeviceCheck)\n'),

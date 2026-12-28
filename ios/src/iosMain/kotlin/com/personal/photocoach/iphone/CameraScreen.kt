@@ -340,7 +340,8 @@ internal fun CameraScreen(
             else -> 0f
         }
     }
-    val rot by animateFloatAsState(rotTarget, label = "rot")
+    // 도는 움직임은 버튼마다 그릴 때만 한다(upright)
+    val rot = rotTarget
 
     // ---- 바꾸기 ----
     fun setScene(s: Scene) {
@@ -789,7 +790,7 @@ internal fun CameraScreen(
         // ---- 시트: 세로면 아래에서, 가로면 셔터 쪽 옆에서 ----
         val side = if (wide) 1 else 0
         Box(Modifier.fillMaxSize()) {
-            Sheet(visible = showLooks && !clear, onDismiss = { showLooks = false }, haze = haze, side = side) {
+            Sheet(visible = showLooks && !clear, name = "색감", onDismiss = { showLooks = false }, haze = haze, side = side) {
                 LooksContent(
                     looks = content.looks,
                     picks = content.picks[scene.id].orEmpty(),
@@ -837,7 +838,7 @@ internal fun CameraScreen(
             val lastShot = remember { arrayOfNulls<Taken>(1) }
             review?.let { lastShot[0] = it }
             val shown = review ?: lastShot[0]
-            Sheet(visible = review != null, onDismiss = { review = null }, haze = haze, side = side) {
+            Sheet(visible = review != null, name = "돌아보기", onDismiss = { review = null }, haze = haze, side = side) {
                 if (shown != null) TakenCard(
                     shown, content.review, content.term(shown.lesson.term), numbers = advanced,
                     close = { review = null },
@@ -856,7 +857,7 @@ internal fun CameraScreen(
                 }
                 openTerm = null
             }
-            Sheet(visible = t != null, onDismiss = closeTerm, haze = haze, side = side, page = t?.id) {
+            Sheet(visible = t != null, name = t?.title ?: "용어", onDismiss = closeTerm, haze = haze, side = side, page = t?.id) {
                 if (t != null) {
                     LaunchedEffect(t.id) { onLearn(t.id) }
                     val info by hub.info
