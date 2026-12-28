@@ -6,97 +6,41 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
-== 색감 ==
-누름: 색감 고르기
-찍음: looks
-누름: 2026 안개 낀 산
-막대: 색감 세기 0.50
-안 보임: 반으로 내린 세기
-누름: 피부색 지키기
-찍음: looks_skin
-누름: 즐겨찾기에 넣기
-안 보임: 즐겨찾기에서 빼기
-찍음: looks_favorite
-누름: 시대
-못 찾음: 2026 도시의 초록
-안 보임: 만지지 않은 색감의 세기
-찍음: looks_era
-누름: 2026 안개 낀 산
-안 보임: 다시 고른 색감의 세기
-누름: 즐겨찾기
-찍음: looks_shelf
-못 찾음: 원래대로
-누름: 닫기
-누름: 색감 고르기
-누름: 화면 보며 고르기
-찍음: strip
-누름: 2026 안개 낀 산
-찍음: strip_on
-보임: 민 뒤의 색감 = 색감 고르기. 지금 1990 풍경 슬라이드
-찍음: strip_swiped
-찍음: strip_land
-누름: 사진 찍기
-찍음: strip_shot
-찍음: strip_none
-누름: 닫기
-보임: 띠를 닫은 뒤의 모드 띠 = 인물
+== 수평과 자르기 ==
+찍음: cut_lean
 누름: 사진 찍기
 누름: 돌아보기
-찍음: recolor_review
-누름: 색감 바꾸기
-찍음: recolor_open
-누름: 2026 안개 낀 산
-보임: 즐겨찾기에서 고른 색감의 세기 = 세기 50%
-찍음: recolor_on
-누름: 추천
-누름: 1998 후지 슈퍼리아
-막대: 색온도 느낌 0.90
-찍음: recolor_warm
+찍음: cut_review
+누름: 바로 세우기
+보임: 센서로 세웠을 때의 말 = 찍을 때 폰이 기운 만큼 돌려 바로 세웠어요. 막대로 더 맞출 수 있어요.
+찍음: cut_sensor
 누름: 원본 보기
-찍음: recolor_before
+찍음: cut_before
+누름: 저절로 맞추기
+찍음: cut_auto
+누름: 1:1
+찍음: cut_square
 누름: 새 사진으로 저장
-찍음: recolor_saved
+찍음: cut_saved
 누름: 사진 보기
-찍음: recolor_photo
+찍음: cut_photo
+누름: 사진 찍기
+누름: 돌아보기
+찍음: cut_level_review
+누름: 자르기
+찍음: cut_level
+누름: 다른 사진
+누름: Photo taken
+누름: 저절로 맞추기
+찍음: cut_other
+막대: 사진 기울기 0.80
+찍음: cut_slide
 누름: 사진 찍기
 안 나옴: 돌아보기
 누름: 마지막에 찍은 사진 열기
-찍음: recolor_person_review
-누름: 색감 바꾸기
-누름: 다른 사진
-누름: Photo taken
-찍음: person_open
-누름: 시대
-찍음: person_shelf
-누름: 즐겨찾기
-누름: 2026 안개 낀 산
-막대: 색감 세기 0.97
-찍음: person_skin_on
-누름: 피부색 지키기
-찍음: person_skin_off
-누름: 사진 찍기
-누름: 돌아보기
-찍음: recolor_land_review
-누름: 색감 바꾸기
-찍음: recolor_land
-누름: 추천
-찍음: recolor_land_pick
-누름: 색감 고르기
-누름: 추천
-누름: 찍은 사진에 입히기
-누름: Photo taken
-안 보임: 고친 사진을 골랐을 때의 말
-찍음: recolor_edited
-누름: 야간
-안 보임: 야간 설명
-찍음: mode_야간
-누름: HDR
-안 보임: HDR 설명
-찍음: mode_HDR
-누름: 야간
-안 보임: 야간 설명
-찍음: mode_야간
+누름: 자르기
+찍음: cut_land
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-27 19:48:14.627  3236  3831 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 00:46:17.671  4867  5011 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
