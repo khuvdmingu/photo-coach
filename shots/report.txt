@@ -29,12 +29,26 @@ Success
 녹화: strip_name
 찍음: strip_after
 누름: 닫기
+누름: 다음
+누름: 카메라 열기
 == 수평과 자르기 ==
 찍음: cut_lean
 누름: 사진 찍기
 누름: 돌아보기
 찍음: cut_review
-못 찾음: 바로 세우기
+누름: 바로 세우기
+보임: 센서로 세웠을 때의 말 = 찍을 때 폰이 기운 만큼 돌려 바로 세웠어요. 막대로 더 맞출 수 있어요.
+찍음: cut_sensor
+누름: 원본 보기
+찍음: cut_before
+누름: 저절로 맞추기
+찍음: cut_auto
+누름: 1:1
+찍음: cut_square
+누름: 새 사진으로 저장
+찍음: cut_saved
+누름: 사진 보기
+찍음: cut_photo
 누름: 사진 찍기
 누름: 돌아보기
 찍음: cut_level_review
@@ -47,20 +61,46 @@ Success
 막대: 사진 기울기 0.80
 찍음: cut_slide
 누름: 사진 찍기
-누름: 돌아보기
+안 나옴: 돌아보기
+누름: 마지막에 찍은 사진 열기
 못 찾음: 자르기
+누름: 다음
+누름: 카메라 열기
 == 컷 순서, 타이머 세 장 ==
-못 찾음: 2초 영상
+누름: 2초 영상
+누름: 2초 찍기
+누름: 2초 찍기
+누름: 2초 찍기
+찍음: clips_shot
+누름: 영상 설정
+누름: 잔잔하게
+찍음: music_on
+누름: 닫기
+누름: 잇기
+찍음: music_done
+영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=6.016000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.891878|
+소리: n_samples: 0, n_samples: 48128, mean_volume: -23.7 dB, max_volume: -8.4 dB, histogram_8db: 3, histogram_9db: 7, histogram_10db: 48
+누름: 에 찍은 컷
+찍음: clip_last
+누름: 앞으로
+찍음: clip_middle
+누름: 앞으로
+찍음: clip_first
+누름: 사진으로
 누름: 설정
 찍음: timer_setting
-못 찾음: 타이머로 세 장 찍기
-못 찾음: 타이머 꺼짐
-못 찾음: 사진 찍기
-타이머 세 장: 늘어난 사진 0장
+누름: 타이머로 세 장 찍기
+누름: 타이머 꺼짐
+누름: 사진 찍기
+타이머 세 장: 늘어난 사진 3장
 찍음: timer_three
-!! 멈춤: TypeError("'NoneType' object is not subscriptable")
+도중에 멈춤: 늘어난 사진 1장
+누름: 타이머 3초
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 01:38:11.025   565  2271 E TransitionController: Set visible without transition ActivityRecord{2770a53 u0 com.personal.photocoach/.MainActivity t8} playing=true caller=com.android.server.wm.EnsureActivitiesVisibleHelper.makeVisibleAndRestartIfNeeded:238 
-12-28 01:38:32.415  3567  3994 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 01:59:13.447  3588  3986 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 02:03:40.116   566  1798 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-28 02:04:01.430  5656  5748 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-28 02:09:00.918   566  1840 E AppOps  : Operation not started: uid=10209 pkg=com.personal.photocoach(null) op=CAMERA
+12-28 02:09:23.328  6967  7074 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
