@@ -5,10 +5,13 @@ import android.graphics.Color
 import android.graphics.Gainmap
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.personal.photocoach.coach.Cut
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** 밝기 지도 셈. 안드로이드 없이 시험할 수 있게 따로 둔다 */
 object HdrMath {
@@ -46,7 +49,7 @@ class HdrLight private constructor(
     private val boost: FloatArray,
     /** 고치기 전 빛의 세기 */
     private val before: FloatArray,
-    from: Gainmap,
+    private val from: Gainmap,
 ) {
     // 고치는 동안 원본 비트맵을 비우므로 지금 읽어 둔다
     private val epsilonSdr = from.epsilonSdr
@@ -89,6 +92,23 @@ class HdrLight private constructor(
             displayRatioForFullHdr = full
             minDisplayRatioForHdrTransition = start
         }
+    }
+
+    /** 사진을 바로 세우고 자른 자리에 맞춘 지도. [photoW], [photoH] 는 자르기 전 크기 */
+    fun cut(cut: Cut, photoW: Int, photoH: Int): HdrLight {
+        val f = cut.frame(photoW.toFloat(), photoH.toFloat())
+        val nw = (2 * f.halfW * w / photoW).roundToInt().coerceAtLeast(1)
+        val nh = (2 * f.halfH * h / photoH).roundToInt().coerceAtLeast(1)
+        val a = Math.toRadians(-cut.turn.toDouble())
+        val (c, s) = cos(a).toFloat() to sin(a).toFloat()
+        val at = IntArray(nw * nh) { i ->
+            val x = ((i % nw + 0.5f) / nw * 2 - 1) * f.halfW
+            val y = ((i / nw + 0.5f) / nh * 2 - 1) * f.halfH
+            val px = ((f.cx + x * c - y * s) * w / photoW).toInt().coerceIn(0, w - 1)
+            val py = ((f.cy + x * s + y * c) * h / photoH).toInt().coerceIn(0, h - 1)
+            py * w + px
+        }
+        return HdrLight(nw, nh, FloatArray(at.size) { boost[at[it]] }, FloatArray(at.size) { before[at[it]] }, from)
     }
 
     companion object {

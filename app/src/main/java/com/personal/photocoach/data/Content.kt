@@ -129,7 +129,9 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
     /** 처음 안내에서 장면마다 무엇을 알려 주는지 */
     val scenes: Map<String, String> = emptyMap(),
     /** 찍은 사진에 색감 입히기의 문장 */
-    val recolor: Map<String, String> = emptyMap()) {
+    val recolor: Map<String, String> = emptyMap(),
+    /** 수평과 자르기의 문장 */
+    val cut: Map<String, String> = emptyMap()) {
     private val termById = terms.associateBy { it.id }
     private val lookById = looks.associateBy { it.id }
     fun term(id: String?): Term? = id?.let { termById[it] }
@@ -173,7 +175,7 @@ class Content(val tips: List<Tip>, val terms: List<Term>, val looks: List<Look>,
             val kinds = termRoot.getJSONObject("kinds")
             return Content(tips, terms, looks, framing, reasons, subjects, picks, review, recipe, vlog, spotlight,
                 words("quiz"), words("series"), words("card"), kinds.keys().asSequence().associateWith { kinds.getString(it) },
-                parseNow(termRoot.getJSONObject("now")), words("scenes"), words("recolor"))
+                parseNow(termRoot.getJSONObject("now")), words("scenes"), words("recolor"), words("cut"))
         }
 
         private fun Context.readAsset(path: String): String =
