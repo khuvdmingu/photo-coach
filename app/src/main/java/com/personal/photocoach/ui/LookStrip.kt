@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -52,11 +53,22 @@ fun LookStrip(
     Column(Modifier.fillMaxWidth().background(if (Ink.plain) Ink.GlassSolid else Ink.Bg)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (current != null) {
-                Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Meta, Modifier.width(72.dp), maxLines = 1)
+                // 글씨를 크게 쓰거나 폰을 눕히면 숫자만. 막대에 이름이 붙어 있어 화면 읽기는 그대로 듣는다
+                val short = quarter != 0 || LocalDensity.current.fontScale > 1.3f
+                Box(Modifier.width(72.dp)) { Txt((if (short) "" else "세기 ") + (amount * 100).roundToInt() + "%", Type.Meta, Modifier.rotateLayout(quarter), maxLines = 1) }
                 Box(Modifier.weight(1f)) { ValueSlider(amount, onAmount, Modifier.semantics { contentDescription = "색감 세기" }) }
-            } else Txt("화면을 옆으로 밀어도 넘어가요", Type.Meta, Modifier.weight(1f), maxLines = 1)
-            LinkButton("전체 목록", onClick = onAll)
-            LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
+            } else if (quarter == 0) Txt("화면을 옆으로 밀어도 넘어가요", Type.Meta, Modifier.weight(1f), maxLines = 1)
+            else Spacer(Modifier.weight(1f))
+            if (quarter == 0) {
+                LinkButton("전체 목록", onClick = onAll)
+                LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
+            } else {
+                // 눕히면 글자 버튼이 옆으로 누워 읽기 어렵다. 돌리면 띠가 두꺼워지니 그림으로 바꾼다
+                for ((icon, name, go) in listOf(Triple(Ic.Apps, "전체 목록", onAll), Triple(Ic.Close, "닫기", onClose)))
+                    Box(Modifier.semantics { contentDescription = name }.press(go).size(48.dp), contentAlignment = Alignment.Center) {
+                        Icon(icon, Modifier.rotateLayout(quarter), tint = Ink.Text)
+                    }
+            }
         }
         LazyRow(Modifier.fillMaxWidth(), state = state, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically) {

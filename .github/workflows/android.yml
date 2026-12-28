@@ -70,6 +70,8 @@ jobs:
           if grep -qE "ACCESS_(FINE|BACKGROUND)_LOCATION" "$RUNNER_TEMP/perm.txt"; then echo "정확한 위치 권한이 들어갔어요"; exit 1; fi
           unzip -l "$APK" | grep -q "assets/models/subjects.tflite"
           unzip -l "$APK" | grep "lib/"
+          # 함수가 너무 크면 도구가 폰이 거부하는 코드를 만든다. 빌드와 단위 시험은 통과하고 앱만 꺼진다(12-28)
+          python3 tools/check_dex.py "$APK" 5
 
       # 계정의 보관 한도가 차도(12-24) 아래 Releases 는 올라가게 한다
       - name: Artifacts 에 보관

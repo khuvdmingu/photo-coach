@@ -82,6 +82,8 @@ fun ColumnScope.SpotlightCard(
     /** 저장하지 못했으면 그 말 */
     unsaved: String?,
     mood: SpotMood,
+    /** 가로로 들어 시트가 낮다 */
+    low: Boolean,
     onMood: (SpotMood) -> Unit,
     onOther: () -> Unit,
     onClose: () -> Unit,
@@ -105,7 +107,7 @@ fun ColumnScope.SpotlightCard(
 
     SheetHead("주인공 살리기", onClose)
     if (image == null) {
-        Box(Modifier.fillMaxWidth().height(280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(if (low) 148.dp else 280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
             Txt(words.getValue(if (studied == null) "reading" else "broken"), Type.Soft)
         }
         if (studied != null) {
@@ -114,7 +116,7 @@ fun ColumnScope.SpotlightCard(
         }
     } else {
         Box(
-            Modifier.align(Alignment.CenterHorizontally).heightIn(max = 320.dp).aspectRatio(image.width.toFloat() / image.height).clip(shape)
+            Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 148.dp else 320.dp).aspectRatio(image.width.toFloat() / image.height).clip(shape)
                 .semantics { contentDescription = "고칠 사진. 누른 곳을 주인공으로 정해요" }
                 .pointerInput(image) {
                     detectTapGestures {

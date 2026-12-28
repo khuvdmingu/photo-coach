@@ -217,23 +217,29 @@ fun Veil(image: ImageBitmap?) {
 
 /** 카메라 화면을 떠날 때 마지막 모습. 다음 카메라 화면(사진, 2초 영상)이 그림이 들어올 때까지 [Veil] 로 깔아 둔다 */
 object Parting {
+    /** 메인에서만 쓴다 */
+    private val batch by lazy { LookShader.Batch() }
     private var frame: ImageBitmap? = null
 
     fun leave(view: PreviewView?, params: LookParams) {
-        frame = view?.let { veilFrame(it, params) }
+        frame = view?.let { v -> veilShot(v)?.let { f -> runCatching { (if (params.isIdentity) f else batch.render(f, params)).asImageBitmap() }.getOrNull() } }
     }
 
     fun take(): ImageBitmap? = frame.also { frame = null }
 }
 
-/** [Veil] 에 쓸 지금 화면. 카메라 그림이 들어오고 있을 때만 */
-internal fun veilFrame(view: PreviewView, params: LookParams): ImageBitmap? {
+/** 카메라 그림이 들어오고 있을 때만 작게 뜬다 */
+private fun veilShot(view: PreviewView): android.graphics.Bitmap? {
     if (!view.streaming() || view.width <= 0) return null
     val w = 96
-    return runCatching {
-        val frame = view.smallFrame(w, (w * view.height.toFloat() / view.width).toInt().coerceAtLeast(1)) ?: return null
-        (if (params.isIdentity) frame else LookShader.render(frame, params)).asImageBitmap()
-    }.getOrNull()
+    return runCatching { view.smallFrame(w, (w * view.height.toFloat() / view.width).toInt().coerceAtLeast(1)) }.getOrNull()
+}
+
+/** [Veil] 에 쓸 지금 화면. 색은 다른 스레드에서 입혀 모드가 바뀌는 움직임을 붙잡지 않는다 */
+internal suspend fun veilFrame(view: PreviewView, params: LookParams): ImageBitmap? {
+    val frame = veilShot(view) ?: return null
+    if (params.isIdentity) return frame.asImageBitmap()
+    return withContext(Dispatchers.Default) { runCatching { LookShader.render(frame, params).asImageBitmap() }.getOrNull() }
 }
 
 /** 방금 찍은 화면을 작은 정사각형으로 뜬다. 색감도 같이 입힌다. [quarter] 만큼 거꾸로 돌려 바로 세워 둔다 */

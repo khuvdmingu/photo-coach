@@ -69,7 +69,7 @@ class ProValues(
  * 불투명한 카드 안에 담아 카메라 화면 위에 둔다.
  */
 @Composable
-fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
+fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, modifier: Modifier = Modifier, flash: Boolean = false, onTerm: (String) -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     val ft: (TextStyle) -> TextStyle = { it }
     Column(
@@ -106,6 +106,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 }
             }
         }
+        if (flash && v.manualOn && (tab == ProTab.ISO || tab == ProTab.SHUTTER)) Txt("직접 정한 동안에는 플래시가 터지지 않아요.", ft(Type.Meta))
         when (tab) {
             ProTab.ISO -> {
                 val r = v.manual

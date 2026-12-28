@@ -165,6 +165,23 @@ class VoiceParserTest {
         same(listOf(VoiceCmd.ClearLook), "초록 빼줘", "2011 정사각형 SNS 꺼줘")
     }
 
+    /** 두 자리로 말한 수를 끝 글자만 읽지 않는다. 타이머는 30초까지만 센다 */
+    @Test fun hearsWholeNumbers() {
+        same(listOf(VoiceCmd.Timer(7), VoiceCmd.Shoot), "칠 초 뒤에 찍어", "일곱 초 뒤 찍어줘")
+        same(listOf(VoiceCmd.Timer(15)), "타이머 십오 초", "타이머 열다섯 초", "타이머 15초")
+        same(listOf(VoiceCmd.Timer(25)), "타이머 이십오 초")
+        same(listOf(VoiceCmd.Timer(30)), "타이머 100초", "타이머 60초", "타이머 1분")
+        same(listOf(VoiceCmd.Timer(30), VoiceCmd.Shoot), "1분 뒤에 찍어")
+        same(listOf(VoiceCmd.Shoot), "3분 찍어줘", "생일 초 찍어줘")
+        same(listOf(VoiceCmd.Zoom(15f)), "십오 배")
+        same(listOf(VoiceCmd.Zoom(12f)), "열두 배")
+        same(listOf(VoiceCmd.Zoom(25f)), "이십오 배")
+        same(listOf(VoiceCmd.Zoom(50f)), "오십 배")
+        same(listOf(VoiceCmd.Zoom(2f)), "많이 두 배")
+        same(listOf(VoiceCmd.Zoom(20f)), "스무 배", "이십 배")
+        same(listOf(VoiceCmd.Zoom(1.5f)), "일점오배")
+    }
+
     @Test fun hearsWideRatioAndManual() {
         same(listOf(VoiceCmd.SetRatio(Ratio.R9_16)), "16대9로", "9대16")
         same(listOf(VoiceCmd.Mode(CaptureMode.PRO)), "수동으로", "프로 모드")

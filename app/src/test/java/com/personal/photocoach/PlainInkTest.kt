@@ -39,6 +39,14 @@ class PlainInkTest {
         for (c in listOf(Ink.TextSoft, Ink.TextFaint, Ink.OnSecondary)) assertTrue(contrast(c, Ink.Muted) >= 4.5f)
     }
 
+    /** 시트는 두 가지 색 모두 하얀 장면 위에서 읽혀야 한다 */
+    @Test fun sheetsReadOverAWhiteScene() {
+        for (plain in listOf(false, true)) {
+            Ink.plain = plain
+            for (c in listOf(Ink.Text, Ink.TextSoft, Ink.TextFaint, Ink.Primary)) assertTrue("$plain $c", contrast(c, Ink.Glass.compositeOver(Color.White)) >= 4.5f)
+        }
+    }
+
     /** 비치는 장면 위에는 버튼 바탕이 없으니 장면의 어둡기만으로 읽혀야 한다 */
     @Test fun readsOverTheBackdrop() {
         Ink.plain = true
