@@ -44,8 +44,8 @@ object Ink {
     val Warn get() = pick(0xFFF0B25A, 0xFFBDBDBD)
     val Danger = Color(0xFFFF7B72)
 
-    /** 카메라 위 유리 패널. 뒤가 흐려지지 않는 기기에서도 글이 읽히게 진하게 */
-    val Glass get() = Bg.copy(alpha = 0.62f)
+    /** 시트의 유리. 하얀 하늘이나 창을 겨눠도 옅은 설명 글이 4.5:1 로 읽히는 만큼 진하다 (PlainInkTest) */
+    val Glass get() = Bg.copy(alpha = 0.86f)
 
     /** 카메라 화면 위 안내 카드와 프로 패널. 투명한 화면이 아니면 뒤가 비치지 않는다. 투명할 때의 진하기는 하얀 장면 위에서 옅은 설명 글까지 4.5:1 로 읽히는 만큼 */
     val GlassSolid get() = if (plain) Color.Black.copy(alpha = 0.8f) else Card

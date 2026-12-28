@@ -35,6 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
+private class Opened(val image: ImageBitmap?)
+
 /** 이미 찍은 사진에 색감을 입혀 보고 새 사진으로 저장한다. 문장은 tips.json 의 recolor. 고른 사진은 건드리지 않는다 */
 @Composable
 fun ColumnScope.RecolorCard(
@@ -58,7 +60,9 @@ fun ColumnScope.RecolorCard(
     onSave: (LookParams) -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
-    val image by rememberPhoto(uri, 1080)
+    // null 은 아직 여는 중, 안이 비었으면 열지 못한 것이다
+    val opened by key(uri) { produceState<Opened?>(null, uri) { value = Opened(openPhoto(context, uri, 1080)) } }
+    val image = opened?.image
     val edited by produceState(false, uri) { value = withContext(Dispatchers.IO) { PostProcess.edited(context, uri) } }
     // 즐겨찾기가 있으면 거기서 시작한다. 묶음 이름은 "pick", "fav", 나머지는 LookGroup 의 id
     var shelf by remember { mutableStateOf(if (favorites.isNotEmpty()) "fav" else "pick") }
@@ -102,7 +106,7 @@ fun ColumnScope.RecolorCard(
     SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = image
     if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 252.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
-        Txt(words.getValue("reading"), Type.Soft)
+        Txt(words.getValue(if (opened == null) "reading" else "broken"), Type.Soft)
     } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 132.dp else 252.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
         Image(photo, if (look == null) "고른 사진" else "고른 사진에 " + look?.title + " 색감을 입힌 모습", Modifier.fillMaxSize().graphicsLayer {
             clip = true

@@ -154,7 +154,14 @@ object VlogExport {
             // 취소된 뒤에는 돌려주는 값이 버려지므로 결과는 이 안에서 [onSaved] 로 넘긴다
             withContext(NonCancellable) {
                 val uri = withContext(Dispatchers.IO) { publish(context, temp, clips.first()) }
-                onSaved(uri, if (muted) "done_muted" else if (plain) "done_plain" else if (smaller) "done_smaller" else "done")
+                onSaved(uri, when {
+                    muted && smaller -> "done_muted_smaller"
+                    muted -> "done_muted"
+                    plain && smaller -> "done_plain_smaller"
+                    plain -> "done_plain"
+                    smaller -> "done_smaller"
+                    else -> "done"
+                })
             }
         } finally {
             desk.close(temp)

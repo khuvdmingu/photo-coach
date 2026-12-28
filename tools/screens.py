@@ -1147,7 +1147,7 @@ def motion():
     # 앱 아이콘을 길게 눌러 여는 바로 가기
     log("바로 가기: " + " ".join(sorted(set(re.findall(r"id=(vlog|practice)", adb("shell", "dumpsys", "shortcut"))))))
     for name, sign in (("practice", "용어 찾기"), ("vlog", "2초 찍기")):
-        adb("shell", "am", "start", "-n", APP + "/.MainActivity", "--es", "open", name)
+        adb("shell", "am", "start", "-f", "0x10008000", "-n", APP + "/.ShortcutActivity", "--es", "open", name)
         time.sleep(5)
         seen(sign, "바로 가기 " + name)
     shot("shortcut_vlog")
@@ -1235,7 +1235,7 @@ def race():
     at = find("사진 찍기", exact=True)
     if at:
         before = photos()
-        adb("shell", "input tap %d %d; input keyevent HOME; am start -n %s/.MainActivity --es open practice" % (*at, APP))
+        adb("shell", "input tap %d %d; input keyevent HOME; am start -f 0x10008000 -n %s/.ShortcutActivity --es open practice" % (*at, APP))
         time.sleep(12)
         log("찍자마자 나가서 바로 가기: 늘어난 사진 %d장" % (photos() - before))
         shot("race_shortcut")
@@ -1396,7 +1396,7 @@ def safe():
         movies = lambda: len([m for m in adb("shell", "ls", "/sdcard/Movies/PhotoCoach").split() if m.endswith(".mp4")])
         before = movies()
         if tap("잇기", exact=True, wait=2):
-            adb("shell", "input keyevent HOME; sleep 1; am start -n %s/.MainActivity --es open practice" % APP)
+            adb("shell", "input keyevent HOME; sleep 1; am start -f 0x10008000 -n %s/.ShortcutActivity --es open practice" % APP)
             time.sleep(4)
             shot("safe_export_shortcut")
             until("영상 보기", "만들지 못했어요", seconds=150)

@@ -69,6 +69,27 @@ class SceneTest {
         assertNull(memory.road)
     }
 
+    /** 한 번 엉뚱하게 읽어도 선이 사라지지 않는다. 잇따라 두 번이면 지운다 */
+    @Test fun roadSurvivesOneOddReading() {
+        fun at(x: Float) = Road(Spot(x, .4f), Spot(0f, 1f), Spot(1f, 1f))
+        val memory = RoadMemory()
+        for (x in listOf(.5f, .5f, .8f)) memory.add(at(x))
+        assertEquals(.5f, requireNotNull(memory.road).point.x, 0.001f)
+        memory.add(at(.5f))
+        assertNotNull(memory.road)
+        memory.add(at(.8f))
+        memory.add(at(.2f))
+        assertNull(memory.road)
+    }
+
+    /** 멀리 있는 둘도 혼자일 때처럼 넓게 밝힌다 */
+    @Test fun distantCoupleGlowsAsWideAsOne() {
+        fun small(x: Float) = Subject(Subject.PERSON, .9f, Area(x, .5f, x + .05f, .65f))
+        val one = requireNotNull(Spotlight.auto(listOf(small(.45f))))
+        val two = requireNotNull(Spotlight.auto(listOf(small(.45f), small(.51f))))
+        assertTrue(two.rx >= one.rx - 0.001f)
+    }
+
     @Test fun decodesModelOutput() {
         val a = SubjectDecoder.anchors
         assertEquals(19206 * 4, a.size)
@@ -161,7 +182,7 @@ class SceneTest {
     @Test fun findsHorizonAndAims() {
         val r = Random(5)
         fun sea(y: Int) = IntArray(w * h) { (if (it / w < y) 190 else 90) + r.nextInt(-5, 6) }
-        assertEquals(0.4f, requireNotNull(HorizonFinder.find(sea(51), w, h)), 0.03f)
+        assertEquals(0.4f, requireNotNull(HorizonFinder.find(sea(51), w, h)), 0.005f)
         assertNull("벽", HorizonFinder.find(IntArray(w * h) { 180 }, w, h))
         assertNull("블라인드", HorizonFinder.find(IntArray(w * h) { if (it / w % 30 < 15) 200 else 80 }, w, h))
         assertNull("공", HorizonFinder.find(IntArray(w * h) {

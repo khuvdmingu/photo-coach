@@ -1,6 +1,7 @@
 package com.personal.photocoach.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -161,8 +162,11 @@ fun keepLastWords(text: String): String = text.split('\n').joinToString("\n") { 
     val at = line.lastIndexOf(' ')
     if (line.length < 16 || at <= 0 || line.length - at - 1 > 5) return@joinToString line
     // 앞 낱말까지 길면 붙인 덩어리가 커져 오른쪽이 휑하게 빈다
-    val before = line.lastIndexOf(' ', at - 1)
-    if (at - before - 1 > 8) line else line.substring(0, at) + '\u00A0' + line.substring(at + 1)
+    var before = line.lastIndexOf(' ', at - 1)
+    if (at - before - 1 > 8) return@joinToString line
+    // "가 봐요." 처럼 붙여도 짧으면 하나 더 붙인다
+    if (line.length - before - 1 < 6 && before > 0) before = line.lastIndexOf(' ', before - 1)
+    line.substring(0, before + 1) + line.substring(before + 1).replace(' ', '\u00A0')
 }
 
 /** 글자. 넘치면 말줄임 */
@@ -174,8 +178,10 @@ fun Txt(
     color: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    // 글씨를 아주 크게 쓰면 붙인 두 낱말이 줄보다 길어져 낱말 가운데에서 끊긴다
+    val big = LocalDensity.current.fontScale > 1.3f
     BasicText(
-        text = if (maxLines == 1) text else remember(text) { keepLastWords(text) },
+        text = if (maxLines == 1 || big) text else remember(text) { keepLastWords(text) },
         modifier = modifier,
         style = (if (color == Color.Unspecified) style else style.copy(color = color)).merge(KoreanWrap),
         overflow = TextOverflow.Ellipsis,
@@ -259,14 +265,17 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
 
 /** 고르기 칩 (장면, 배율, 색 프리셋) */
 @Composable
-fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, /** 이미 해낸 것이면 화면 읽기가 읽을 말. 귀퉁이에 체크도 붙는다 */ done: String? = null, onClick: () -> Unit) {
     // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
     val picked by animateFloatAsState(if (selected) 1f else 0f, tween(140), label = "chip")
     val fill = lerp(Ink.Muted, Ink.Primary, picked)
     // 글자색까지 서서히 바꾸면 중간에 바탕과 같은 색이 되어 글자가 사라진다. 반을 넘을 때 한 번에 바꾼다
     val ink = if (picked > 0.5f) Ink.OnPrimary else Ink.Text
     // 보이는 칩은 36dp 쯤이지만 누르는 자리는 44dp 다
-    Box(modifier.semantics { this.selected = selected }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.semantics {
+        this.selected = selected
+        if (done != null) stateDescription = done
+    }.press(onClick).heightIn(min = 44.dp).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
     Box(
         Modifier
             .clip(CircleShape)
@@ -276,6 +285,9 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
         contentAlignment = Alignment.Center,
     ) {
         Txt(label, Type.Label, color = ink, maxLines = 1)
+    }
+    if (done != null) Box(Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(Ink.Good), contentAlignment = Alignment.Center) {
+        Icon(Ic.Check, tint = Ink.Bg, size = 12.dp)
     }
     }
 }
@@ -451,6 +463,8 @@ fun BoxScope.Sheet(
                     .navigationBarsPadding()
                     // 글을 쓰는 시트(2초 영상 제목)가 자판에 가리지 않게
                     .imePadding()
+                    // 사진을 다 읽거나 답이 나와 길이가 달라질 때 한 번에 튀지 않는다
+                    .animateContentSize(spring(stiffness = 700f))
                     .verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             ) {

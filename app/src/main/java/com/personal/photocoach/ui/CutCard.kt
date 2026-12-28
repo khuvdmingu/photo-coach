@@ -80,7 +80,8 @@ fun ColumnScope.CutCard(
 ) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val opened by produceState<ToCut?>(null, uri) { value = withContext(Dispatchers.IO) { openToCut(context, uri) } }
+    // 다른 사진을 고르면 앞 사진이 남지 않게 새로 만든다
+    val opened by key(uri) { produceState<ToCut?>(null, uri) { value = withContext(Dispatchers.IO) { openToCut(context, uri) } } }
     var cut by remember(uri) { mutableStateOf(Cut(turn = known ?: 0f)) }
     var before by remember(uri) { mutableStateOf(false) }
     /** 저절로 맞추기의 결과: 아직이면 null, 찾았으면 true */

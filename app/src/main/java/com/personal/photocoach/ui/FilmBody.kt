@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -290,8 +291,13 @@ fun PrintCard(print: Print, quarter: Int, modifier: Modifier = Modifier, onOpen:
                 contentDescription = "방금 찍은 사진",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.weight(1f).fillMaxWidth()
-                    .graphicsLayer { alpha = 0.15f + 0.85f * dev.value }
-                    .blur(((1f - dev.value) * 20f).dp),
+                    // 값은 그릴 때만 읽는다. 인화되는 동안 카드를 프레임마다 다시 짜지 않는다
+                    .graphicsLayer {
+                        alpha = 0.15f + 0.85f * dev.value
+                        val r = (1f - dev.value) * 20.dp.toPx()
+                        renderEffect = if (r > 0.5f) BlurEffect(r, r, TileMode.Clamp) else null
+                        clip = true
+                    },
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Txt(print.title, Type.Label.copy(fontSize = 14.sp), Modifier.weight(1f), color = Ink.Warn, maxLines = 1)
