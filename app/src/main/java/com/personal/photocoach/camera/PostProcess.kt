@@ -4,21 +4,26 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.graphics.toArgb
+import com.personal.photocoach.coach.Cut
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.SpotMood
-import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.Photo
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 찍은 사진(카메라가 저장한 JPEG)에 색감을 입혀 다시 저장한다.
@@ -26,7 +31,7 @@ import java.util.Locale
  * 원래 사진 정보(찍은 시각, 기기, 노출)는 EXIF 로 옮겨 적는다.
  */
 object PostProcess {
-    internal val STAMP get() = Ink.Warn.toArgb()
+    internal val STAMP get() = Photo.Stamp.toArgb()
 
     /** 비트맵 하나가 이보다 크면 그리기에서 막히므로 줄여서 연다 (100MB 제한 아래) */
     private const val MAX_BYTES = 90_000_000L
@@ -123,9 +128,81 @@ object PostProcess {
     fun recolor(context: Context, uri: Uri, params: LookParams): Uri? =
         apply(context, uri, params, cinema = null, keepOriginal = true, label = params.look?.id ?: "", name = nameOf(context, uri), screenTurn = 0)
 
-    /** 이 앱이 이미 고쳐 저장한 사진인가. 그 위에 또 입히면 색이 겹친다 */
+    /** 자를 그림. [w], [h] 는 바로 선 사진 전체의 크기, [left], [top] 은 [bmp] 가 그 안에서 시작하는 자리, [k] 는 [bmp] 가 몇 배로 열렸는지 */
+    private class Piece(val bmp: Bitmap, val left: Float, val top: Float, val k: Float, val w: Float, val h: Float)
+
+    /**
+     * 바로 세우고 자른다. 고른 사진은 그대로 두고 새 사진으로 저장한다.
+     * @param onShrunk 사진이 너무 커서 원래보다 줄여 저장했다
+     */
+    fun cut(context: Context, uri: Uri, cut: Cut, onShrunk: () -> Unit = {}): Uri? {
+        val opened = open(context, uri) ?: return null
+        val whole = opened.bmp
+        // 밝기 지도는 비율로 옮기므로 줄여 연 사진에서 읽어도 된다. 지도를 못 옮겨도 사진은 저장한다
+        val light = hdrOf(whole)
+        val moved = if (Build.VERSION.SDK_INT >= 34) runCatching { light?.cut(cut, whole.width, whole.height) }.getOrNull() else null
+        val p = (if (opened.shrunk) sharper(context, uri, opened, cut)?.also { whole.recycle() } else null)
+            ?: Piece(whole, 0f, 0f, 1f, whole.width.toFloat(), whole.height.toFloat())
+        if (opened.shrunk && (p.bmp === whole || p.k < 0.99f)) onShrunk()
+        val f = cut.frame(p.w, p.h)
+        val out = Bitmap.createBitmap(side(f.halfW * p.k), side(f.halfH * p.k), Bitmap.Config.ARGB_8888)
+        val x = (f.cx - p.left) * p.k
+        val y = (f.cy - p.top) * p.k
+        val m = Matrix()
+        if (abs(cut.turn) < 0.05f) {
+            // 돌리지 않으면 픽셀을 그대로 옮긴다. 반 픽셀 어긋나면 사진 전체가 조금 흐려진다
+            m.postTranslate((out.width / 2f - x).roundToInt().toFloat(), (out.height / 2f - y).roundToInt().toFloat())
+        } else {
+            m.postTranslate(-x, -y)
+            m.postRotate(cut.turn)
+            m.postTranslate(out.width / 2f, out.height / 2f)
+        }
+        Canvas(out).drawBitmap(p.bmp, m, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        p.bmp.recycle()
+        if (Build.VERSION.SDK_INT >= 34) runCatching { moved?.onto(out) }
+        // 색을 고쳤던 사진이면 그 표시를 이어 적는다. 그래야 또 입힐 때 겹친다고 알릴 수 있다
+        val label = opened.made?.takeIf(::colored)?.removePrefix(MADE)?.trim() ?: "cut"
+        return save(context, out, opened.tags, nameOf(context, uri) + "_cut", label)
+    }
+
+    /** 반쪽 크기에서 픽셀 수로. 2299.999 가 2299 로 잘리지 않게 한다 */
+    private fun side(half: Float) = (half * 2 + 0.01f).toInt().coerceAtLeast(1)
+
+    /** 줄여서 연 큰 사진에서 남길 자리만 더 크게 다시 연다. 더 크게 열 수 없으면 null */
+    private fun sharper(context: Context, uri: Uri, o: Opened, cut: Cut): Piece? {
+        if (o.flipped) return null
+        return runCatching {
+            val lying = o.deg % 180 != 0
+            val w = if (lying) o.rawH else o.rawW
+            val h = if (lying) o.rawW else o.rawH
+            val box = cut.box(w, h)
+            var sample = 1
+            while (box.w.toLong() / sample * (box.h.toLong() / sample) * 4L > MAX_BYTES) sample *= 2
+            if (sample >= o.sample) return null
+            val raw = box.toRaw(o.deg, o.rawW, o.rawH)
+            @Suppress("DEPRECATION")
+            val reader = context.contentResolver.openInputStream(uri)?.use { BitmapRegionDecoder.newInstance(it, false) } ?: return null
+            val part = try {
+                reader.decodeRegion(Rect(raw.left, raw.top, raw.right, raw.bottom), BitmapFactory.Options().apply {
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                    inSampleSize = sample
+                }) ?: return null
+            } finally {
+                reader.recycle()
+            }
+            val up = turned(part, o.deg.toFloat())
+            Piece(up, box.left.toFloat(), box.top.toFloat(), up.width.toFloat() / box.w, w.toFloat(), h.toFloat())
+        }.getOrNull()
+    }
+
+    private const val MADE = "PhotoCoach"
+
+    /** 이 앱이 색을 고쳤다는 표시인가. 자르기만 한 것("PhotoCoach cut")은 아니다 */
+    private fun colored(software: String) = software.startsWith(MADE) && !software.endsWith(" cut")
+
+    /** 이 앱이 이미 색을 고쳐 저장한 사진인가. 그 위에 또 입히면 색이 겹친다 */
     fun edited(context: Context, uri: Uri): Boolean = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_SOFTWARE) }?.startsWith("PhotoCoach") == true
+        context.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_SOFTWARE) }?.let(::colored) == true
     }.getOrDefault(false)
 
     /** 메모리가 모자라 밝기 지도를 못 읽어도 사진은 저장한다 */
@@ -157,12 +234,12 @@ object PostProcess {
             (photo.width + pad * 2).toInt(), (photo.height + pad * 2 + rows.size * rowH + pad * 0.6f).toInt(), Bitmap.Config.ARGB_8888,
         )
         val c = Canvas(out)
-        c.drawColor(Ink.Text.toArgb())
+        c.drawColor(Photo.Paper.toArgb())
         c.drawBitmap(photo, pad, pad, null)
         val bottom = pad + photo.height
         photo.recycle()
-        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ink.Secondary.toArgb(); alpha = 170; textSize = 2.6f * unit }
-        val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ink.OnPrimary.toArgb(); typeface = Typeface.DEFAULT_BOLD }
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Photo.Small.toArgb(); alpha = 170; textSize = 2.6f * unit }
+        val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Photo.Big.toArgb(); typeface = Typeface.DEFAULT_BOLD }
         val column = (out.width - pad * 3) / 2f
         rows.forEachIndexed { r, row ->
             row.forEachIndexed { i, (name, value) ->
@@ -181,9 +258,15 @@ object PostProcess {
 
     /**
      * 바로 세운 사진과 새 사진에 옮겨 적을 EXIF.
-     * [shrunk] 는 너무 커서 줄여 열었는지, [gainmap] 은 원본이 Ultra HDR 인지 (둘 다 원본을 지우면 잃는 것)
+     * [sample] 이 1 보다 크면 너무 커서 그만큼 줄여 연 것이고, [gainmap] 은 원본이 Ultra HDR 인지 (둘 다 원본을 지우면 잃는 것).
+     * [rawW], [rawH] 는 파일에 누워 있는 그대로의 크기, [deg] 와 [flipped] 는 바로 세우려고 돌리고 뒤집은 것. [made] 는 어느 앱이 만들었다는 표시
      */
-    private class Opened(val bmp: Bitmap, val tags: Map<String, String>, val shrunk: Boolean, val gainmap: Boolean)
+    private class Opened(
+        val bmp: Bitmap, val tags: Map<String, String>, val sample: Int, val gainmap: Boolean,
+        val rawW: Int, val rawH: Int, val deg: Int, val flipped: Boolean, val made: String?,
+    ) {
+        val shrunk get() = sample > 1
+    }
 
     private fun open(context: Context, uri: Uri): Opened? {
         val cr = context.contentResolver
@@ -191,10 +274,12 @@ object PostProcess {
         // 1) 원래 EXIF 읽기
         val tags = mutableMapOf<String, String>()
         var orientation = ExifInterface.ORIENTATION_NORMAL
+        var made: String? = null
         cr.openInputStream(uri)?.use { input ->
             val exif = ExifInterface(input)
             orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
             for (t in exifTags) exif.getAttribute(t)?.let { tags[t] = it }
+            made = exif.getAttribute(ExifInterface.TAG_SOFTWARE)
         }
 
         // 2) 열기 (너무 크면 줄여서)
@@ -211,12 +296,17 @@ object PostProcess {
 
         // 3) 방향 바로 세우기
         val deg = when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> 0f
+            ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_TRANSPOSE -> 90
+            ExifInterface.ORIENTATION_ROTATE_180, ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180
+            ExifInterface.ORIENTATION_ROTATE_270, ExifInterface.ORIENTATION_TRANSVERSE -> 270
+            else -> 0
         }
-        return Opened(turned(bmp, deg), tags, shrunk = sample > 1, gainmap = gainmap)
+        // 다른 앱의 셀카처럼 거울에 비친 채 적힌 사진은 돌린 다음 좌우를 뒤집는다
+        val flipped = orientation in listOf(
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL, ExifInterface.ORIENTATION_FLIP_VERTICAL,
+            ExifInterface.ORIENTATION_TRANSPOSE, ExifInterface.ORIENTATION_TRANSVERSE,
+        )
+        return Opened(turned(bmp, deg.toFloat(), flipped), tags, sample, gainmap, bounds.outWidth, bounds.outHeight, deg, flipped, made)
     }
 
     /** 완성본을 공개할 때까지 미완성으로 둔다. 실패하면 그 항목만 지운다. [out] 은 쓰고 비운다 */
@@ -274,10 +364,13 @@ object PostProcess {
         return b
     }
 
-    /** 시계 방향으로 돌린다. 돌렸으면 앞의 것은 비운다 */
-    private fun turned(src: Bitmap, deg: Float): Bitmap {
-        if (deg == 0f) return src
-        val m = Matrix().apply { postRotate(deg) }
+    /** 시계 방향으로 돌리고, [flip] 이면 좌우를 뒤집는다. 바꿨으면 앞의 것은 비운다 */
+    private fun turned(src: Bitmap, deg: Float, flip: Boolean = false): Bitmap {
+        if (deg == 0f && !flip) return src
+        val m = Matrix().apply {
+            postRotate(deg)
+            if (flip) postScale(-1f, 1f)
+        }
         val r = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
         if (r !== src) src.recycle()
         return r

@@ -2,6 +2,9 @@ package com.personal.photocoach.ui
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -46,6 +49,8 @@ fun ColumnScope.RecolorCard(
     /** 카메라에서 피부색 지키기를 켜 두었으면 여기서도 켠 채로 연다 */
     skinAtStart: Boolean,
     saving: Boolean,
+    /** 저장하지 못했으면 그 말 */
+    unsaved: String?,
     /** 가로로 들어 시트가 낮다. 사진을 줄여 색감 칸이 같이 보이게 한다 */
     low: Boolean,
     onOther: () -> Unit,
@@ -63,6 +68,9 @@ fun ColumnScope.RecolorCard(
     var skin by remember(uri) { mutableStateOf(skinAtStart) }
     var before by remember(uri) { mutableStateOf(false) }
     val params = LookParams(look, amount, warmth, skin = skin)
+    // 카메라에서 색감을 고를 때처럼 원래 색에서 물든다. 저장하는 값은 늘 고른 그대로다
+    val wash = remember(look?.id) { Animatable(0f) }
+    LaunchedEffect(wash) { wash.animateTo(1f, tween(420, easing = LinearOutSlowInEasing)) }
     val list = remember(shelf, looks, picks, favorites) {
         when (shelf) {
             "pick" -> picks.mapNotNull { id -> looks.firstOrNull { it.id == id } }
@@ -91,19 +99,15 @@ fun ColumnScope.RecolorCard(
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt(words.getValue("title"), Type.Title, Modifier.weight(1f))
-        LinkButton("다른 사진", onClick = onOther)
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead(words.getValue("title"), onClose) { LinkButton("다른 사진", onClick = onOther) }
     val photo = image
-    if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
+    if (photo == null) Box(Modifier.fillMaxWidth().height(if (low) 132.dp else 252.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
         Txt(words.getValue("reading"), Type.Soft)
-    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 132.dp else 300.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
+    } else Box(Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 132.dp else 252.dp).aspectRatio(photo.width.toFloat() / photo.height).clip(shape)) {
         Image(photo, if (look == null) "고른 사진" else "고른 사진에 " + look?.title + " 색감을 입힌 모습", Modifier.fillMaxSize().graphicsLayer {
             clip = true
             renderEffect = if (before || params.isIdentity || size.width < 1f || size.height < 1f) null
-            else LookShader.photoEffect(params, size.width, size.height).asComposeRenderEffect()
+            else LookShader.photoEffect(if (wash.value >= 1f || look == null) params else params.copy(amount = amount * wash.value), size.width, size.height).asComposeRenderEffect()
         })
     }
     VGap(12.dp)
@@ -141,8 +145,10 @@ fun ColumnScope.RecolorCard(
     }
     WarmthSlider(warmth) { warmth = it; before = false }
     VGap(12.dp)
+    Unsaved(unsaved)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(
-        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth().dim(!ready), tone = Tone.PRIMARY, height = 48.dp,
-    ) { if (ready) onSave(params) }
+        if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth(), tone = Tone.PRIMARY, height = 48.dp,
+        enabled = ready, busy = saving,
+    ) { onSave(params) }
 }

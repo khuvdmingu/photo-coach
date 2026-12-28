@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -443,9 +445,9 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
             Txt(label, Type.Label, Modifier.weight(1f), color = if (aim?.aligned == true) Ink.Good else Ink.Text)
             if (session.applied) LinkButton("다시 맞추기") { session.select(null) }
             else if (aim != null && aim.aligned && aim.scale > 1.01f) {
-                PillButton(zoomLabel(aim.proposed) + " 적용", tone = Tone.PRIMARY, height = 40.dp) { apply(aim.proposed) }
+                PillButton(zoomLabel(aim.proposed) + " 적용", tone = Tone.PRIMARY, height = 44.dp) { apply(aim.proposed) }
             } else LinkButton("다시 찾기") { session.manual = null; session.select(null) }
-            Box(Modifier.semantics { contentDescription = "구도 안내 끄기" }.press { session.toggle() }.size(40.dp),
+            Box(Modifier.semantics { contentDescription = "구도 안내 끄기" }.press { session.toggle() }.size(44.dp),
                 contentAlignment = Alignment.Center) { Icon(Ic.Close, size = 20.dp) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -459,7 +461,7 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
         VGap(8.dp)
         // 사용자가 구도를 직접 골랐으면 그 구도의 설명을, 추천이면 까닭을 보여 준다
         val why = session.reason?.takeIf { session.manual == null }?.let { reasons[it] }
-        Txt(why ?: if (!session.applied && aim != null && !aim.aligned) "초록 점을 원에 맞춰요. 다른 곳을 눌러 바꿀 수 있어요." else note[1],
+        Txt(why ?: if (!session.applied && aim != null && !aim.aligned) "점을 원에 맞춰요. 다른 곳을 눌러 바꿀 수 있어요." else note[1],
             Type.Meta, color = Ink.Text)
     }
 }
@@ -493,7 +495,9 @@ fun HdrWindow(photo: ImageBitmap?) {
     }
 }
 
-data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson)
+data class ShotInfo(val uri: Uri, val guide: LayoutGuide?, val zoom: Float, val look: String, val lesson: Lesson,
+    /** 찍을 때 폰이 기울어 있었으면 바로 세울 각도 ([Cut.turnFor]) */
+    val turn: Float? = null)
 
 @Composable
 fun ColumnScope.ShotCard(
@@ -509,6 +513,8 @@ fun ColumnScope.ShotCard(
     onSeries: () -> Unit,
     /** 다른 색감을 입혀 보기 */
     onRecolor: () -> Unit,
+    /** 바로 세우고 자르기 */
+    onCut: () -> Unit,
     onCard: (List<Pair<String, String>>) -> Unit,
     /** 해 보기로 찍은 사진이면 그 용어 */
     tried: Term? = null,
@@ -520,11 +526,8 @@ fun ColumnScope.ShotCard(
     var lines by remember { mutableStateOf(true) }
     val image by rememberPhoto(shot.uri, 1080)
     HdrWindow(image)
-    val tall = if (low) 144.dp else 240.dp
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("돌아보기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = close)
-    }
+    val tall = if (low) 144.dp else 208.dp
+    SheetHead("돌아보기", close)
     // 사진이 열리기 전에도 자리를 잡아 두어 아래 글이 밀리지 않게 한다
     if (image == null) Box(Modifier.fillMaxWidth().height(tall).clip(SquircleShape(Radii.Field, Radii.SMOOTHING)).background(Ink.Muted))
     image?.let { bitmap ->
@@ -537,7 +540,6 @@ fun ColumnScope.ShotCard(
     // 사진에 그린 선이라 사진 바로 밑에 둔다
     Row(Modifier.offset(x = (-12).dp)) {
         LinkButton("크게 보기", onClick = onZoom)
-        LinkButton("색감 바꾸기", onClick = onRecolor)
         if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
     }
     tried?.let { t ->
@@ -553,6 +555,13 @@ fun ColumnScope.ShotCard(
         Row(Modifier.offset(x = (-12).dp)) { LinkButton("한 번 더 해 보기", color = Ink.Primary) { onAgain(t) } }
         VGap(8.dp)
     }
+    // 이미 찍은 사진도 고칠 수 있으니 다음에 해 볼 것보다 먼저 보인다
+    if (shot.turn != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        Txt(words.getValue("leaning"), Type.Body, Modifier.weight(1f))
+        HGap(8.dp)
+        PillButton("바로 세우기", height = 44.dp, onClick = onCut)
+    }
+    if (shot.turn != null) VGap(12.dp)
     val l = shot.lesson
     if (l.good) {
         Txt(words.getValue("good"), Type.Body)
@@ -591,14 +600,32 @@ fun ColumnScope.ShotCard(
     )
     Txt(facts.joinToString(", "), Type.Meta)
     VGap(8.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton("주인공 살리기", Modifier.weight(1f), tone = Tone.PRIMARY, height = 44.dp, onClick = onSpotlight)
-        PillButton("자리 바꿔 찍기", Modifier.weight(1f), height = 44.dp, onClick = onSeries)
+    // 이 사진으로 할 수 있는 일은 한 줄에 모은다. 모두 새 사진으로 저장하고, 닫으면 여기로 돌아온다
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ToolTile(Ic.CenterFocusStrong, "주인공 살리기", Modifier.weight(1f), onSpotlight)
+        ToolTile(Ic.Palette, "색감 바꾸기", Modifier.weight(1f), onRecolor)
+        ToolTile(Ic.AspectRatio, "자르기", Modifier.weight(1f), onCut)
+        ToolTile(Ic.Label, "결과 카드 만들기", Modifier.weight(1f)) { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
     }
-    VGap(4.dp)
-    Row(Modifier.offset(x = (-12).dp)) {
-        LinkButton("결과 카드 만들기") { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
+    VGap(8.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PillButton("자리 바꿔 찍기", Modifier.weight(1f), height = 44.dp, onClick = onSeries)
+        HGap(4.dp)
         LinkButton("갤러리에서 보기", onClick = gallery)
+    }
+}
+
+/** 그림과 이름이 있는 네모 버튼. 네 개를 나란히 둔다 */
+@Composable
+private fun ToolTile(icon: ImageVector, name: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    Column(modifier.press(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(52.dp).clip(shape).background(Ink.Secondary), contentAlignment = Alignment.Center) {
+            Icon(icon, tint = Ink.Primary, size = 24.dp)
+        }
+        VGap(4.dp)
+        // 두 줄짜리 이름이 섞여도 줄이 어긋나지 않게 위에 맞춘다
+        Txt(name, Type.Meta.copy(color = Ink.Text, textAlign = TextAlign.Center), Modifier.fillMaxWidth(), maxLines = 2)
     }
 }
 

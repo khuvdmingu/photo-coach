@@ -20,11 +20,14 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,6 +121,18 @@ fun Modifier.recoil(shots: Int): Modifier {
     return graphicsLayer {
         scaleX = kick.value
         scaleY = kick.value
+    }
+}
+
+/** 화면 가운데에 잠깐 떴다 사라지는 이름. 폰을 든 방향([rot])으로 바로 세운다 */
+@Composable
+fun NameFlash(name: String?, rot: Float, modifier: Modifier = Modifier) {
+    val shown = keepLast(name)
+    AnimatedVisibility(name != null, modifier, enter = fadeIn(tween(90)) + scaleIn(tween(140), initialScale = 0.92f), exit = fadeOut(tween(260))) {
+        if (shown != null) Txt(
+            shown, Type.Title,
+            Modifier.graphicsLayer { rotationZ = rot }.clip(CircleShape).background(Ink.GlassSolid).padding(horizontal = 20.dp, vertical = 12.dp),
+        )
     }
 }
 

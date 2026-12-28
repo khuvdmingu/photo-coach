@@ -4,7 +4,18 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -20,6 +31,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,11 +61,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentWithReceiverOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Alignment
@@ -62,6 +79,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -83,6 +101,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** 값이 걸리는 자리(막대의 끝과 가운데)나 켜고 끌 때 손끝에 톡. 진동을 꺼 두었으면 아무것도 하지 않는다. 카메라 화면이 채운다 */
+val LocalTap = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** 눌렀다 떼면 살짝 눌렸다 튕기는 공통 누름 효과 (Duo, Scribe 와 같은 느낌) */
 @Composable
@@ -145,6 +166,9 @@ fun PillButton(
     modifier: Modifier = Modifier,
     tone: Tone = Tone.SECONDARY,
     height: Dp = 56.dp,
+    enabled: Boolean = true,
+    /** 하던 일이 끝나기를 기다리는 중. 이름 앞에 도는 표시가 나온다 */
+    busy: Boolean = false,
     onClick: () -> Unit,
 ) {
     val bg = when (tone) {
@@ -159,7 +183,9 @@ fun PillButton(
     }
     Row(
         modifier
-            .press(onClick)
+            .then(if (enabled) Modifier else Modifier.semantics { disabled() })
+            .dim(!enabled && !busy)
+            .press { if (enabled && !busy) onClick() }
             .height(height)
             .clip(CircleShape)
             .background(bg)
@@ -168,7 +194,21 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
+        if (busy) {
+            Spinner(fg)
+            HGap(8.dp)
+        }
         Txt(label, Type.Label, color = fg, maxLines = 1)
+    }
+}
+
+/** 버튼 안의 도는 표시 */
+@Composable
+private fun Spinner(color: Color) {
+    val turn by rememberInfiniteTransition(label = "busy").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "busy")
+    Canvas(Modifier.size(16.dp)) {
+        val w = 2.dp.toPx()
+        drawArc(color, turn, 270f, false, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
     }
 }
 
@@ -183,24 +223,30 @@ fun LinkButton(label: String, color: Color = Ink.OnSecondary, onClick: () -> Uni
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Txt(label, Type.Label.copy(fontSize = 14.sp), color = color, maxLines = 1)
+        Txt(label, Type.Label, color = color, maxLines = 1)
     }
 }
 
 /** 고르기 칩 (장면, 배율, 색 프리셋) */
 @Composable
 fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
+    val picked by animateFloatAsState(if (selected) 1f else 0f, tween(140), label = "chip")
+    val fill = lerp(Ink.Muted, Ink.Primary, picked)
+    // 글자색까지 서서히 바꾸면 중간에 바탕과 같은 색이 되어 글자가 사라진다. 반을 넘을 때 한 번에 바꾼다
+    val ink = if (picked > 0.5f) Ink.OnPrimary else Ink.Text
+    // 보이는 칩은 36dp 쯤이지만 누르는 자리는 44dp 다
+    Box(modifier.semantics { this.selected = selected }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
     Box(
-        modifier
-            .press(onClick)
+        Modifier
             .clip(CircleShape)
-            .semantics { this.selected = selected }
-            .background(if (selected) Ink.Primary else Ink.Muted)
+            .background(fill)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Txt(label, Type.Label.copy(fontSize = 14.sp), color = if (selected) Ink.OnPrimary else Ink.Text, maxLines = 1)
+        Txt(label, Type.Label, color = ink, maxLines = 1)
+    }
     }
 }
 
@@ -230,7 +276,7 @@ fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: Strin
                     inner()
                 }
                 if (icon != null && value.isNotEmpty()) Box(
-                    Modifier.semantics { contentDescription = "지우기" }.press { onChange("") }.size(40.dp), contentAlignment = Alignment.Center,
+                    Modifier.semantics { contentDescription = "지우기" }.press { onChange("") }.size(44.dp), contentAlignment = Alignment.Center,
                 ) { Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp) }
             }
         },
@@ -311,6 +357,9 @@ fun BoxScope.Sheet(
 ) {
     val dismiss by rememberUpdatedState(onDismiss)
     BackHandler(enabled = visible) { dismiss() }
+    // 연 채로 폰을 눕히면 시트가 옆으로 옮겨 간다. 맞추던 값과 움직임이 처음으로 돌아가지 않게 안의 것을 그대로 들고 옮긴다
+    val body by rememberUpdatedState(content)
+    val inside = remember { movableContentWithReceiverOf<ColumnScope> { body() } }
     val scope = rememberCoroutineScope()
     val flick = with(LocalDensity.current) { 700.dp.toPx() }
     val pull = remember { SheetPull(scope, flick) { dismiss() } }
@@ -360,7 +409,7 @@ fun BoxScope.Sheet(
                 Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(36.dp, 4.dp).clip(CircleShape).background(Ink.TextFaint.copy(alpha = 0.5f)))
                 }
-                content()
+                inside()
             }
         } else {
             Column(
@@ -376,9 +425,49 @@ fun BoxScope.Sheet(
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                     .verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
-                content = content,
-            )
+            ) { inside() }
         }
+    }
+}
+
+/** 저장 버튼 위에 적는, 저장하지 못했다는 말. 화면 읽기도 바로 읽어 준다 */
+@Composable
+fun Unsaved(why: String?) {
+    if (why == null) return
+    Txt(why, Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Danger)
+    VGap(8.dp)
+}
+
+/** 시트를 닫는 동그란 버튼. 어느 시트든 왼쪽 위 같은 자리에 있다 */
+@Composable
+fun CloseButton(onClick: () -> Unit) {
+    Box(
+        Modifier.semantics { contentDescription = "닫기" }.press(onClick).size(44.dp).clip(CircleShape).background(Ink.Muted),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Ic.Close, tint = Ink.TextIdle, size = 20.dp) }
+}
+
+/** 시트 맨 위 줄: 왼쪽에 닫기, 그다음 제목, 오른쪽 끝에 이 시트에서 할 일([actions]) */
+@Composable
+fun SheetHead(title: String, onClose: () -> Unit, style: TextStyle = Type.Title, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CloseButton(onClose)
+        HGap(12.dp)
+        Txt(title, style, Modifier.weight(1f))
+        actions()
+    }
+}
+
+/** 앞 화면으로 돌아가는 버튼. 화살표와 어디로 가는지를 같이 보인다 */
+@Composable
+fun BackButton(label: String, onBack: () -> Unit) {
+    Row(
+        Modifier.press(onBack).heightIn(min = 44.dp).clip(CircleShape).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Ic.ArrowBack, tint = Ink.OnSecondary, size = 20.dp)
+        HGap(4.dp)
+        Txt(label, Type.Label, color = Ink.OnSecondary)
     }
 }
 

@@ -5,6 +5,7 @@ enum class LayoutStyle(val id: String, val label: String, val desc: String) {
     OPEN("open", "열린 화면", "카메라 화면을 끝까지 펼치고 버튼만 위에 올려요."),
     FRAMED("framed", "틀 있는 화면", "화면을 둥근 틀 안에 넣고 버튼은 틀 밖에 둬요."),
     CAMERA("camera", "필름 카메라", "검은 카메라 몸체처럼 버튼을 아래에 모아요. 색감을 카메라 그림으로 고르고, 찍으면 사진이 인화되듯 나타나요."),
+    PLAIN("plain", "투명한 화면", "색과 상자를 빼고 셔터, 배율, 색감, 마지막 사진만 남겨요. 나머지는 오른쪽 위의 점 셋을 누르면 나와요."),
     ;
 
     companion object {
