@@ -173,13 +173,13 @@ fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier
         ReadoutItem("ISO", iso?.toString() ?: "-") { onTerm("iso") }
         ReadoutItem("셔터", exposureNs?.let { shutterLabel(it) } ?: "-") { onTerm("shutter") }
         ReadoutItem("밝기", signed(ev)) { onTerm("exposure") }
-        Box(Modifier.press { onTerm("lens") }.padding(vertical = 8.dp)) { Txt(lensName, Type.Meta, color = Ink.Text) }
+        Box(Modifier.press { onTerm("lens") }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) { Txt(lensName, Type.Meta, color = Ink.Text) }
     }
 }
 
 @Composable
 private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
-    Row(Modifier.press(onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.press(onClick).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(label, Type.Meta, color = Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout)

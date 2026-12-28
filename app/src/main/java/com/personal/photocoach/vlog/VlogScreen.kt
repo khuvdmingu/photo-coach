@@ -717,7 +717,7 @@ private fun dayName(d: LocalDate): String {
 @Composable
 private fun ZoomDot(z: Float, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.semantics { contentDescription = zoomLabel(z); selected = on }.press(onClick).size(40.dp, 48.dp),
+        Modifier.semantics { contentDescription = zoomLabel(z); selected = on }.press(onClick).size(44.dp, 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(zoomLabel(z).removeSuffix("배"), Type.Label, color = if (on) Ink.Primary else Ink.TextSoft, maxLines = 1)
