@@ -345,7 +345,7 @@ private fun LookRow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Txt(setup, Type.Meta, modifier = Modifier.weight(1f))
                         Spacer(Modifier.size(8.dp))
-                        PillButton("추천대로", tone = Tone.PRIMARY, height = 36.dp, onClick = onApplySetup)
+                        PillButton("추천대로", tone = Tone.PRIMARY, height = 44.dp, onClick = onApplySetup)
                     }
                 }
                 if (look.cinemaRatio != null) {

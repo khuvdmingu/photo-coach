@@ -445,9 +445,9 @@ fun GuideBar(session: GuideSession, aim: Aim?, copy: Map<String, List<String>>, 
             Txt(label, Type.Label, Modifier.weight(1f), color = if (aim?.aligned == true) Ink.Good else Ink.Text)
             if (session.applied) LinkButton("다시 맞추기") { session.select(null) }
             else if (aim != null && aim.aligned && aim.scale > 1.01f) {
-                PillButton(zoomLabel(aim.proposed) + " 적용", tone = Tone.PRIMARY, height = 40.dp) { apply(aim.proposed) }
+                PillButton(zoomLabel(aim.proposed) + " 적용", tone = Tone.PRIMARY, height = 44.dp) { apply(aim.proposed) }
             } else LinkButton("다시 찾기") { session.manual = null; session.select(null) }
-            Box(Modifier.semantics { contentDescription = "구도 안내 끄기" }.press { session.toggle() }.size(40.dp),
+            Box(Modifier.semantics { contentDescription = "구도 안내 끄기" }.press { session.toggle() }.size(44.dp),
                 contentAlignment = Alignment.Center) { Icon(Ic.Close, size = 20.dp) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -559,7 +559,7 @@ fun ColumnScope.ShotCard(
     if (shot.turn != null) Row(verticalAlignment = Alignment.CenterVertically) {
         Txt(words.getValue("leaning"), Type.Body, Modifier.weight(1f))
         HGap(8.dp)
-        PillButton("바로 세우기", height = 40.dp, onClick = onCut)
+        PillButton("바로 세우기", height = 44.dp, onClick = onCut)
     }
     if (shot.turn != null) VGap(12.dp)
     val l = shot.lesson

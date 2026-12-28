@@ -201,17 +201,18 @@ fun Chip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClic
     // 색이 툭 바뀌지 않고 옮겨 간다. 누른 것이 늦게 보이지 않을 만큼 짧게
     val fill by animateColorAsState(if (selected) Ink.Primary else Ink.Muted, tween(140), label = "chip")
     val ink by animateColorAsState(if (selected) Ink.OnPrimary else Ink.Text, tween(140), label = "chip text")
+    // 보이는 칩은 36dp 쯤이지만 누르는 자리는 44dp 다
+    Box(modifier.semantics { this.selected = selected }.press(onClick).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
     Box(
-        modifier
-            .press(onClick)
+        Modifier
             .clip(CircleShape)
-            .semantics { this.selected = selected }
             .background(fill)
             .border(1.dp, if (selected) Color.Transparent else Ink.GlassLine, CircleShape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(label, Type.Label.copy(fontSize = 14.sp), color = ink, maxLines = 1)
+    }
     }
 }
 
@@ -241,7 +242,7 @@ fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: Strin
                     inner()
                 }
                 if (icon != null && value.isNotEmpty()) Box(
-                    Modifier.semantics { contentDescription = "지우기" }.press { onChange("") }.size(40.dp), contentAlignment = Alignment.Center,
+                    Modifier.semantics { contentDescription = "지우기" }.press { onChange("") }.size(44.dp), contentAlignment = Alignment.Center,
                 ) { Icon(Ic.Close, tint = Ink.TextSoft, size = 20.dp) }
             }
         },
