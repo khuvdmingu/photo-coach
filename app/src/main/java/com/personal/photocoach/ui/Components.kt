@@ -174,8 +174,10 @@ fun Txt(
     color: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    // 글씨를 아주 크게 쓰면 붙인 두 낱말이 줄보다 길어져 낱말 가운데에서 끊긴다
+    val big = LocalDensity.current.fontScale > 1.3f
     BasicText(
-        text = if (maxLines == 1) text else remember(text) { keepLastWords(text) },
+        text = if (maxLines == 1 || big) text else remember(text) { keepLastWords(text) },
         modifier = modifier,
         style = (if (color == Color.Unspecified) style else style.copy(color = color)).merge(KoreanWrap),
         overflow = TextOverflow.Ellipsis,
