@@ -192,12 +192,12 @@ private fun neighbor(b: Band, d: Int): String =
 
 @Composable
 private fun KnobRow(label: String, low: String, high: String, value: Float, onValue: (Float) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         val n = (value * 100).roundToInt()
         Txt(label + " " + (if (n > 0) "+$n" else n.toString()), Type.Label)
         // 가운데(0) 근처에서는 0 에 붙게 해서 되돌리기 쉽게
         ValueSlider((value + 1f) / 2f, { f -> onValue((((f * 2f - 1f) * 50f).roundToInt() / 50f).let { if (it in -0.03f..0.03f) 0f else it }) },
-            Modifier.semantics { contentDescription = label })
+            Modifier.semantics { contentDescription = label }, notch = 0.5f)
         Row(Modifier.fillMaxWidth()) {
             Txt(low, Type.Meta, Modifier.weight(1f))
             Txt(high, Type.Meta)

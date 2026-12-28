@@ -1638,7 +1638,7 @@ def movie(name):
         log("!! 갤러리에 영상이 없음")
         return
     adb("pull", "/sdcard/Movies/PhotoCoach/" + names[-1], "/tmp/v.mp4", timeout=120)
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration,sample_rate,channels", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
     log("영상: " + r.stdout.strip().replace("\n", " / "))
     r = subprocess.run(["ffmpeg", "-hide_banner", "-i", "/tmp/v.mp4", "-af", "volumedetect", "-vn", "-f", "null", "-"], capture_output=True, text=True)
     log("소리: " + ", ".join(l.split("] ")[-1] for l in r.stderr.splitlines() if "_volume" in l))
@@ -1666,14 +1666,11 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
-    if "micro" in sys.argv[3:]:
-        micro()
-        return
-    if "cut" in sys.argv[3:]:
-        cutting()
-        return
-    if "extras" in sys.argv[3:]:
-        extras()
+    # 이 셋은 같이 적으면 차례로 다 본다
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras)) if n in sys.argv[3:]]
+    if some:
+        for f in some:
+            f()
         return
     if "sturdy" in sys.argv[3:]:
         sturdy()
