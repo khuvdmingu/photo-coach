@@ -35,7 +35,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.PostProcess
-import com.personal.photocoach.ui.Print
+import com.personal.photocoach.ui.Photo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -208,7 +208,7 @@ object VlogExport {
         val wide = TextPaint().apply { textSize = 100f; typeface = Typeface.DEFAULT_BOLD }.measureText(title).coerceAtLeast(1f)
         val size = (100f * 1080 * 0.82f / wide).coerceAtMost(96f) * k
         for (span in listOf(
-            AbsoluteSizeSpan(size.toInt()), StyleSpan(Typeface.BOLD), ForegroundColorSpan(Print.Paper.toArgb()),
+            AbsoluteSizeSpan(size.toInt()), StyleSpan(Typeface.BOLD), ForegroundColorSpan(Photo.Paper.toArgb()),
             object : CharacterStyle() {
                 override fun updateDrawState(tp: TextPaint) = tp.setShadowLayer(6f * k, 0f, 0f, 0xB3000000.toInt())
             },

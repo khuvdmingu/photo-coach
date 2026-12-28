@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.personal.photocoach.ui.Ink
-import com.personal.photocoach.ui.Print
+import com.personal.photocoach.ui.Photo
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,9 +39,9 @@ class PlainInkTest {
 
     /** 화면 모양을 바꿔도 사진에 남는 색은 그대로다 */
     @Test fun printsKeepTheirColor() {
-        val before = listOf(Print.Stamp, Print.Paper, Print.Small, Print.Big)
+        val before = listOf(Photo.Stamp, Photo.Paper, Photo.Small, Photo.Big)
         Ink.plain = true
-        assertEquals(before, listOf(Print.Stamp, Print.Paper, Print.Small, Print.Big))
-        assertEquals(Print.Stamp, Color(0xFFF0B25A))
+        assertEquals(before, listOf(Photo.Stamp, Photo.Paper, Photo.Small, Photo.Big))
+        assertEquals(Photo.Stamp, Color(0xFFF0B25A))
     }
 }

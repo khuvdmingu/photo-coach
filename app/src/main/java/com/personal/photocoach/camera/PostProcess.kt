@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.personal.photocoach.coach.Cut
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.SpotMood
-import com.personal.photocoach.ui.Print
+import com.personal.photocoach.ui.Photo
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -27,7 +27,7 @@ import java.util.Locale
  * 원래 사진 정보(찍은 시각, 기기, 노출)는 EXIF 로 옮겨 적는다.
  */
 object PostProcess {
-    internal val STAMP get() = Print.Stamp.toArgb()
+    internal val STAMP get() = Photo.Stamp.toArgb()
 
     /** 비트맵 하나가 이보다 크면 그리기에서 막히므로 줄여서 연다 (100MB 제한 아래) */
     private const val MAX_BYTES = 90_000_000L
@@ -177,12 +177,12 @@ object PostProcess {
             (photo.width + pad * 2).toInt(), (photo.height + pad * 2 + rows.size * rowH + pad * 0.6f).toInt(), Bitmap.Config.ARGB_8888,
         )
         val c = Canvas(out)
-        c.drawColor(Print.Paper.toArgb())
+        c.drawColor(Photo.Paper.toArgb())
         c.drawBitmap(photo, pad, pad, null)
         val bottom = pad + photo.height
         photo.recycle()
-        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Print.Small.toArgb(); alpha = 170; textSize = 2.6f * unit }
-        val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Print.Big.toArgb(); typeface = Typeface.DEFAULT_BOLD }
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Photo.Small.toArgb(); alpha = 170; textSize = 2.6f * unit }
+        val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Photo.Big.toArgb(); typeface = Typeface.DEFAULT_BOLD }
         val column = (out.width - pad * 3) / 2f
         rows.forEachIndexed { r, row ->
             row.forEachIndexed { i, (name, value) ->

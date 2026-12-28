@@ -69,7 +69,7 @@ object Ink {
 }
 
 /** 저장하는 사진에 남는 색: 날짜 도장, 결과 카드, 영상 제목. 화면 모양을 바꿔도 사진은 달라지지 않게 고정한다 */
-object Print {
+object Photo {
     val Stamp = Color(0xFFF0B25A)
     val Paper = Color(0xFFF7F1E8)
     val Small = Color(0xFF3A3024)
