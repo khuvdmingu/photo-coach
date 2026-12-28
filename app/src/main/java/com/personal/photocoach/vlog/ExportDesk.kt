@@ -17,7 +17,7 @@ class ExportDesk {
 
     fun open(dir: File): File {
         // 만들다가 앱이 꺼져 남은 것은 여기서 치운다. 4K 는 한 개에 수백 MB 다
-        dir.listFiles().orEmpty().filter { it.name.startsWith(NAME) && it !in open }.forEach { it.delete() }
+        dir.listFiles().orEmpty().filter { it.name.startsWith(NAME) && open.none { mine -> it.name.startsWith(mine.name) } }.forEach { it.delete() }
         no += 1
         return File(dir, NAME + "_" + no + ".mp4").also {
             open += it
@@ -25,8 +25,12 @@ class ExportDesk {
         }
     }
 
+    /** 그 영상에 깔 배경음악을 적어 둘 자리 */
+    fun musicOf(file: File): File = File(file.path + ".wav")
+
     fun close(file: File) {
         file.delete()
+        musicOf(file).delete()
         open -= file
         _busy.value = open.isNotEmpty()
     }

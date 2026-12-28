@@ -7,6 +7,9 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.media.MediaMetadataRetriever
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.media.MediaPlayer
 import android.net.Uri
 import android.view.Surface
@@ -163,7 +166,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, musicAtFirst: Music, onMusic: (Music) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -195,6 +198,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
     var tinted by remember { mutableStateOf(!color.isIdentity) }
     var title by rememberSaveable { mutableStateOf("") }
     var sharp by remember { mutableStateOf(sharpAtFirst) }
+    var music by remember { mutableStateOf(musicAtFirst) }
     // 4K 로 못 찍는 카메라에서는 화질을 고르게 하지 않는다
     var canSharp by remember { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
@@ -403,7 +407,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         progress = 0
         exporting = scope.launch {
             try {
-                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) { uri, word ->
+                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, music, onProgress = { progress = it }) { uri, word ->
                     saved = uri
                     message = words[word]
                 }
@@ -606,6 +610,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                     camera.videoCaptureQualitySelector = qualityOf(it)
                 }
             },
+            music = music, onMusic = { music = it; onMusic(it) },
             onClose = { options = false },
         )
     }
@@ -630,6 +635,8 @@ private fun Options(
     onTinted: (Boolean) -> Unit,
     sharp: Boolean?,
     onSharp: (Boolean) -> Unit,
+    music: Music,
+    onMusic: (Music) -> Unit,
     onClose: () -> Unit,
 ) {
     @Composable
@@ -654,6 +661,20 @@ private fun Options(
     Txt(words["title_note"].orEmpty(), Type.Meta)
     Pick("찍은 시각", stamp, "넣기", "빼기", onStamp)
     if (tinted != null) Pick("색감", tinted, "입히기", "원래 색", onTinted)
+    VGap(16.dp)
+    Txt("배경음악", Type.Label)
+    VGap(8.dp)
+    // 고르면 바로 조금 들려준다. 설정을 닫으면 멎는다
+    var hear by remember { mutableStateOf(Music.NONE) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (m in Music.entries) Chip(m.label, m == music) {
+            onMusic(m)
+            hear = m
+        }
+    }
+    VGap(8.dp)
+    Txt(words["music_note"].orEmpty(), Type.Meta)
+    LaunchedEffect(hear) { if (hear != Music.NONE) listen(hear) }
     if (sharp != null) {
         Pick("화질", sharp, "선명하게", "보통", onSharp)
         if (sharp) {
@@ -662,6 +683,25 @@ private fun Options(
         }
     }
     VGap(8.dp)
+}
+
+/** 배경음악을 9초 들려준다. 그 전에 그만두면 바로 멎는다 */
+private suspend fun listen(music: Music) {
+    val pcm = withContext(Dispatchers.Default) { Band.play(music, 9.0) }
+    val track = runCatching {
+        AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Band.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+    }.getOrNull() ?: return
+    try {
+        track.write(pcm, 0, pcm.size)
+        track.play()
+        delay(9_000)
+    } catch (_: IllegalStateException) {
+    } finally {
+        track.release()
+    }
 }
 
 private fun dayName(d: LocalDate): String {

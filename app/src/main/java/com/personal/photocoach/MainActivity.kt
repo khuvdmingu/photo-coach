@@ -41,6 +41,7 @@ import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.LocalTap
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
+import com.personal.photocoach.vlog.Music
 import com.personal.photocoach.vlog.VlogExport
 import com.personal.photocoach.vlog.VlogScreen
 import kotlinx.coroutines.flow.first
@@ -147,7 +148,7 @@ class MainActivity : ComponentActivity() {
                     )
                     Route.VLOG -> {
                         val color = remember { LookParams(content.look(prefs.lookId), prefs.lookAmount, prefs.lookWarmth, grade = Grade.parse(prefs.grade), skin = prefs.keepSkin) }
-                        VlogScreen(content.vlog, prefs.feel, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }) { route = Route.CAMERA }
+                        VlogScreen(content.vlog, prefs.feel, prefs.volumeKeys, color, prefs.vlogSharp, { prefs.vlogSharp = it }, Music.of(prefs.vlogMusic), { prefs.vlogMusic = it.id }) { route = Route.CAMERA }
                     }
                     Route.GLOSSARY -> {
                         val back = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }

@@ -697,6 +697,14 @@ def extras():
             until("%d컷" % (i + 1), seconds=40)
             time.sleep(61 if i < 2 else 1)
         shot("clips_shot")
+        if tap("영상 설정", exact=True, wait=4):
+            tap("잔잔하게", exact=True, wait=3, last=True)
+            shot("music_on")
+            tap("닫기", exact=True, wait=3)
+        if tap("잇기", exact=True, wait=3):
+            until("영상 보기", "만들지 못했어요", seconds=240)
+            shot("music_done")
+            movie("music")
         if tap("에 찍은 컷", wait=3, last=True):
             shot("clip_last")
             tap("앞으로", exact=True, wait=3)
@@ -1632,6 +1640,8 @@ def movie(name):
     adb("pull", "/sdcard/Movies/PhotoCoach/" + names[-1], "/tmp/v.mp4", timeout=120)
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
     log("영상: " + r.stdout.strip().replace("\n", " / "))
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", "/tmp/v.mp4", "-af", "volumedetect", "-vn", "-f", "null", "-"], capture_output=True, text=True)
+    log("소리: " + ", ".join(l.split("] ")[-1] for l in r.stderr.splitlines() if "_volume" in l))
     for s in (1, 3, 5):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
