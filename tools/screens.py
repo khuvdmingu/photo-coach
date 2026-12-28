@@ -634,7 +634,8 @@ def looks():
             if not tap("마지막에 찍은 사진 열기", exact=True, wait=10):
                 return False
         shot(name + "_review")
-        return tap("색감 바꾸기", exact=True, wait=6)
+        # 가로로 든 돌아보기에서는 아래로 밀어야 버튼이 나온다
+        return reach("색감 바꾸기", wait=6) if name.endswith("_land") else tap("색감 바꾸기", exact=True, wait=6)
 
     if dress("recolor"):
         shot("recolor_open")
@@ -672,7 +673,7 @@ def looks():
         shot("recolor_land")
         tap("추천", exact=True, wait=8, last=True)
         shot("recolor_land_pick")
-        shut()
+    shut()
     hold("up")
     tap("색감 고르기", wait=3)
     tap("추천", wait=2)
@@ -775,6 +776,14 @@ def cutting():
             shot("cut_other")
         slide("사진 기울기", 0.8)
         shot("cut_slide")
+        # 맞추던 채로 폰을 눕혀도 기울기가 남아 있어야 한다
+        hold("left")
+        time.sleep(3)
+        seen("오른쪽으로", "눕힌 뒤에도 남은 기울기")
+        shot("cut_turned")
+        hold("up")
+        time.sleep(3)
+        seen("오른쪽으로", "다시 세운 뒤의 기울기")
         shut()
     hold("left")
     if snap() and tap("자르기", exact=True, wait=6, last=True):

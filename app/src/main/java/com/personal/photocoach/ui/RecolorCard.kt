@@ -49,6 +49,8 @@ fun ColumnScope.RecolorCard(
     /** 카메라에서 피부색 지키기를 켜 두었으면 여기서도 켠 채로 연다 */
     skinAtStart: Boolean,
     saving: Boolean,
+    /** 저장하지 못했으면 그 말 */
+    unsaved: String?,
     /** 가로로 들어 시트가 낮다. 사진을 줄여 색감 칸이 같이 보이게 한다 */
     low: Boolean,
     onOther: () -> Unit,
@@ -143,6 +145,7 @@ fun ColumnScope.RecolorCard(
     }
     WarmthSlider(warmth) { warmth = it; before = false }
     VGap(12.dp)
+    Unsaved(unsaved)
     val ready = photo != null && !saving && !params.isIdentity
     PillButton(
         if (saving) "저장하고 있어요" else "새 사진으로 저장", Modifier.fillMaxWidth(), tone = Tone.PRIMARY, height = 48.dp,

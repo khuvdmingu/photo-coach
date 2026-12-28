@@ -274,8 +274,10 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
     val report by rememberUpdatedState(onFraction)
     val tap by rememberUpdatedState(LocalTap.current)
     val last = remember { floatArrayOf(fraction) }
-    // 막대가 아닌 곳(즐겨찾기, 저절로 맞추기)에서 바뀐 값도 이어서 센다
-    last[0] = fraction
+    // 막대가 아닌 곳(즐겨찾기, 저절로 맞추기)에서 바뀐 값도 이어서 센다.
+    // 끄는 동안에는 손가락 자리로 센다. 가운데에 붙인 값으로 세면 천천히 끌 때 지나간 줄 모른다
+    val pulling = remember { booleanArrayOf(false) }
+    if (!pulling[0]) last[0] = fraction
     val set = { v: Float ->
         val from = last[0]
         if (v != from && (v <= 0f || v >= 1f || notch != null && from != notch && (from - notch) * (v - notch) <= 0f)) tap()
@@ -301,7 +303,11 @@ fun ValueSlider(fraction: Float, onFraction: (Float) -> Unit, modifier: Modifier
                 detectTapGestures { o -> set(place(o.x, size.width)) }
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ -> set(place(change.position.x, size.width)) }
+                detectHorizontalDragGestures(
+                    onDragStart = { pulling[0] = true },
+                    onDragEnd = { pulling[0] = false },
+                    onDragCancel = { pulling[0] = false },
+                ) { change, _ -> set(place(change.position.x, size.width)) }
             },
         contentAlignment = Alignment.CenterStart,
     ) {
