@@ -6,94 +6,24 @@ Success
 누름: 카메라 열기
 찍음: camera_middle
 찍음: camera_ready
-찍음: no_permission
-누름: 카메라 허용하기
-찍음: permission_ask
-누름: Don’t allow
-찍음: permission_denied
-찍음: permission_later
-home_1: 늘어난 사진 1장
-찍음: home_1
-home_2: 늘어난 사진 1장
-찍음: home_2
-home_3: 늘어난 사진 1장
-찍음: home_3
-sleep: 늘어난 사진 1장
-찍음: sleep
-call_like_recents: 늘어난 사진 1장
-찍음: call_like_recents
-카메라 set-uid-state com.personal.photocoach idle: 
-막힘 안내: 다시 시도
-찍음: blocked
-누름: 사진 찍기
-찍음: blocked_shutter
-막힌 채 찍음: 늘어난 사진 0장
-카메라 reset-uid-state com.personal.photocoach: 
-찍음: unblocked
-누름: 다시 시도
-찍음: unblocked_retry
-누름: 사진 찍기
-풀린 뒤 찍음: 늘어난 사진 1장
-찍음: unblocked_photo
-찍자마자 글자 크기: 늘어난 사진 1장
-찍음: font_change
-안 나옴: 카메라가 멈췄어요, 다시 시도
-5초 나갔다 옴, 헛알림: None
-안 나옴: 카메라가 멈췄어요, 다시 시도
-14초 나갔다 옴, 헛알림: None
-누름: 2초 영상
-누름: 2초 찍기
-영상 막히기 전: 1컷, 10초
-카메라 set-uid-state com.personal.photocoach idle: 
-누름: 2초 찍기
-찍음: vlog_blocked
-영상 막힘 안내: 막고 있어요
-찍음: vlog_blocked_after
-카메라 reset-uid-state com.personal.photocoach: 
-누름: 다시 시도
-찍음: vlog_retry
-누름: 2초 찍기
-영상 풀린 뒤: 2컷, 11초
-찍음: vlog_unblocked
-누름: 2초 찍기
-영상 한 번 더: 3컷, 11초
-찍음: vlog_third
-누름: 2초 찍기
-찍음: vlog_home
-누름: 사진으로
-누름: 색감 고르기
-누름: 안개 낀 산
-누름: 닫기
-남은 자리 4645 MB
-채운 뒤: /dev/block/dm-46   6082144 5933796      6136 100% /data/user/0
-누름: 사진 찍기
-찍음: full_6mb
-자리 6MB: 늘어난 사진 1장
-남은 자리 4660 MB
-채운 뒤: /dev/block/dm-46   6082144 5938932      1000 100% /data/user/0
-누름: 사진 찍기
-찍음: full_1mb
-자리 1MB: 늘어난 사진 0장
-누름: 사진 찍기
-찍음: full_after
 == 색감 ==
 누름: 색감 고르기
 찍음: looks
 누름: 2026 안개 낀 산
-못 찾음: 막대 색감 세기
-안 보임: 반으로 내린 세기
-못 찾음: 피부색 지키기
+막대: 색감 세기 0.50
+보임: 반으로 내린 세기 = 세기 50%
+누름: 피부색 지키기
 찍음: looks_skin
-못 찾음: 즐겨찾기에 넣기
-안 보임: 즐겨찾기에서 빼기
+누름: 즐겨찾기에 넣기
+보임: 즐겨찾기에서 빼기 = 즐겨찾기에서 빼기
 찍음: looks_favorite
 누름: 시대
 못 찾음: 2026 도시의 초록
 안 보임: 만지지 않은 색감의 세기
 찍음: looks_era
-못 찾음: 2026 안개 낀 산
+누름: 2026 안개 낀 산
 안 보임: 다시 고른 색감의 세기
-못 찾음: 즐겨찾기
+누름: 즐겨찾기
 찍음: looks_shelf
 못 찾음: 원래대로
 누름: 닫기
@@ -102,11 +32,10 @@ call_like_recents: 늘어난 사진 1장
 찍음: strip
 누름: 2026 안개 낀 산
 찍음: strip_on
-보임: 민 뒤의 색감 = 색감 고르기. 지금 1998 후지 슈퍼리아
+보임: 민 뒤의 색감 = 색감 고르기. 지금 1990 풍경 슬라이드
 찍음: strip_swiped
 찍음: strip_land
 누름: 사진 찍기
-안 나옴: 돌아보기, 열어 보기, 알림
 찍음: strip_shot
 찍음: strip_none
 누름: 닫기
@@ -117,7 +46,7 @@ call_like_recents: 늘어난 사진 1장
 누름: 색감 바꾸기
 찍음: recolor_open
 누름: 2026 안개 낀 산
-안 보임: 즐겨찾기에서 고른 색감의 세기
+보임: 즐겨찾기에서 고른 색감의 세기 = 세기 50%
 찍음: recolor_on
 누름: 추천
 누름: 1998 후지 슈퍼리아
@@ -130,7 +59,8 @@ call_like_recents: 늘어난 사진 1장
 누름: 사진 보기
 찍음: recolor_photo
 누름: 사진 찍기
-누름: 돌아보기
+안 나옴: 돌아보기
+누름: 마지막에 찍은 사진 열기
 찍음: recolor_person_review
 누름: 색감 바꾸기
 누름: 다른 사진
@@ -138,11 +68,11 @@ call_like_recents: 늘어난 사진 1장
 찍음: person_open
 누름: 시대
 찍음: person_shelf
-못 찾음: 즐겨찾기
-못 찾음: 2026 안개 낀 산
-못 찾음: 막대 색감 세기
+누름: 즐겨찾기
+누름: 2026 안개 낀 산
+막대: 색감 세기 0.97
 찍음: person_skin_on
-못 찾음: 피부색 지키기
+누름: 피부색 지키기
 찍음: person_skin_off
 누름: 사진 찍기
 누름: 돌아보기
@@ -163,3 +93,4 @@ call_like_recents: 늘어난 사진 1장
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
+12-28 02:24:55.448  3078  3758 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
