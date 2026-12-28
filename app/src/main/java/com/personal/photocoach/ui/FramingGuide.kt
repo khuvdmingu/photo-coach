@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -541,8 +543,6 @@ fun ColumnScope.ShotCard(
     // 사진에 그린 선이라 사진 바로 밑에 둔다
     Row(Modifier.offset(x = (-12).dp)) {
         LinkButton("크게 보기", onClick = onZoom)
-        LinkButton("색감 바꾸기", onClick = onRecolor)
-        if (shot.turn == null) LinkButton("자르기", onClick = onCut)
         if (shot.guide != null) LinkButton(if (lines) "구도선 끄기" else "구도선 켜기") { lines = !lines }
     }
     tried?.let { t ->
@@ -603,16 +603,38 @@ fun ColumnScope.ShotCard(
     )
     Txt(facts.joinToString(", "), Type.Meta)
     VGap(8.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton("주인공 살리기", Modifier.weight(1f), tone = Tone.PRIMARY, height = 44.dp, onClick = onSpotlight)
-        PillButton("자리 바꿔 찍기", Modifier.weight(1f), height = 44.dp, onClick = onSeries)
+    // 이 사진으로 할 수 있는 일은 한 줄에 모은다. 모두 새 사진으로 저장하고, 닫으면 여기로 돌아온다
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ToolTile(Ic.CenterFocusStrong, "주인공 살리기", Modifier.weight(1f), onSpotlight)
+        ToolTile(Ic.Palette, "색감 바꾸기", Modifier.weight(1f), onRecolor)
+        ToolTile(Ic.AspectRatio, "자르기", Modifier.weight(1f), onCut)
+        ToolTile(Ic.Label, "결과 카드 만들기", Modifier.weight(1f)) { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
     }
-    VGap(4.dp)
-    Row(Modifier.offset(x = (-12).dp)) {
-        LinkButton("결과 카드 만들기") { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
+    VGap(8.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PillButton("자리 바꿔 찍기", Modifier.weight(1f), height = 44.dp, onClick = onSeries)
+        HGap(4.dp)
         LinkButton("갤러리에서 보기", onClick = gallery)
     }
 }
+
+/** 그림과 이름이 있는 네모 버튼. 네 개를 나란히 둔다 */
+@Composable
+private fun ToolTile(icon: ImageVector, name: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    Column(modifier.press(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().height(52.dp).clip(shape).background(Ink.Secondary), contentAlignment = Alignment.Center) {
+            Icon(icon, tint = Ink.Primary, size = 24.dp)
+        }
+        VGap(4.dp)
+        // 두 줄짜리 이름이 섞여도 줄이 어긋나지 않게 위에 맞춘다
+        BasicTextCentered(name)
+    }
+}
+
+@Composable
+private fun BasicTextCentered(text: String) =
+    Txt(text, Type.Meta.copy(color = Ink.Text, textAlign = TextAlign.Center), Modifier.fillMaxWidth(), maxLines = 2)
 
 /** 결과 카드에 적을 것: (이름, 값). 장소는 적지 않는다 */
 private fun cardFacts(shot: ShotInfo, guide: String?, numbers: Boolean): List<Pair<String, String>> = buildList {

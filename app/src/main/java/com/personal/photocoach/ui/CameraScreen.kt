@@ -350,6 +350,8 @@ fun CameraScreen(
     var strip by remember { mutableStateOf(false) }
     val framing = remember { GuideSession() }
     var review by remember { mutableStateOf<ShotInfo?>(null) }
+    /** 돌아보기에서 연 고치기를 닫으면 돌아갈 곳. 다른 사진을 고르면 비운다 */
+    var backTo by remember { mutableStateOf<ShotInfo?>(null) }
     var picked by remember { mutableStateOf<PickedPhoto?>(null) }
     /** 주인공 살리기로 연 사진 */
     var spot by remember { mutableStateOf<Uri?>(null) }
@@ -1070,7 +1072,7 @@ fun CameraScreen(
     }
 
     // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
-    val pickSpot = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) spot = uri }
+    val pickSpot = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; spot = uri } }
     fun saveSpot(uri: Uri, glow: Glow, power: Float) {
         if (spotSaving) return
         spotSaving = true
@@ -1089,7 +1091,7 @@ fun CameraScreen(
     }
 
     // ---- 찍은 사진에 색감 입히기: 고른 사진은 두고 새 사진으로 ----
-    val pickRecolor = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) recolor = uri }
+    val pickRecolor = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; recolor = uri } }
     fun chooseRecolor() {
         voice.cancel()
         cancelTimer()
@@ -1113,7 +1115,7 @@ fun CameraScreen(
     }
 
     // ---- 바로 세우고 자르기: 고른 사진은 두고 새 사진으로 ----
-    val pickCut = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) cutting = uri to null }
+    val pickCut = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { backTo = null; cutting = uri to null } }
     fun saveCut(uri: Uri, c: Cut) {
         if (cutSaving) return
         cutSaving = true
@@ -1810,9 +1812,9 @@ fun CameraScreen(
                     close = { review = null },
                     onTerm = { review = null; openTerm = it },
                     onZoom = { zoomed = shot.uri },
-                    onSpotlight = { review = null; spot = shot.uri },
-                    onRecolor = { review = null; recolor = shot.uri },
-                    onCut = { review = null; cutting = shot.uri to shot.turn },
+                    onSpotlight = { backTo = shot; review = null; spot = shot.uri },
+                    onRecolor = { backTo = shot; review = null; recolor = shot.uri },
+                    onCut = { backTo = shot; review = null; cutting = shot.uri to shot.turn },
                     onSeries = { review = null; notice = null; series = listOf(shot.uri) },
                     onCard = { review = null; saveCard(shot.uri, it) },
                     tried = tries[shot.uri],
@@ -1831,18 +1833,18 @@ fun CameraScreen(
                 if (shownFour != null) SeriesCard(shownFour, content.series, onGallery = ::openGallery) { compared = null }
             }
             val shownSpot = keepLast(spot)
-            Sheet(visible = spot != null, onDismiss = { spot = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = spot != null, onDismiss = { spot = null; review = backTo }, haze = hz, side = sheetSide) {
                 val focused = shownSpot
                 if (focused != null) SpotlightCard(
                     focused, content.spotlight, content.subjects.keys, spotSaving, spotMood,
                     onMood = { spotMood = it; prefs.spotMood = it },
                     onOther = { leave { pickSpot.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
-                    onClose = { spot = null },
+                    onClose = { spot = null; review = backTo },
                     onSave = { g, p -> saveSpot(focused, g, p) },
                 )
             }
             val shownRecolor = keepLast(recolor)
-            Sheet(visible = recolor != null, onDismiss = { recolor = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = recolor != null, onDismiss = { recolor = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownRecolor
                 if (target != null) RecolorCard(
                     target, content.recolor, content.looks, content.picks[scene.id].orEmpty(), favorites,
@@ -1850,17 +1852,17 @@ fun CameraScreen(
                     skinAtStart = keepSkin,
                     saving = recolorSaving, low = landscape,
                     onOther = ::chooseRecolor,
-                    onClose = { recolor = null },
+                    onClose = { recolor = null; review = backTo },
                     onSave = { saveRecolor(target, it) },
                 )
             }
             val shownCut = keepLast(cutting)
-            Sheet(visible = cutting != null, onDismiss = { cutting = null }, haze = hz, side = sheetSide) {
+            Sheet(visible = cutting != null, onDismiss = { cutting = null; review = backTo }, haze = hz, side = sheetSide) {
                 val target = shownCut
                 if (target != null) CutCard(
                     target.first, content.cut, known = target.second, saving = cutSaving, low = landscape,
                     onOther = { leave { pickCut.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
-                    onClose = { cutting = null },
+                    onClose = { cutting = null; review = backTo },
                     onSave = { saveCut(target.first, it) },
                 )
             }
