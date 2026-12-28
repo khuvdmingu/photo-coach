@@ -112,7 +112,7 @@ fun SettingsScreen(
                     grid = it
                     prefs.grid = it
                 }
-                ToggleRow(Ic.Straighten, "수평선", "폰이 기울면 선이 노랗게, 맞으면 초록이 돼요.", level) {
+                ToggleRow(Ic.Straighten, "수평선", "폰이 기울면 선이 끊어져 보이고, 맞으면 하나로 이어져요.", level) {
                     level = it
                     prefs.level = it
                 }
