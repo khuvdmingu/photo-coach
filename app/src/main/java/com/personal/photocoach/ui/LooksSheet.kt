@@ -305,7 +305,7 @@ private fun LookRow(
                         Spacer(Modifier.size(8.dp))
                         for (t in look.tips) {
                             Row(Modifier.padding(vertical = 2.dp)) {
-                                Box(Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
+                                Dot()
                                 Spacer(Modifier.size(8.dp))
                                 Txt(t, Type.Soft)
                             }

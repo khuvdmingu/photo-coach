@@ -330,6 +330,13 @@ fun InfoDot(modifier: Modifier = Modifier, onClick: () -> Unit) {
     }
 }
 
+/** 글머리 점. 글씨를 키워도 [style] 의 첫 줄 가운데에 온다 */
+@Composable
+fun Dot(style: TextStyle = Type.Soft) {
+    val line = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Box(Modifier.padding(top = ((line - 6.dp) / 2).coerceAtLeast(0.dp)).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
+}
+
 /** 얇은 나눔 줄 */
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {

@@ -174,7 +174,7 @@ fun ColumnScope.TermCard(term: Term, controls: TryControls?, beside: List<Term>,
 @Composable
 private fun Bullet(text: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Box(Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape).background(Ink.TextSoft))
+        Dot()
         HGap(8.dp)
         Txt(text, Type.Soft, color = Ink.Text)
     }
