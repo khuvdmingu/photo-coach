@@ -37,6 +37,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
+          python3 tools/check_dex.py app/build/outputs/apk/debug/app-debug.apk 5
 
       - name: 가상 폰 준비
         run: |
