@@ -76,12 +76,21 @@ object Photo {
     val Big = Color(0xFF241A0E)
 }
 
-/** 모서리. Duo 의 큰 반지름 + 스쿼클. 아래 큰 단추는 알약 모양 */
+/**
+ * 모서리. Duo 의 큰 반지름 + 스쿼클. 큰 것 안에 든 것일수록 작다. 버튼과 칩, 띠는 알약 모양이라 값이 없다.
+ * 새 화면에서도 숫자를 바로 적지 않고 여기서 역할로 고른다
+ */
 object Radii {
-    val Card = 28.dp
-    val Field = 24.dp
+    /** 시트 */
     val Sheet = 38.dp
-    val Chip = 20.dp
+    /** 화면에 바로 놓이는 카드, 틀 */
+    val Card = 28.dp
+    /** 카메라 위 안내 카드, 시트 안의 큰 사진 */
+    val Field = 24.dp
+    /** 목록의 그림, 고르는 칸, 글 쓰는 칸처럼 카드나 시트 안에 드는 것 */
+    val Item = 16.dp
+    /** 48dp 안팎의 작은 사진 */
+    val Thumb = 12.dp
     const val SMOOTHING = 0.6f
 }
 
@@ -93,7 +102,7 @@ val KoreanWrap = TextStyle(
 
 /** [text], [soft], [faint] 만 다른 글자 한 벌 */
 private class TypeSet(text: Color, soft: Color, faint: Color) {
-    val Display = TextStyle(color = text, fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
+    val Display = TextStyle(color = text, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
     val Title = TextStyle(color = text, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
     val Body = TextStyle(color = text, fontSize = 17.sp, lineHeight = 26.sp)
     val Soft = TextStyle(color = soft, fontSize = 15.sp, lineHeight = 22.sp)

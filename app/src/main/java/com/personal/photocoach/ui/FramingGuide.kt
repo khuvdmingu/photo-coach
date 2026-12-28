@@ -604,8 +604,8 @@ fun ColumnScope.ShotCard(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         ToolTile(Ic.CenterFocusStrong, "주인공 살리기", Modifier.weight(1f), onSpotlight)
         ToolTile(Ic.Palette, "색감 바꾸기", Modifier.weight(1f), onRecolor)
-        ToolTile(Ic.AspectRatio, "자르기", Modifier.weight(1f), onCut)
-        ToolTile(Ic.Label, "결과 카드 만들기", Modifier.weight(1f)) { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
+        ToolTile(Ic.Crop, "자르기", Modifier.weight(1f), onCut)
+        ToolTile(Ic.ArtTrack, "결과 카드 만들기", Modifier.weight(1f)) { onCard(cardFacts(shot, guideNote?.get(0), numbers)) }
     }
     VGap(8.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -618,7 +618,7 @@ fun ColumnScope.ShotCard(
 /** 그림과 이름이 있는 네모 버튼. 네 개를 나란히 둔다 */
 @Composable
 private fun ToolTile(icon: ImageVector, name: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Item, Radii.SMOOTHING) }
     Column(modifier.press(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(52.dp).clip(shape).background(Ink.Secondary), contentAlignment = Alignment.Center) {
             Icon(icon, tint = Ink.Primary, size = 24.dp)

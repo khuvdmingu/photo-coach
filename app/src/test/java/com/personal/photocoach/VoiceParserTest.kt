@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.coach.LayoutGuide
+import com.personal.photocoach.data.Flash
 import com.personal.photocoach.data.Looks
 import com.personal.photocoach.data.Ratio
 import com.personal.photocoach.voice.VoiceCmd
@@ -76,6 +77,106 @@ class VoiceParserTest {
         assertEquals(listOf(VoiceCmd.Timer(20)), parser.parse("이십 초"))
         assertEquals(listOf(VoiceCmd.Bright(-1)), parser.parse("너무 밝아"))
         assertEquals(listOf(VoiceCmd.Bright(1)), parser.parse("너무 어두워"))
+    }
+
+    private val on = VoiceCmd.SetFlash(com.personal.photocoach.data.Flash.ON)
+    private val off = VoiceCmd.SetFlash(com.personal.photocoach.data.Flash.OFF)
+    private val photo = VoiceCmd.Mode(CaptureMode.PHOTO)
+
+    private fun same(want: List<VoiceCmd>, vararg texts: String) = texts.forEach { assertEquals(it, want, parser.parse(it)) }
+
+    /** 12-28 검토: 끄라는 말에 켜지 않는다 */
+    @Test fun turnsThingsOff() {
+        same(listOf(off), "플래시 쓰지 마", "플래시 터뜨리지 마", "플래시 말고", "플래시 빼줘", "플래시 안 켜도 돼", "플래시 취소", "플래시 켜지 마", "플래시 자동 말고 꺼")
+        same(listOf(on), "플래시 켜줘", "플래시 터뜨려", "플래시")
+        same(listOf(VoiceCmd.Timer(0)), "타이머 취소", "타이머 쓰지 마", "타이머 빼줘", "타이머 해제", "타이머 그만")
+        same(listOf(photo), "HDR 꺼줘", "야간 모드 꺼", "인물 모드 해제", "배경 흐림 꺼줘", "얼굴 보정 꺼", "프로 모드 끄기", "야간 모드 취소")
+        same(listOf(photo, VoiceCmd.Shoot), "야간 모드 끄고 찍어")
+        same(listOf(VoiceCmd.Mode(CaptureMode.PORTRAIT)), "야간 모드 말고 인물 모드")
+        same(listOf(VoiceCmd.ClearLook), "흑백 꺼줘", "흑백 말고", "왕가위 색감 빼줘", "1970년대 취소", "필터 해제")
+        assertEquals("f_wkw", lookOf("흑백 말고 왕가위")?.id)
+        // 끄지 말라는 말에는 그대로 둔다
+        same(listOf(VoiceCmd.Keep), "플래시 끄지 마", "타이머 끄지 마", "야간 모드 끄지 마", "필터 빼지 마")
+        same(listOf(VoiceCmd.Shoot), "야간 모드 끄지 말고 찍어")
+        // '엄마' 의 '마' 는 말라는 뜻이 아니다
+        same(listOf(VoiceCmd.Mode(CaptureMode.PORTRAIT), VoiceCmd.Shoot), "인물 모드로 엄마 찍어줘", "인물 모드로 안경 찍어")
+        same(listOf(VoiceCmd.Timer(3)), "타이머 10초 말고 3초")
+        same(listOf(VoiceCmd.SetRatio(Ratio.R3_4)), "정사각형 말고 3대4")
+        assertEquals(listOf(on, VoiceCmd.Shoot), parser.parse("플래시 켜고 마지막으로 찍어"))
+    }
+
+    @Test fun doesNotShootWhenToldNotTo() {
+        same(emptyList(), "촬영하지 마", "촬영 취소", "촬영 그만", "찍어 주지 마", "찍지 마", "찍지 말고", "안 찍을래", "밤에는 어떻게 찍어?", "언제 찍어")
+        same(emptyList(), "김치찌개 찍을 거야", "치즈케이크 맛있겠다")
+        same(listOf(VoiceCmd.SetScene(com.personal.photocoach.data.Scene.FOOD)), "음식 모드로 김치찌개")
+        same(listOf(VoiceCmd.Shoot), "찍자", "사진 찍자", "사진 찍기", "찍을게", "찍어 줘", "김치", "치즈", "하나 둘 셋 김치", "마지막으로 찍어")
+    }
+
+    @Test fun doesNotReadZoomInsideOtherWords() {
+        same(listOf(VoiceCmd.Shoot), "이 배경으로 찍어줘", "세배하는 사진 찍어줘")
+        same(emptyList(), "이 배경 좋아", "한 배경만", "이 배우 멋지다")
+        same(listOf(VoiceCmd.Zoom(2f)), "두 배", "2배로", "이 배")
+        same(listOf(VoiceCmd.Zoom(3f)), "세 배", "3배")
+        same(listOf(VoiceCmd.Zoom(2f), VoiceCmd.Shoot), "두 배 하고 찍어")
+        same(listOf(VoiceCmd.ZoomBy(1.5f)), "더 당겨", "확대", "줌 인")
+        same(listOf(VoiceCmd.ZoomBy(1 / 1.5f)), "줌 빼줘", "축소")
+    }
+
+    @Test fun hearsLessAndNot() {
+        same(listOf(VoiceCmd.Warm(-1)), "덜 따뜻하게", "따뜻하지 않게", "차갑게", "시원하게", "시원한 느낌")
+        same(listOf(VoiceCmd.Warm(1)), "덜 차갑게", "따뜻한 색으로", "노랗게", "노란 색감")
+        same(listOf(VoiceCmd.Bright(-1)), "조금 덜 밝게", "안 밝게", "밝지 않게", "어둡게", "너무 밝게 하지 마", "너무 밝아")
+        same(listOf(VoiceCmd.Bright(1)), "너무 어둡게 하지 마", "덜 어둡게", "더 밝게", "어두워", "안 밝아", "너무 어두워 밝게 해줘")
+        same(listOf(VoiceCmd.Shoot), "노란 꽃 찍어줘", "따뜻한 커피 찍어")
+        same(listOf(VoiceCmd.SetScene(com.personal.photocoach.data.Scene.LANDSCAPE)), "시원한 바다")
+    }
+
+    /** 배율, 비율, 연도도 끄거나 바꾸라는 말을 알아듣는다 */
+    @Test fun hearsOffForZoomRatioAndYear() {
+        same(listOf(VoiceCmd.SetFlash(Flash.OFF)), "플래시 안 터지게", "플래시 안 터뜨리게", "플래시 터지지 않게")
+        same(listOf(VoiceCmd.Timer(0)), "타이머 안 맞춰도 돼", "타이머 안 걸어도 돼")
+        same(listOf(VoiceCmd.Keep), "확대하지 마", "당기지 마", "축소하지 마", "줌인 그만", "밝기 낮추지 마")
+        same(listOf(VoiceCmd.Zoom(1f)), "광각 꺼", "망원 꺼줘", "줌 꺼", "넓게 말고 좁게", "확대 취소", "두 배 취소", "3배 꺼", "넓게 찍지 마")
+        same(listOf(VoiceCmd.Zoom(3f)), "광각 말고 망원", "망원으로")
+        same(listOf(VoiceCmd.ZoomBy(1 / 1.5f)), "줌 좀 빼줘", "줌 아웃")
+        same(listOf(VoiceCmd.Shoot), "망원경 찍어줘", "망원동에서 찍어")
+        same(parser.parse("1990년대"), "1970년대 말고 1990년대")
+        same(listOf(VoiceCmd.ClearLook), "1970년대 말고")
+        same(listOf(VoiceCmd.SetRatio(Ratio.R3_4)), "전체 화면 꺼", "정사각형 꺼", "전체 화면 말고 3대4")
+        same(listOf(VoiceCmd.Bright(1)), "밝기 좀 올려줘", "밝기를 높여")
+        same(listOf(VoiceCmd.Bright(-1)), "밝기 좀 내려줘", "밝기 줄여")
+        // 앞에 말한 것이 아니라 바로 앞의 것을 끈다
+        same(listOf(VoiceCmd.Mode(CaptureMode.NIGHT), VoiceCmd.SetFlash(Flash.OFF)), "야간 모드 플래시 꺼")
+        same(listOf(VoiceCmd.Zoom(0.6f), VoiceCmd.Timer(0)), "광각 타이머 꺼")
+        same(listOf(VoiceCmd.Timer(0), VoiceCmd.SetFlash(Flash.OFF)), "플래시랑 타이머 꺼")
+    }
+
+    /** 찍을 것이나 자리를 말했을 뿐인데 색감이 바뀌면 안 된다 */
+    @Test fun doesNotPickLookFromThingsToShoot() {
+        for (s in listOf("부모님 찍어줘", "계단에서 찍어", "초록 나무 찍어줘", "보라색 꽃 찍어줘", "후지산 찍어줘", "아이폰 찍어줘", "첫 사진 찍자", "모노레일 찍어줘", "파리에서 찍어줘"))
+            assertEquals(s, listOf(VoiceCmd.Shoot), parser.parse(s))
+        assertEquals(1999, lookOf("초록으로")?.year)
+        assertEquals(2000, lookOf("홍콩 느낌으로 찍어줘")?.year)
+        assertEquals(2016, lookOf("보라색으로 해줘")?.year)
+        assertEquals("s_iphone", lookOf("아이폰처럼")?.id)
+        assertEquals(1980, lookOf("복도")?.year)
+        assertEquals(2001, lookOf("파리에서 찍은 것처럼")?.year)
+        assertEquals(2026, lookOf("틸 색감으로")?.year)
+        same(listOf(VoiceCmd.ClearLook), "초록 빼줘", "2011 정사각형 SNS 꺼줘")
+    }
+
+    @Test fun hearsWideRatioAndManual() {
+        same(listOf(VoiceCmd.SetRatio(Ratio.R9_16)), "16대9로", "9대16")
+        same(listOf(VoiceCmd.Mode(CaptureMode.PRO)), "수동으로", "프로 모드")
+    }
+
+    /** 화면에 적힌 예는 모두 알아듣는다 */
+    @Test fun understandsEveryExampleItShows() {
+        val shown = com.personal.photocoach.voice.VoiceExamples.flatMap { l -> Regex("\"([^\"]+)\"").findAll(l).map { it.groupValues[1] } } +
+            com.personal.photocoach.voice.VOICE_HINT.removePrefix("예: ").split(", ") + listOf("두 배", "1970년대")
+        assertTrue(shown.size > 15)
+        for (s in shown) assertTrue(s, parser.parse(s).isNotEmpty())
+        assertEquals(listOf(photo), parser.parse("인물 모드 꺼"))
     }
 
     /** 구도 문구가 하나라도 빠지면 카메라 화면이 멈추므로 여기서 막는다 */

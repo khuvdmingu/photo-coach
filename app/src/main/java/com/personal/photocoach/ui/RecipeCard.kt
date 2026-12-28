@@ -43,7 +43,7 @@ fun ColumnScope.RecipeCard(
     Row(verticalAlignment = Alignment.CenterVertically) {
         val image by rememberPhoto(photo.uri, 360)
         image?.let {
-            Image(it, "고른 사진", Modifier.size(72.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)), contentScale = ContentScale.Crop)
+            Image(it, "고른 사진", Modifier.size(72.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)), contentScale = ContentScale.Crop)
             HGap(12.dp)
         }
         Column(Modifier.weight(1f)) {

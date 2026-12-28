@@ -49,7 +49,7 @@ fun LookStrip(
         // 고른 칸의 앞 칸도 조금 보이게
         if (at >= 0) state.animateScrollToItem((at - 1).coerceAtLeast(0))
     }
-    Column(Modifier.fillMaxWidth().background(Ink.Bg)) {
+    Column(Modifier.fillMaxWidth().background(if (Ink.plain) Ink.GlassSolid else Ink.Bg)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (current != null) {
                 Txt("세기 " + (amount * 100).roundToInt() + "%", Type.Meta, Modifier.width(72.dp), maxLines = 1)
@@ -70,7 +70,7 @@ fun LookStrip(
 /** 옆으로 미는 줄의 한 칸: 장면 우표와 이름. [look] 이 null 이면 원래 색. [thumb] 가 있으면 우표 대신 그것 */
 @Composable
 internal fun LookCell(look: Look?, on: Boolean, modifier: Modifier = Modifier, lines: Int = 2, thumb: ImageBitmap? = null, onPick: () -> Unit) {
-    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Item, Radii.SMOOTHING) }
     Column(
         modifier.semantics {
             selected = on
