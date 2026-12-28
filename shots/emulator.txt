@@ -1,40 +1,40 @@
-INFO         |   androidboot.vbmeta.hash_alg=sha256
-INFO         |   androidboot.vbmeta.size=6720
-INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f9350a01000 as it is in the protected range from 0x7f9250a00000 to 0x7f9350c00000
-pc_memory_init: above 4g size: 40000000
-INFO         | Monitoring duration of emulator setup.
-WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
-INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2669/jwks/5cec359d-0f37-49f2-a266-70e65cdbdad9/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2669/jwks/5cec359d-0f37-49f2-a266-70e65cdbdad9 for jwk keys.
-INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2669.ini
-INFO         | Activated packet streamer for bluetooth emulation
-INFO         | Successfully initialized netsim WiFi
-INFO         | Setting display: 0 configuration to: 1440x3120, dpi: 560x560 
-INFO         | setDisplayActiveConfig: id:0, 1440x3120
-WARNING      | getEnvironmentConfig: No environment config is provided
-INFO         | getEnvironmentConfig: Using default virtual scene mode for the environment.
-INFO         | getEnvironmentConfig: Using default configuration for mode mesh3d for the environment.
-INFO         | Initializing a scene with mode: mesh3d, argument: Toren1BD.obj
-USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
-WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 43797 ms
-INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+[h264 @ 0x55a2adeb9f80] no frame!
+[h264 @ 0x55a2adeb9f80] no frame!
+[h264 @ 0x55a2a791e000] no frame!
+[h264 @ 0x55a2a791e000] no frame!
+[h264 @ 0x55a2a791e000] no frame!
+[h264 @ 0x55a2a791e000] no frame!
+[h264 @ 0x55a2ddc6a900] no frame!
+[h264 @ 0x55a2ddc6a900] no frame!
+[h264 @ 0x55a2ddc6a900] no frame!
+[h264 @ 0x55a2ddc6a900] no frame!
+[h264 @ 0x55a2baec9680] no frame!
+[h264 @ 0x55a2baec9680] no frame!
+[h264 @ 0x55a2baec9680] no frame!
+[h264 @ 0x55a2baec9680] no frame!
+[h264 @ 0x55a2d65c1180] no frame!
+[h264 @ 0x55a2d65c1180] no frame!
+[h264 @ 0x55a2d65c1180] no frame!
+[h264 @ 0x55a2d65c1180] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddc6cd00] no frame!
+[h264 @ 0x55a2ddd7d180] no frame!
+[h264 @ 0x55a2ddd7d180] no frame!
+[h264 @ 0x55a2ddd7d180] no frame!
+[h264 @ 0x55a2ddd7d180] no frame!
+[h264 @ 0x55a2baecb600] no frame!
+[h264 @ 0x55a2baecb600] no frame!
+[h264 @ 0x55a2baecb600] no frame!
+[h264 @ 0x55a2baecb600] no frame!
+INFO         | removeView: view=0x55a2cbd5b760
 INFO         | Initialized camera with name: environment
-INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
 INFO         | createView
-INFO         | removeView: view=0x562600d17d90
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x562600d17760
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x5625ecf4ea50
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x562620c4b4a0
+INFO         | removeView: view=0x55a2c30b04d0
 INFO         | Initialized camera with name: environment
 INFO         | createView
