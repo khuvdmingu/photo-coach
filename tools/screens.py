@@ -776,6 +776,14 @@ def cutting():
             shot("cut_other")
         slide("사진 기울기", 0.8)
         shot("cut_slide")
+        # 맞추던 채로 폰을 눕혀도 기울기가 남아 있어야 한다
+        hold("left")
+        time.sleep(3)
+        seen("오른쪽으로", "눕힌 뒤에도 남은 기울기")
+        shot("cut_turned")
+        hold("up")
+        time.sleep(3)
+        seen("오른쪽으로", "다시 세운 뒤의 기울기")
         shut()
     hold("left")
     if snap() and tap("자르기", exact=True, wait=6, last=True):

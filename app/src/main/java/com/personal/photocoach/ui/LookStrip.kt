@@ -70,7 +70,7 @@ fun LookStrip(
 /** 옆으로 미는 줄의 한 칸: 장면 우표와 이름. [look] 이 null 이면 원래 색. [thumb] 가 있으면 우표 대신 그것 */
 @Composable
 internal fun LookCell(look: Look?, on: Boolean, modifier: Modifier = Modifier, lines: Int = 2, thumb: ImageBitmap? = null, onPick: () -> Unit) {
-    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Item, Radii.SMOOTHING) }
     Column(
         modifier.semantics {
             selected = on

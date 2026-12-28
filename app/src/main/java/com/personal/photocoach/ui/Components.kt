@@ -31,7 +31,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -59,6 +61,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentWithReceiverOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -261,7 +264,7 @@ fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: Strin
         cursorBrush = SolidColor(Ink.Primary),
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)).background(Ink.Muted).padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) {
@@ -354,6 +357,9 @@ fun BoxScope.Sheet(
 ) {
     val dismiss by rememberUpdatedState(onDismiss)
     BackHandler(enabled = visible) { dismiss() }
+    // 연 채로 폰을 눕히면 시트가 옆으로 옮겨 간다. 맞추던 값과 움직임이 처음으로 돌아가지 않게 안의 것을 그대로 들고 옮긴다
+    val body by rememberUpdatedState(content)
+    val inside = remember { movableContentWithReceiverOf<ColumnScope> { body() } }
     val scope = rememberCoroutineScope()
     val flick = with(LocalDensity.current) { 700.dp.toPx() }
     val pull = remember { SheetPull(scope, flick) { dismiss() } }
@@ -403,7 +409,7 @@ fun BoxScope.Sheet(
                 Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(36.dp, 4.dp).clip(CircleShape).background(Ink.TextFaint.copy(alpha = 0.5f)))
                 }
-                content()
+                inside()
             }
         } else {
             Column(
@@ -419,10 +425,17 @@ fun BoxScope.Sheet(
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                     .verticalScroll(scroll)
                     .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
-                content = content,
-            )
+            ) { inside() }
         }
     }
+}
+
+/** 저장 버튼 위에 적는, 저장하지 못했다는 말. 화면 읽기도 바로 읽어 준다 */
+@Composable
+fun Unsaved(why: String?) {
+    if (why == null) return
+    Txt(why, Type.Soft, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ink.Danger)
+    VGap(8.dp)
 }
 
 /** 시트를 닫는 동그란 버튼. 어느 시트든 왼쪽 위 같은 자리에 있다 */

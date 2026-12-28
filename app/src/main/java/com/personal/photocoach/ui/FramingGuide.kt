@@ -618,7 +618,7 @@ fun ColumnScope.ShotCard(
 /** 그림과 이름이 있는 네모 버튼. 네 개를 나란히 둔다 */
 @Composable
 private fun ToolTile(icon: ImageVector, name: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = remember { SquircleShape(16.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Item, Radii.SMOOTHING) }
     Column(modifier.press(onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(52.dp).clip(shape).background(Ink.Secondary), contentAlignment = Alignment.Center) {
             Icon(icon, tint = Ink.Primary, size = 24.dp)
