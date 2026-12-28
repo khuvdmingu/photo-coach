@@ -1666,26 +1666,12 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
-    # 이 셋은 같이 적으면 차례로 다 본다
-    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras)) if n in sys.argv[3:]]
+    # 이것들은 같이 적으면 차례로 다 본다
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras),
+                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice)) if n in sys.argv[3:]]
     if some:
         for f in some:
             f()
-        return
-    if "sturdy" in sys.argv[3:]:
-        sturdy()
-        return
-    if "polish" in sys.argv[3:]:
-        polish()
-        return
-    if "spot" in sys.argv[3:]:
-        spot()
-        return
-    if "looks" in sys.argv[3:]:
-        looks()
-        return
-    if "practice" in sys.argv[3:]:
-        practice()
         return
     if "pairs" in sys.argv[3:]:
         # 새 연습 쌍만. 목록을 내린 채 찾아도 이름이 맞는 것이 맨 위에 오는지도 본다
