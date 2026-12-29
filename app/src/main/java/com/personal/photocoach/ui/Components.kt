@@ -325,13 +325,17 @@ fun TextBox(value: String, onChange: (String) -> Unit, name: String, hint: Strin
     )
 }
 
-/** 용어 옆 (i). 누르면 그 용어 카드가 열린다 */
+/** 용어의 이름. (i) 가 한 화면에 둘 있어도 화면 읽기가 어느 용어인지 말하게 한다. 카메라 화면이 채운다 */
+val LocalTermName = staticCompositionLocalOf<(String) -> String?> { { null } }
+
+/** 용어 옆 (i). 누르면 [termId] 의 용어 카드가 열린다 */
 @Composable
-fun InfoDot(modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun InfoDot(termId: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val name = LocalTermName.current(termId)
     Box(
         modifier
             .press(onClick)
-            .semantics { contentDescription = "용어 설명 열기" }
+            .semantics { contentDescription = if (name == null) "용어 설명 열기" else "$name 설명 열기" }
             .padding(12.dp)
             .size(24.dp)
             .clip(CircleShape)
