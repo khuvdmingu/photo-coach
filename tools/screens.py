@@ -15,6 +15,7 @@ safe 를 붙이면 찍은 것이 깨지거나 사라지는 때(자리가 모자�
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -24,7 +25,8 @@ APP = "com.personal.photocoach"
 apk, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
-    os.remove(os.path.join(out, f))
+    p = os.path.join(out, f)
+    shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 report = []
 count = 0
 
@@ -113,6 +115,18 @@ def shot(name):
     except Exception as e:
         log("줄이지 못함: " + repr(e))
     log("찍음: " + name)
+    # 화면 읽기가 보는 것도 남긴다. tools/names.py 가 이름 없는 버튼과 상태를 말하지 않는 것을 찾는다.
+    # 짧은 순간을 보는 갈래에서는 시간을 끌지 않게 뺀다
+    if not {"motion", "feel", "micro"} & set(sys.argv[3:]):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        tree = adb("exec-out", "cat", "/sdcard/ui.xml", raw=True)
+        adb("shell", "rm", "-f", "/sdcard/ui.xml")
+        if tree.startswith(b"<?xml"):
+            os.makedirs(os.path.join(out, "trees"), exist_ok=True)
+            with open(os.path.join(out, "trees", "%02d_%s.xml" % (count, name)), "wb") as f:
+                f.write(tree)
+        else:
+            log("화면 나무를 못 읽음: " + name)
     if not adb("shell", "pidof", APP).strip():
         log("!! 앱이 꺼져 있음 (" + name + ")")
 
