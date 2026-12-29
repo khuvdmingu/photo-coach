@@ -90,6 +90,6 @@ fun ColumnScope.RecipeCard(
 private fun StepRow(s: RecipeStep, words: Map<String, String>, onTerm: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(words.getValue(s.key).replace("{v}", s.value), Type.Body, Modifier.weight(1f))
-        s.term?.let { id -> InfoDot { onTerm(id) } }
+        s.term?.let { id -> InfoDot(id) { onTerm(id) } }
     }
 }

@@ -401,7 +401,9 @@ fun CameraScreen(
         }
         return
     }
-    CameraStage(content, prefs, learned, onLearn, mission, onMission, memory, onOpenGlossary, onOpenSettings, onOpenVlog)
+    CompositionLocalProvider(LocalTermName provides { id -> content.term(id)?.name }) {
+        CameraStage(content, prefs, learned, onLearn, mission, onMission, memory, onOpenGlossary, onOpenSettings, onOpenVlog)
+    }
 }
 
 private fun appSettings(context: Context) {
@@ -1575,7 +1577,7 @@ private fun CameraStage(
                 opt.coachOn && w != null -> key(w.id) {
                     Face("tip " + w.id) {
                         val fix = available(w)
-                        if (few) PlainTip(fix.text, fix.action?.let { fix.actionLabel ?: "고치기" }, content.term(w.term)?.let { t -> { up.openTerm = t } }) { fix.action?.let(::onTipAction) }
+                        if (few) PlainTip(fix.text, fix.action?.let { fix.actionLabel ?: "고치기" }, content.term(w.term), { up.openTerm = it }) { fix.action?.let(::onTipAction) }
                         else TipCard(
                             tip = available(w), term = content.term(w.term),
                             isNewTerm = w.term != null && w.term !in learned, haze = null, compact = landscape,
