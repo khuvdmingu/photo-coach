@@ -183,13 +183,13 @@ fun Readouts(iso: Int?, exposureNs: Long?, ev: Float, lensName: String, modifier
         ReadoutItem("ISO", iso?.toString() ?: "-") { onTerm("iso") }
         ReadoutItem("셔터", exposureNs?.let { shutterLabel(it) } ?: "-") { onTerm("shutter") }
         ReadoutItem("밝기", signed(ev)) { onTerm("exposure") }
-        Box(Modifier.press { onTerm("lens") }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) { Txt(lensName, Type.Meta, color = Ink.Text) }
+        Box(Modifier.semantics { contentDescription = "$lensName. 누르면 설명이 열려요" }.press { onTerm("lens") }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) { Txt(lensName, Type.Meta, color = Ink.Text) }
     }
 }
 
 @Composable
 private fun ReadoutItem(label: String, value: String, onClick: () -> Unit) {
-    Row(Modifier.press(onClick).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.semantics { contentDescription = "$label $value. 누르면 설명이 열려요" }.press(onClick).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(label, Type.Meta, color = if (Ink.plain) Ink.Text else Ink.Text.copy(alpha = 0.85f))
         Spacer(Modifier.size(4.dp))
         Txt(value, Type.Readout)
@@ -376,6 +376,8 @@ fun FloatChoice(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     labels: LabelStyle = LabelStyle.BOTH,
+    /** 화면 읽기가 읽을 말 */
+    say: String = label,
     onClick: () -> Unit,
 ) {
     val wordy = icon === Ic.HdrOn
@@ -391,7 +393,7 @@ fun FloatChoice(
     Row(
         modifier.semantics {
             selected = on
-            if (!showText) contentDescription = label
+            if (!showText || say != label) contentDescription = say
         }.press(onClick).defaultMinSize(minWidth = 48.dp).height(48.dp).padding(vertical = 4.dp)
             .then(if (pill == null) Modifier.clip(CircleShape).background(fill) else if (on) Modifier.onPlaced { pill.tell(label, it) } else Modifier)
             .padding(horizontal = 12.dp),
@@ -581,7 +583,7 @@ fun TipCard(
             Txt(tip.text, Type.Body.copy(fontSize = 15.sp, lineHeight = 22.sp), modifier = Modifier.weight(1f), maxLines = 3)
             if (term != null) {
                 Spacer(Modifier.size(8.dp))
-                InfoDot { onTerm(term) }
+                InfoDot(term.id) { onTerm(term) }
             }
             val a = tip.action
             if (a != null) {
@@ -628,13 +630,13 @@ fun TipCard(
  * 까닭과 숨기기는 없다. 고치거나 맞추면 사라지고, 까닭은 (i)에 있다.
  */
 @Composable
-fun PlainTip(text: String, label: String?, onTerm: (() -> Unit)?, onAction: () -> Unit) {
+fun PlainTip(text: String, label: String?, term: Term?, onTerm: (Term) -> Unit, onAction: () -> Unit) {
     Row(
         Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(TrackShape).background(over()).holdTaps().padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Txt(text, Type.Label, Modifier.weight(1f).padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        if (onTerm != null) InfoDot(onClick = onTerm)
+        if (term != null) InfoDot(term.id) { onTerm(term) }
         if (label != null) LinkButton(label, color = Ink.Text, onClick = onAction)
     }
 }
@@ -663,7 +665,7 @@ fun GoodBadge(
                 Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f, fill = false), maxLines = 3)
                 idle.term?.let { id ->
                     Spacer(Modifier.size(8.dp))
-                    InfoDot { onTerm(id) }
+                    InfoDot(id) { onTerm(id) }
                 }
                 val a = idle.action
                 if (a != null) {
@@ -686,7 +688,7 @@ fun GoodBadge(
                 Txt(idle.text, Type.Soft, modifier = Modifier.weight(1f).padding(start = 16.dp))
                 idle.term?.let { id ->
                     Spacer(Modifier.size(8.dp))
-                    InfoDot { onTerm(id) }
+                    InfoDot(id) { onTerm(id) }
                 }
             }
             val a = idle.action
@@ -804,7 +806,8 @@ fun ModeBar(
         // 뒤에 두면 밀어야 보인다. iOS 카메라처럼 영상을 사진 앞에 둔다
         FloatChoice("2초 영상", false, Modifier.rotateLayout(quarter), icon = Ic.Movie, labels = labels, onClick = onVlog)
         for (m in modes) {
-            FloatChoice(m.label, m == mode, Modifier.keepInView(m == mode, labels to quarter).rotateLayout(quarter), icon = modeIcon(m), labels = labels) { onMode(m) }
+            FloatChoice(m.label, m == mode, Modifier.keepInView(m == mode, labels to quarter).rotateLayout(quarter), icon = modeIcon(m), labels = labels,
+                say = m.label + " 모드") { onMode(m) } // 장면에도 '인물' 이 있다
         }
     }
 }
