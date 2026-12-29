@@ -485,7 +485,7 @@ def polish():
     # 가상 폰은 ISO 를 직접 못 바꿔서 색온도로 본다. 가상 폰 사진에는 옮길 값이 없어 밝기 +1 이 적힌 사진을 넣는다
     sample_photo()
     level("심화")
-    if tap("프로", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
+    if tap("프로 모드", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
         seen("색온도 ", "정한 색온도")
         shot("pro_before")
         tap("색감 고르기", wait=4)
@@ -1616,7 +1616,7 @@ def pro():
     if tap("ISO", exact=True, wait=3):
         shot("term_iso")
         back()
-    if tap("프로", exact=True, wait=5):
+    if tap("프로 모드", exact=True, wait=5):
         shot("pro_iso")
         tap("초점 ", wait=2)
         shot("pro_focus")
@@ -1625,7 +1625,7 @@ def pro():
         hold("left")
         shot("pro_land")
         hold("up")
-        tap("사진", exact=True, wait=4)
+        tap("사진 모드", exact=True, wait=4)
 
 
 def big_text():
@@ -1721,6 +1721,13 @@ def movie(name):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
 
+def advanced():
+    """심화 화면과 프로 패널만"""
+    tap("화면 단계", wait=3)
+    shot("camera_advanced")
+    pro()
+
+
 def fresh():
     """앱 자료를 비우고 처음 안내를 지나 카메라까지 간다"""
     hold("up")
@@ -1755,7 +1762,7 @@ def main():
     shot("camera_ready")
     # 이것들은 같이 적으면 차례로 다 본다
     some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras), ("plain", plain),
-                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice)) if n in sys.argv[3:]]
+                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice), ("pro", advanced)) if n in sys.argv[3:]]
     if some:
         for i, f in enumerate(some):
             if i:
