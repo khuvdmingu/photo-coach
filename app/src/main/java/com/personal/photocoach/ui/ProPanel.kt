@@ -87,7 +87,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
         Spacer(Modifier.size(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt(tab.label + " " + valueOf(tab, v), ft(Type.Label), modifier = Modifier.weight(1f))
-            InfoDot { onTerm(tab.termId) }
+            InfoDot(tab.termId) { onTerm(tab.termId) }
             Spacer(Modifier.size(4.dp))
             val auto = when (tab) {
                 ProTab.ISO, ProTab.SHUTTER -> v.manualOn

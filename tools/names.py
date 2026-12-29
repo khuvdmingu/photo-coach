@@ -26,19 +26,39 @@ def words(n, top=True):
     return [w for c in n for w in words(c, False)]
 
 
+def box(n):
+    return [int(v) for v in re.findall(r"-?\d+", n.get("bounds", ""))]
+
+
+def cut(n, up):
+    """밀리는 줄이나 화면의 끝에 걸쳐 잘렸나. 잘린 버튼은 안의 글자가 화면 밖이라 나무에 안 나올 뿐이다"""
+    b, p = box(n), up.get(n)
+    while p is not None:
+        o = box(p)
+        if p.get("scrollable") == "true" and len(o) == 4:
+            side = p.get("class", "").endswith("HorizontalScrollView")
+            if (b[0] <= o[0] or b[2] >= o[2]) if side else (b[1] <= o[1] or b[3] >= o[3]):
+                return True
+        p = up.get(p)
+    return False
+
+
 def look(path):
     root = ET.parse(path).getroot()
+    up = {c: p for p in root.iter() for c in p}
     names, found = {}, []
     for n in root.iter("node"):
         if n.get("package") != APP:
             continue
         kind = n.get("class", "").split(".")[-1]
         acts = n.get("clickable") == "true" or n.get("checkable") == "true" or kind in ("SeekBar", "Switch", "EditText")
-        b = [int(v) for v in re.findall(r"-?\d+", n.get("bounds", ""))]
+        b = box(n)
         if not acts or len(b) != 4 or b[2] <= b[0] or b[3] <= b[1]:
             continue
         name = " ".join(words(n)).replace("\u00a0", " ").strip()
         where = "%s %s" % (kind, n.get("bounds"))
+        if not name and cut(n, up):
+            continue
         if not name:
             found.append(("이름 없음", where))
         else:

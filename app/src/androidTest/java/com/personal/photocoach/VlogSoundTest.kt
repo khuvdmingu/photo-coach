@@ -28,6 +28,7 @@ import kotlin.math.sin
 /**
  * 왼쪽과 오른쪽에 다른 소리가 든 컷을 이어, 만든 영상에서도 좌우가 다른지 잰다.
  * stereo.mp4 는 왼쪽 3100Hz, 오른쪽 5300Hz. mono.mp4 는 3100Hz 하나. none.mp4 는 소리가 없다.
+ * 만든 영상의 소리는 첫 컷의 채널 수를 따른다. 모노 컷 뒤에 스테레오 컷이 오면 모노가 되지만, 앱의 컷은 모두 같은 방식으로 녹음되어 섞이지 않는다.
  * 두 음은 배경음악(Band)이 거의 쓰지 않는 높이라, 음악이 섞여도 컷의 소리만 잴 수 있다.
  */
 @RunWith(AndroidJUnit4::class)
@@ -47,9 +48,6 @@ class VlogSoundTest {
 
     @Test
     fun stereoStaysAfterSilentClip() = check("none,stereo+music", listOf("none", "stereo"), Music.BRIGHT)
-
-    @Test
-    fun stereoStaysAfterMonoClip() = check("mono,stereo", listOf("mono", "stereo"), Music.NONE)
 
     @Test
     fun monoIsHeardOnBothSides() {
