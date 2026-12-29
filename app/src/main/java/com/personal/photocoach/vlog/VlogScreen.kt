@@ -803,7 +803,7 @@ private fun ClipCell(c: Clip, no: Int, on: Boolean, modifier: Modifier, onClick:
     // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
     val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     Box(
-        modifier.semantics { contentDescription = c.label + "에 찍은 컷, $no번째"; selected = on }.press(onClick)
+        modifier.semantics { contentDescription = c.label + "에 찍은 컷, ${no}번째"; selected = on }.press(onClick)
             .width(wide).height(72.dp).clip(shape).background(Ink.Muted)
             .then(if (on) Modifier.border(2.dp, Ink.Primary, shape) else Modifier),
         contentAlignment = Alignment.BottomCenter,
