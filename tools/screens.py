@@ -15,6 +15,7 @@ safe 를 붙이면 찍은 것이 깨지거나 사라지는 때(자리가 모자�
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -24,7 +25,8 @@ APP = "com.personal.photocoach"
 apk, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
-    os.remove(os.path.join(out, f))
+    p = os.path.join(out, f)
+    shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 report = []
 count = 0
 
@@ -113,6 +115,18 @@ def shot(name):
     except Exception as e:
         log("줄이지 못함: " + repr(e))
     log("찍음: " + name)
+    # 화면 읽기가 보는 것도 남긴다. tools/names.py 가 이름 없는 버튼과 상태를 말하지 않는 것을 찾는다.
+    # 짧은 순간을 보는 갈래에서는 시간을 끌지 않게 뺀다
+    if not {"motion", "feel", "micro"} & set(sys.argv[3:]):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        tree = adb("exec-out", "cat", "/sdcard/ui.xml", raw=True)
+        adb("shell", "rm", "-f", "/sdcard/ui.xml")
+        if tree.startswith(b"<?xml"):
+            os.makedirs(os.path.join(out, "trees"), exist_ok=True)
+            with open(os.path.join(out, "trees", "%02d_%s.xml" % (count, name)), "wb") as f:
+                f.write(tree)
+        else:
+            log("화면 나무를 못 읽음: " + name)
     if not adb("shell", "pidof", APP).strip():
         log("!! 앱이 꺼져 있음 (" + name + ")")
 
@@ -471,7 +485,7 @@ def polish():
     # 가상 폰은 ISO 를 직접 못 바꿔서 색온도로 본다. 가상 폰 사진에는 옮길 값이 없어 밝기 +1 이 적힌 사진을 넣는다
     sample_photo()
     level("심화")
-    if tap("프로", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
+    if tap("프로 모드", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
         seen("색온도 ", "정한 색온도")
         shot("pro_before")
         tap("색감 고르기", wait=4)
@@ -1602,7 +1616,7 @@ def pro():
     if tap("ISO", exact=True, wait=3):
         shot("term_iso")
         back()
-    if tap("프로", exact=True, wait=5):
+    if tap("프로 모드", exact=True, wait=5):
         shot("pro_iso")
         tap("초점 ", wait=2)
         shot("pro_focus")
@@ -1611,7 +1625,7 @@ def pro():
         hold("left")
         shot("pro_land")
         hold("up")
-        tap("사진", exact=True, wait=4)
+        tap("사진 모드", exact=True, wait=4)
 
 
 def big_text():
@@ -1707,6 +1721,13 @@ def movie(name):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
 
 
+def advanced():
+    """심화 화면과 프로 패널만"""
+    tap("화면 단계", wait=3)
+    shot("camera_advanced")
+    pro()
+
+
 def fresh():
     """앱 자료를 비우고 처음 안내를 지나 카메라까지 간다"""
     hold("up")
@@ -1741,7 +1762,7 @@ def main():
     shot("camera_ready")
     # 이것들은 같이 적으면 차례로 다 본다
     some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras), ("plain", plain),
-                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice)) if n in sys.argv[3:]]
+                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice), ("pro", advanced)) if n in sys.argv[3:]]
     if some:
         for i, f in enumerate(some):
             if i:

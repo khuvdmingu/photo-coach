@@ -606,7 +606,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         ) {
             items(clips, key = { it.file.path }) { c ->
                 // 찍는 중에는 컷을 고르거나 지우지 않는다
-                ClipCell(c, c == chosen, Modifier.animateItem()) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
+                ClipCell(c, clips.indexOf(c) + 1, c == chosen, Modifier.animateItem()) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -795,7 +795,7 @@ private val frames = LruCache<String, ImageBitmap>(64)
 private val framing = Dispatchers.IO.limitedParallelism(2)
 
 @Composable
-private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ClipCell(c: Clip, no: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = remember { SquircleShape(Radii.Thumb, Radii.SMOOTHING) }
     val image by produceState(frames[c.file.path], c.file.path) {
         if (value == null) value = withContext(framing) { frameOf(c.file)?.asImageBitmap()?.also { frames.put(c.file.path, it) } }
@@ -803,7 +803,7 @@ private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Un
     // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
     val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     Box(
-        modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
+        modifier.semantics { contentDescription = c.label + "에 찍은 컷, ${no}번째"; selected = on }.press(onClick)
             .width(wide).height(72.dp).clip(shape).background(Ink.Muted)
             .then(if (on) Modifier.border(2.dp, Ink.Primary, shape) else Modifier),
         contentAlignment = Alignment.BottomCenter,

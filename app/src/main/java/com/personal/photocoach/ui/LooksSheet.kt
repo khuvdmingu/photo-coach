@@ -322,7 +322,7 @@ private fun LookRow(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Txt("조리개 느낌", Type.Section)
                             Spacer(Modifier.size(4.dp))
-                            InfoDot { onTerm("aperture") }
+                            InfoDot("aperture") { onTerm("aperture") }
                         }
                         Spacer(Modifier.size(2.dp))
                         Txt(look.aperture, Type.Soft)
