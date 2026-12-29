@@ -137,8 +137,8 @@ Success
 누름: 영상 설정
 찍음: vlog_done_options
 누름: 닫기
-영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.938956|
-소리: n_samples: 0, n_samples: 47104, mean_volume: -80.3 dB, max_volume: -55.0 dB, histogram_55db: 5, histogram_56db: 5, histogram_57db: 3, histogram_58db: 3, histogram_59db: 1, histogram_60db: 3, histogram_61db: 5, histogram_62db: 18, histogram_63db: 16
+영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.916544|
+소리: n_samples: 0, n_samples: 47104, mean_volume: -90.3 dB, max_volume: -63.5 dB, histogram_63db: 1, histogram_64db: 0, histogram_65db: 5, histogram_66db: 9, histogram_67db: 8, histogram_68db: 14, histogram_69db: 4, histogram_70db: 33
 누름: 사진으로
 찍음: camera_back
 찍음: land_left
@@ -219,7 +219,6 @@ Success
 찍음: camera_simple
 누름: 설정
 못 찾음: 필름 카메라
-못 찾음: 필름 카메라
 누름: 필름 카메라
 찍음: film_body
 찍음: film_land
@@ -255,11 +254,11 @@ Success
 찍음: vlog_color
 누름: 잇기
 찍음: vlog_color_done
-영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.938956|
-소리: n_samples: 0, n_samples: 47104, mean_volume: -80.3 dB, max_volume: -55.0 dB, histogram_55db: 5, histogram_56db: 5, histogram_57db: 3, histogram_58db: 3, histogram_59db: 1, histogram_60db: 3, histogram_61db: 5, histogram_62db: 18, histogram_63db: 16
+영상: stream|codec_name=aac|codec_type=audio|sample_rate=8000|channels=1|duration=5.888000 / stream|codec_name=h264|codec_type=video|width=1920|height=1080|duration=5.916544|
+소리: n_samples: 0, n_samples: 47104, mean_volume: -90.3 dB, max_volume: -63.5 dB, histogram_63db: 1, histogram_64db: 0, histogram_65db: 5, histogram_66db: 9, histogram_67db: 8, histogram_68db: 14, histogram_69db: 4, histogram_70db: 33
 ---- 꺼진 기록 ----
 없음
 ---- 앱 오류 줄 ----
-12-28 07:04:23.107  4873  4963 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
-12-28 07:17:32.740  4873  4873 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
-12-28 07:17:45.916  4873  4873 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
+12-29 05:06:51.826  4938  5088 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
+12-29 05:23:42.992  4938  4938 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.personal.photocoach>
+12-29 05:23:59.821  4938  4938 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.personal.photocoach>
