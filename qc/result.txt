@@ -2,9 +2,27 @@
 com.personal.photocoach.CardSwapTest:.
 com.personal.photocoach.HalfSavedTest:..
 com.personal.photocoach.SavedColorTest:...............
+com.personal.photocoach.VlogSoundTest:...
+Error in stereoStaysAfterMonoClip(com.personal.photocoach.VlogSoundTest):
+java.lang.AssertionError: mono,stereo expected:<2> but was:<1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.personal.photocoach.VlogSoundTest.check(VlogSoundTest.kt:62)
+	at com.personal.photocoach.VlogSoundTest.stereoStaysAfterMonoClip(VlogSoundTest.kt:52)
+.
 
-Time: 372.871
+Time: 583.179
+There was 1 failure:
+1) stereoStaysAfterMonoClip(com.personal.photocoach.VlogSoundTest)
+java.lang.AssertionError: mono,stereo expected:<2> but was:<1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.personal.photocoach.VlogSoundTest.check(VlogSoundTest.kt:62)
+	at com.personal.photocoach.VlogSoundTest.stereoStaysAfterMonoClip(VlogSoundTest.kt:52)
 
-OK (18 tests)
+FAILURES!!!
+Tests run: 23,  Failures: 1
 
 

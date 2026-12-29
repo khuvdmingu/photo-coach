@@ -1,40 +1,40 @@
-INFO         | createView
-INFO         | removeView: view=0x55ef291e3e40
+[h264 @ 0x55d88b80a880] no frame!
+[h264 @ 0x55d88b80a880] no frame!
+[h264 @ 0x55d88b80a880] no frame!
+[h264 @ 0x55d88b80a880] no frame!
+INFO         | removeView: view=0x55d8705b69a0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef386598c0
+INFO         | removeView: view=0x55d8705b69a0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef386598c0
+INFO         | removeView: view=0x55d86f34f810
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef2931b600
+INFO         | removeView: view=0x55d8844afef0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef2931b600
+INFO         | removeView: view=0x55d8844afef0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef2931b600
+INFO         | removeView: view=0x55d871106630
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef386598c0
+INFO         | removeView: view=0x55d8bf0669a0
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef386598c0
+INFO         | removeView: view=0x55d884768580
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef386598c0
+INFO         | removeView: view=0x55d8bf067e40
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef29232790
+INFO         | removeView: view=0x55d8bf067e40
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef29232790
+INFO         | removeView: view=0x55d8bf067e40
 INFO         | Initialized camera with name: environment
 INFO         | createView
-INFO         | removeView: view=0x55ef1f2ad340
-INFO         | Initialized camera with name: environment
-INFO         | createView
-INFO         | removeView: view=0x55ef1f2ad340
+INFO         | removeView: view=0x55d8bf067e40
 INFO         | Initialized camera with name: environment
 INFO         | createView
