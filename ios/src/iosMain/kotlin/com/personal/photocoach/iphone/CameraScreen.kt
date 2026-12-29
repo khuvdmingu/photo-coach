@@ -656,7 +656,7 @@ internal fun CameraScreen(
                     mission != null -> MissionCard(mission) { onMission(null) }
                     coachOn && w != null && few -> {
                         val fix = available(w)
-                        PlainTip(fix.text, fix.action?.let { fix.actionLabel ?: "고치기" }, content.term(w.term)?.let { t -> { openTerm = t } }) { fix.action?.let(::onTipAction) }
+                        PlainTip(fix.text, fix.action?.let { fix.actionLabel ?: "고치기" }, content.term(w.term), { openTerm = it }) { fix.action?.let(::onTipAction) }
                     }
                     coachOn && w != null -> TipCard(
                         tip = available(w), term = content.term(w.term),

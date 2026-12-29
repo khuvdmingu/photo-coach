@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import com.personal.photocoach.ui.Arrive
 import com.personal.photocoach.ui.GlossaryScreen
 import com.personal.photocoach.data.LayoutStyle
 import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.LocalTermName
 import com.personal.photocoach.ui.OnboardingScreen
 import com.personal.photocoach.ui.SettingsScreen
 import platform.Foundation.NSUserDefaults
@@ -84,12 +86,12 @@ private fun App(hub: Hub) {
                     route = Route.CAMERA
                 })
             }
-            Route.CAMERA -> CameraScreen(
+            Route.CAMERA -> CompositionLocalProvider(LocalTermName provides { id -> content.term(id)?.name }) { CameraScreen(
                 hub = hub, content = content, prefs = prefs, learned = learned, start = start, onLearn = learn,
                 mission = mission, onMission = { mission = it },
                 onOpenGlossary = { glossaryFromSettings = false; route = Route.GLOSSARY },
                 onOpenSettings = { route = Route.SETTINGS },
-            )
+            ) }
             Route.GLOSSARY -> {
                 val leave = { route = if (glossaryFromSettings) Route.SETTINGS else Route.CAMERA }
                 BackHandler(onBack = leave)
