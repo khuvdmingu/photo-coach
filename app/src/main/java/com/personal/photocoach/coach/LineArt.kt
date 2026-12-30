@@ -330,9 +330,9 @@ object LineArt {
                 for (x in (s.box.left * w).toInt().coerceAtLeast(0)..(s.box.right * w).toInt().coerceAtMost(w - 1)) out[y * w + x] = p[y * w + x] > 0.5f
             }
         }
-        val pieces = pieces(out, w, h)
-        val biggest = pieces.maxOfOrNull { it.size } ?: return out
-        for (c in pieces) if (c.size <= biggest * 0.12f) for (i in c) out[i] = false
+        val parts = pieces(out, w, h)
+        val biggest = parts.maxOfOrNull { it.size } ?: return out
+        for (c in parts) if (c.size <= biggest * 0.12f) for (i in c) out[i] = false
         val full = out.count { it }
         for (c in pieces(BooleanArray(out.size) { !out[it] }, w, h)) if (c.size < full * 0.03f) for (i in c) out[i] = true
         return out
