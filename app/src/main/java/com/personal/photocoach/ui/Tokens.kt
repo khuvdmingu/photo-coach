@@ -10,6 +10,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.personal.photocoach.camera.Pen
 
 /**
  * 디자인 토큰. Duo(「발목잡히지마」) 다크 테마의 짜임에, 색만 따뜻한 먹색과 크림색으로 바꿨다(12-22).
@@ -74,6 +75,15 @@ object Photo {
     val Paper = Color(0xFFF7F1E8)
     val Small = Color(0xFF3A3024)
     val Big = Color(0xFF241A0E)
+
+    /** 선 그림의 펜. 흰 펜은 종이([paper]) 위에서 보이지 않아 검은 펜으로 그린다 */
+    fun pen(pen: Pen, paper: Boolean): Color = when (pen) {
+        Pen.ORANGE -> Color(0xFFE85D04)
+        Pen.CREAM -> if (paper) Big else Paper
+        Pen.INK -> Big
+        Pen.PINK -> Color(0xFFE0527A)
+        Pen.BLUE -> Color(0xFF2D6CDF)
+    }
 }
 
 /**

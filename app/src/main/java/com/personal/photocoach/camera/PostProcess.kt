@@ -198,7 +198,7 @@ object PostProcess {
     private const val MADE = "PhotoCoach"
 
     /** 이 앱이 색을 고쳤다는 표시인가. 자르기만 한 것("PhotoCoach cut")은 아니다 */
-    private fun colored(software: String) = software.startsWith(MADE) && !software.endsWith(" cut")
+    private fun colored(software: String) = software.startsWith(MADE) && !software.endsWith(" cut") && !software.endsWith(" lines")
 
     /** 이 앱이 이미 색을 고쳐 저장한 사진인가. 그 위에 또 입히면 색이 겹친다 */
     fun edited(context: Context, uri: Uri): Boolean = runCatching {
@@ -212,6 +212,24 @@ object PostProcess {
     private fun nameOf(context: Context, uri: Uri): String =
         context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }?.substringBeforeLast('.') ?: "PhotoCoach"
+
+    /** 선 그림: 사진이나 종이 위에 선을 그린 새 사진. 원본은 그대로 둔다 */
+    fun lines(context: Context, uri: Uri, sketch: Sketch): Uri? {
+        val opened = open(context, uri) ?: return null
+        val bmp = opened.bmp
+        val w = bmp.width
+        val h = bmp.height
+        val light = if (sketch.paper) null else hdrOf(bmp)
+        val out = if (sketch.paper) {
+            bmp.recycle()
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(Photo.Paper.toArgb()) }
+        } else (bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return null).also { bmp.recycle() }
+        LinePainter().draw(Canvas(out), sketch, w, h)
+        if (Build.VERSION.SDK_INT >= 34) runCatching { light?.onto(out) }
+        // 사진 위에 그렸고 색을 고쳤던 사진이면 그 표시를 이어 적는다 (자르기와 같다)
+        val label = opened.made?.takeIf { !sketch.paper && colored(it) }?.removePrefix(MADE)?.trim() ?: "lines"
+        return save(context, out, opened.tags, nameOf(context, uri) + "_lines", label)
+    }
 
     /**
      * 결과 카드: 종이 바탕에 사진을 놓고 아래에 [facts] (이름, 값)를 적은 새 사진. 원본은 그대로 둔다.

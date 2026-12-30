@@ -84,6 +84,10 @@ class AssetsTest {
         assertTrue(root.getJSONObject("review").getString("leaning").isNotBlank())
     }
 
+    @Test fun linesHasEveryWord() {
+        assertEquals(setOf("title", "opening", "reading", "broken", "ask", "few", "erase", "saved", "failed"), root.getJSONObject("lines").keyNames())
+    }
+
     @Test fun recolorHasEveryWord() {
         assertEquals(setOf("title", "reading", "broken", "ask", "keep", "edited", "saved", "failed"), root.getJSONObject("recolor").keyNames())
     }

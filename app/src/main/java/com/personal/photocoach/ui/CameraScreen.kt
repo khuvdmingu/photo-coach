@@ -34,6 +34,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -115,6 +116,7 @@ import com.personal.photocoach.camera.ProCaps
 import com.personal.photocoach.camera.ShotNews
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
+import com.personal.photocoach.camera.Sketch
 import com.personal.photocoach.camera.Trouble
 import com.personal.photocoach.camera.WbPreset
 import com.personal.photocoach.camera.streaming
@@ -159,6 +161,7 @@ import com.personal.photocoach.voice.VoiceCmd
 import com.personal.photocoach.voice.VoiceParser
 import com.personal.photocoach.voice.VoiceState
 import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -233,12 +236,15 @@ private class CameraSheets {
     var recolor by mutableStateOf<Uri?>(null)
     /** 바로 세우고 자를 사진과, 센서로 아는 각도 */
     var cutting by mutableStateOf<Pair<Uri, Float?>?>(null)
+    /** 선 그림을 그릴 사진 */
+    var lining by mutableStateOf<Uri?>(null)
     /** 방금 만든 결과 카드 */
     var made by mutableStateOf<Uri?>(null)
     var cutSaving by mutableStateOf(false)
     var recolorSaving by mutableStateOf(false)
     var spotSaving by mutableStateOf(false)
     var cardSaving by mutableStateOf(false)
+    var lineSaving by mutableStateOf(false)
     var compared by mutableStateOf<List<Uri>?>(null)
     /** 화면 가득 크게 보는 사진 */
     var zoomed by mutableStateOf<Uri?>(null)
@@ -251,11 +257,11 @@ private class CameraSheets {
     var opening by mutableStateOf(false)
     var split by mutableFloatStateOf(0.5f)
     /** 고친 사진을 저장하는 중 */
-    val fixing get() = spotSaving || recolorSaving || cutSaving || cardSaving
+    val fixing get() = spotSaving || recolorSaving || cutSaving || cardSaving || lineSaving
     /** 다른 버튼을 모두 치우고 화면만 보이는 때 */
     val clear get() = comparing || labOpen
     /** 카메라를 가리는 것이 있나 */
-    val covered get() = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || made != null || zoomed != null
+    val covered get() = clear || showLooks || openTerm != null || review != null || picked != null || spot != null || compared != null || recolor != null || cutting != null || lining != null || made != null || zoomed != null
 }
 
 /** 찍는 순간의 움직임과 마지막 사진 (Moves.kt) */
@@ -625,7 +631,7 @@ private fun CameraStage(
         else -> 0
     }
 
-    val guideVisible = framing.active && !up.showLooks && up.openTerm == null && up.review == null && up.picked == null && up.spot == null && up.compared == null && up.recolor == null && up.cutting == null && up.made == null
+    val guideVisible = framing.active && !up.showLooks && up.openTerm == null && up.review == null && up.picked == null && up.spot == null && up.compared == null && up.recolor == null && up.cutting == null && up.lining == null && up.made == null
     val trackingView = previewView
     if (guideVisible && !framing.applied && trackingView != null && cam.bound.ready) {
         TrackSubject(framing, trackingView, quarter, scene == Scene.TRAVEL, cam.zoom, paused = cam.busy)
@@ -635,7 +641,7 @@ private fun CameraStage(
     if (opt.coachOn && !framing.active && trackingView != null && cam.bound.ready && (scene == Scene.PEOPLE || scene == Scene.FULLBODY || scene == Scene.TRAVEL)) {
         WatchCrowd(
             trackingView, quarter,
-            paused = cam.busy || up.showLooks || up.openTerm != null || up.review != null || up.picked != null || up.spot != null || up.compared != null || up.recolor != null || up.cutting != null || up.made != null || up.clear,
+            paused = cam.busy || up.showLooks || up.openTerm != null || up.review != null || up.picked != null || up.spot != null || up.compared != null || up.recolor != null || up.cutting != null || up.lining != null || up.made != null || up.clear,
             kinds = content.subjects.keys,
         ) { crowd = it }
     }
@@ -870,7 +876,7 @@ private fun CameraStage(
 
     // ---- 있는 곳과 때에 맞춘 제안: 하루에 장소 한 번, 노을 한 번. 누를 때만 바뀐다 ----
     val quiet by rememberUpdatedState(
-        notice == null && memory.series == null && !framing.active && !up.showLooks && !up.clear && up.openTerm == null && up.review == null && up.picked == null && up.spot == null && up.compared == null && up.recolor == null && up.cutting == null && up.made == null &&
+        notice == null && memory.series == null && !framing.active && !up.showLooks && !up.clear && up.openTerm == null && up.review == null && up.picked == null && up.spot == null && up.compared == null && up.recolor == null && up.cutting == null && up.lining == null && up.made == null &&
             !cam.busy && countdown == 0 && voiceIdle,
     )
     LaunchedEffect(owner, cam.bound.ready) {
@@ -1294,7 +1300,7 @@ private fun CameraStage(
     }
 
     // ---- 주인공 살리기: 원본은 두고 새 사진으로 ----
-    LaunchedEffect(up.spot, up.recolor, up.cutting) { up.unsaved = null }
+    LaunchedEffect(up.spot, up.recolor, up.cutting, up.lining) { up.unsaved = null }
     fun notSaved(open: Boolean, why: String) = if (open) up.unsaved = why else notifyUser(why)
     /** 고친 사진을 저장했다. 손끝에 톡, 새 사진이 아래 작은 자리에서 한 번 튄다 */
     fun kept() {
@@ -1966,6 +1972,7 @@ private fun CameraStage(
                     onSpotlight = { up.backTo = shot; up.review = null; up.spot = shot.uri },
                     onRecolor = { up.backTo = shot; up.review = null; up.recolor = shot.uri },
                     onCut = { up.backTo = shot; up.review = null; up.cutting = shot.uri to shot.turn },
+                    onLines = { up.backTo = shot; up.review = null; up.lining = shot.uri },
                     onSeries = { up.review = null; notice = null; memory.series = listOf(shot.uri) },
                     onCard = { up.backTo = shot; up.review = null; saveCard(shot.uri, it) },
                     tried = tries[shot.uri],
@@ -2023,6 +2030,13 @@ private fun CameraStage(
                     onSave = { saveCut(target.first, it) },
                 )
             }
+            LineSheet(up, content.lines, content.subjects.keys, hz, sheetSide, low = landscape, leave = ::leave,
+                onKept = { saved ->
+                    kept()
+                    notice = Notice(content.lines.getValue("saved"), "사진 보기") { openGallery(saved) }
+                },
+                onFailed = { open -> notSaved(open, content.lines.getValue("failed")) },
+            )
             val photo = up.picked
             val lastPhoto = remember { arrayOfNulls<PickedPhoto>(1) }
             if (photo != null) lastPhoto[0] = photo
@@ -2303,5 +2317,51 @@ private fun LookButton(look: Look?, active: Boolean, labels: LabelStyle, film: B
             Txt(name, Type.Label.copy(fontSize = 14.sp), Modifier.weight(1f, fill = false), color = Ink.Text, maxLines = 1)
             Spacer(Modifier.width(8.dp))
         }
+    }
+}
+
+/** 선 그림 시트. 카메라 화면 함수가 더 커지지 않게 사진 고르기와 저장까지 여기에 둔다 */
+@Composable
+private fun BoxScope.LineSheet(
+    up: CameraSheets,
+    words: Map<String, String>,
+    kinds: Set<Int>,
+    haze: HazeState?,
+    side: Int,
+    low: Boolean,
+    leave: (() -> Unit) -> Unit,
+    onKept: (Uri) -> Unit,
+    /** 저장하지 못했다. 시트가 아직 그 사진으로 열려 있으면 true */
+    onFailed: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { up.backTo = null; up.lining = uri } }
+    val shown = keepLast(up.lining)
+    // 잘못 닫아도 같은 사진을 다시 열면 그리던 것이 남아 있게 시트 밖에서 든다
+    val board = remember(shown) { Board() }
+    fun close() {
+        up.lining = null
+        up.review = up.backTo
+    }
+    fun keep(uri: Uri, sketch: Sketch) {
+        if (up.lineSaving) return
+        up.lineSaving = true
+        up.unsaved = null
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { runCatching { PostProcess.lines(context, uri, sketch) }.getOrNull() }
+            up.lineSaving = false
+            if (saved == null) return@launch onFailed(up.lining == uri)
+            if (up.lining == uri) up.lining = null
+            onKept(saved)
+        }
+    }
+    Sheet(visible = up.lining != null, name = words.getValue("title"), onDismiss = ::close, haze = haze, side = side) {
+        if (shown != null) LineArtCard(
+            shown, board, words, kinds, saving = up.lineSaving, unsaved = up.unsaved, low = low,
+            onOther = { leave { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } },
+            onClose = ::close,
+            onSave = { keep(shown, it) },
+        )
     }
 }

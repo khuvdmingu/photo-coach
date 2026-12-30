@@ -807,6 +807,81 @@ def cutting():
     hold("up")
 
 
+def ring(x, y, r, a=0, b=360):
+    """손가락으로 둥글게 긋는다"""
+    at = [(int(x + r * math.cos(math.radians(d))), int(y + r * math.sin(math.radians(d)))) for d in range(a, b + 1, 20)]
+    say = ["DOWN"] + ["MOVE"] * (len(at) - 1)
+    adb("shell", "; ".join("input motionevent %s %d %d" % (s, p[0], p[1]) for s, p in zip(say, at)) + "; input motionevent UP %d %d" % at[-1])
+    time.sleep(1)
+
+
+def drawing():
+    """12-31 더한 것: 사진에서 선을 찾아 그리고, 손으로 더 그리고, 지우고, 되돌리고, 저장하기"""
+    log("== 선 그림 ==")
+    if not (snap() and shot("line_review") is None and tap("선 그림", exact=True, wait=2, last=True)):
+        return
+    shot("line_opening")
+    until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+    time.sleep(3)
+    shot("line_found")
+    for name in ("stranger", "food"):
+        if person(name):
+            until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+            time.sleep(3)
+            shot("line_" + name)
+    x, y = find("그릴 사진") or (360, 700)
+    tap("분홍 펜", exact=True, last=True)
+    shot("line_pen")
+    ring(x + 60, y - 60, 40)
+    tap("파란 펜", exact=True, last=True)
+    slide("선 굵기", 0.8)
+    ring(x - 60, y + 40, 30, 0, 180)
+    shot("line_drawn")
+    tap("종이에", exact=True, last=True, wait=2)
+    shot("line_paper")
+    tap("지우개", exact=True, last=True)
+    adb("shell", "input", "swipe", str(x - 120), str(y), str(x + 120), str(y), "600")
+    time.sleep(1)
+    shot("line_erased")
+    tap("되돌리기", exact=True, last=True)
+    shot("line_undone")
+    # 폰을 눕혔다 세워도 그림이 남아 있어야 한다
+    hold("left")
+    time.sleep(3)
+    shot("line_turned")
+    hold("up")
+    time.sleep(3)
+    tap("새 사진으로 저장", exact=True, wait=3, last=True)
+    until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+    shot("line_saved")
+    if tap("사진 보기", exact=True, wait=8):
+        shot("line_photo")
+        back()
+        time.sleep(3)
+    # 찍은 사진에서 열고 닫았다가 다시 열기
+    if snap() and tap("선 그림", exact=True, wait=2, last=True):
+        until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+        time.sleep(3)
+        x, y = find("그릴 사진") or (360, 700)
+        ring(x, y, 50)
+        # 돌아보기로 돌아왔다가 같은 사진을 다시 연다. 그리던 것이 남아 있어야 한다
+        back()
+        time.sleep(4)
+        if tap("선 그림", exact=True, wait=3, last=True):
+            time.sleep(3)
+            shot("line_again")
+            tap("모두 지우기", exact=True, last=True)
+            shot("line_empty")
+            shut()
+    hold("left")
+    if snap() and tap("선 그림", exact=True, wait=4, last=True):
+        until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+        time.sleep(3)
+        shot("line_land")
+        shut()
+    hold("up")
+
+
 def snap():
     """한 장 찍고 돌아보기를 연다"""
     tap("사진 찍기", exact=True, wait=2)
@@ -1761,7 +1836,7 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     # 이것들은 같이 적으면 차례로 다 본다
-    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras), ("plain", plain),
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("lines", drawing), ("extras", extras), ("plain", plain),
                           ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice), ("pro", advanced)) if n in sys.argv[3:]]
     if some:
         for i, f in enumerate(some):

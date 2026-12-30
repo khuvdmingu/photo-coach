@@ -68,6 +68,12 @@ object Spotlight {
     /** 화면 아래에서 올라온 손이나 팔도 사람으로 찾는다. 이때 주인공은 손에 든 것 */
     private fun hand(s: Subject) = s.kind == Subject.PERSON && s.box.area >= CLOSE && s.box.bottom > 0.97f && s.box.top > 0.5f
 
+    /** 주인공과 그 일행. 찾은 것이 없으면 빈 목록 */
+    fun who(all: List<Subject>): List<Subject> {
+        val main = SubjectDecoder.pick(all, null) ?: return emptyList()
+        return if (hand(main)) listOf(main) else party(all, main)
+    }
+
     /**
      * 저절로 고르는 자리. 일행이 있으면 함께 밝힌다. 한 사람만 밝히면 곁에 있는 일행의 얼굴이 어두워진다.
      * 손이 주인공으로 잡히면 손끝 둘레를 밝힌다. 찾은 것이 없으면 null.
