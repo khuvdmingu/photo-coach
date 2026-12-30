@@ -2,6 +2,7 @@ package com.personal.photocoach
 
 import com.personal.photocoach.coach.*
 import com.personal.photocoach.ui.GuideSession
+import com.personal.photocoach.ui.Series
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -68,6 +69,27 @@ class SceneTest {
         assertNull(memory.road)
     }
 
+    /** 한 번 엉뚱하게 읽어도 선이 사라지지 않는다. 잇따라 두 번이면 지운다 */
+    @Test fun roadSurvivesOneOddReading() {
+        fun at(x: Float) = Road(Spot(x, .4f), Spot(0f, 1f), Spot(1f, 1f))
+        val memory = RoadMemory()
+        for (x in listOf(.5f, .5f, .8f)) memory.add(at(x))
+        assertEquals(.5f, requireNotNull(memory.road).point.x, 0.001f)
+        memory.add(at(.5f))
+        assertNotNull(memory.road)
+        memory.add(at(.8f))
+        memory.add(at(.2f))
+        assertNull(memory.road)
+    }
+
+    /** 멀리 있는 둘도 혼자일 때처럼 넓게 밝힌다 */
+    @Test fun distantCoupleGlowsAsWideAsOne() {
+        fun small(x: Float) = Subject(Subject.PERSON, .9f, Area(x, .5f, x + .05f, .65f))
+        val one = requireNotNull(Spotlight.auto(listOf(small(.45f))))
+        val two = requireNotNull(Spotlight.auto(listOf(small(.45f), small(.51f))))
+        assertTrue(two.rx >= one.rx - 0.001f)
+    }
+
     @Test fun decodesModelOutput() {
         val a = SubjectDecoder.anchors
         assertEquals(19206 * 4, a.size)
@@ -85,6 +107,27 @@ class SceneTest {
         assertEquals(0, out[0].kind)
         assertEquals((164f - 12f) / 240, out[0].box.left, 0.001f)
         assertEquals((164f + 12f) / 320, out[0].box.bottom, 0.001f)
+    }
+
+    /** 화면을 채운 것은 마지막 단계의 아홉 자리에서 찾는다. 128 로 띄우면 셋째 줄 가운데가 그림 끝(320)에 놓여 상자가 밀린다 */
+    @Test fun largestCellsFillThePicture() {
+        val a = SubjectDecoder.anchors
+        val last = (19206 - 9 * 9 until 19206).map { a[it * 4 + 1] }.distinct()
+        assertEquals(3, last.size)
+        assertEquals(160f, last[1], 0.01f)
+        assertEquals(last[0], 320f - last[2], 0.01f)
+        // 앞 단계는 그대로다
+        assertEquals(4f, a[0], 0f)
+        assertEquals(24f, a[2], 0.001f)
+    }
+
+    @Test fun seriesTakesOnlyItsOwnPhotos() {
+        val going = listOf("a")
+        assertEquals(going, Series.joining(going, going))
+        // 묶음을 시작하기 전에 찍은 사진, 그만두거나 새로 시작한 뒤에 끝난 사진
+        assertNull(Series.joining(null, going))
+        assertNull(Series.joining(going, null))
+        assertNull(Series.joining(going, listOf("b")))
     }
 
     @Test fun rotatesLikeSpots() {
@@ -139,7 +182,7 @@ class SceneTest {
     @Test fun findsHorizonAndAims() {
         val r = Random(5)
         fun sea(y: Int) = IntArray(w * h) { (if (it / w < y) 190 else 90) + r.nextInt(-5, 6) }
-        assertEquals(0.4f, requireNotNull(HorizonFinder.find(sea(51), w, h)), 0.03f)
+        assertEquals(0.4f, requireNotNull(HorizonFinder.find(sea(51), w, h)), 0.005f)
         assertNull("벽", HorizonFinder.find(IntArray(w * h) { 180 }, w, h))
         assertNull("블라인드", HorizonFinder.find(IntArray(w * h) { if (it / w % 30 < 15) 200 else 80 }, w, h))
         assertNull("공", HorizonFinder.find(IntArray(w * h) {

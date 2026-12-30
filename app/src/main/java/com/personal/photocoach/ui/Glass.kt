@@ -17,7 +17,7 @@ import dev.chrisbanes.haze.hazeEffect
  * 카메라 미리보기는 TextureView 라서 흐림이 안 잡히는 기기가 있을 수 있다.
  * 그때도 바탕색(Ink.Glass)만으로 글이 읽히게 진하게 잡았다 (폰에서 확인할 것: 지시서 9절).
  */
-private val GlassStyle = HazeStyle(
+private fun glassStyle() = HazeStyle(
     backgroundColor = Ink.Bg,
     tint = HazeTint(Ink.Glass),
     blurRadius = 24.dp,
@@ -29,8 +29,9 @@ fun Modifier.glass(haze: HazeState?, shape: Shape, solid: Boolean = false): Modi
     val base = this.clip(shape)
     val filled = when {
         solid -> base.background(Ink.Card)
-        haze != null -> base.hazeEffect(state = haze, style = GlassStyle)
-        else -> base.background(Ink.GlassSolid)
+        haze != null -> base.hazeEffect(state = haze, style = glassStyle())
+        else -> base.background(Ink.GlassSolid).holdTaps()
     }
-    return filled.border(1.dp, Ink.GlassLine, shape)
+    // 투명한 화면의 안내에는 테두리도 두지 않는다
+    return if (Ink.plain && !solid && haze == null) filled else filled.border(1.dp, Ink.GlassLine, shape)
 }

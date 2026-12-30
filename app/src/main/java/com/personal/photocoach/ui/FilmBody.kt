@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -37,12 +36,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -53,13 +57,13 @@ import androidx.compose.ui.unit.sp
 import com.personal.photocoach.data.Look
 import com.personal.photocoach.data.LookGroup
 import com.personal.photocoach.device.zoomLabel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.round
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * 화면 모양 '필름 카메라'에서만 쓰는 부품들 (12-22).
@@ -121,7 +125,7 @@ fun ZoomRuler(
         Txt(
             zoomLabel(round(zoom * 10f) / 10f),
             Type.Label.copy(fontSize = 14.sp),
-            Modifier.graphicsLayer { rotationZ = rot },
+            Modifier.upright(rot),
             maxLines = 1,
         )
         Spacer(Modifier.height(4.dp))
@@ -228,7 +232,7 @@ fun CameraCell(look: Look, selected: Boolean, modifier: Modifier = Modifier, onP
     Column(
         modifier.semantics {
             contentDescription = look.title + (if (selected) ", 고름" else "")
-        }.press(onPick).clip(SquircleShape(16.dp, Radii.SMOOTHING))
+        }.press(onPick).clip(SquircleShape(Radii.Item, Radii.SMOOTHING))
             .background(if (selected) Ink.Secondary else Color.Transparent)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -266,16 +270,19 @@ fun PrintCard(print: Print, quarter: Int, modifier: Modifier = Modifier, onOpen:
         if (value == null) close()
     }
     val dev = remember(print.uri) { Animatable(0f) }
+    // 화면 읽기를 쓰면 '사진 보기'에 닿을 때까지 기다린다
+    val patience = LocalAccessibilityManager.current
     LaunchedEffect(image) {
         if (image == null) return@LaunchedEffect
         dev.animateTo(1f, tween(900))
-        delay(1600)
+        delay(patience?.calculateRecommendedTimeoutMillis(1600L, containsText = true, containsControls = true) ?: 1600L)
         close()
     }
     val img = image ?: return
     Box(
         modifier.fillMaxSize().background(Ink.Bg)
-            .pointerInput(Unit) { detectTapGestures { close() } },
+            .pointerInput(Unit) { detectTapGestures { close() } }
+            .semantics { paneTitle = "방금 찍은 사진"; isTraversalGroup = true },
         contentAlignment = Alignment.Center,
     ) {
         Column(Modifier.fillMaxSize().rotateLayout(quarter).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -284,8 +291,13 @@ fun PrintCard(print: Print, quarter: Int, modifier: Modifier = Modifier, onOpen:
                 contentDescription = "방금 찍은 사진",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.weight(1f).fillMaxWidth()
-                    .graphicsLayer { alpha = 0.15f + 0.85f * dev.value }
-                    .blur(((1f - dev.value) * 20f).dp),
+                    // 값은 그릴 때만 읽는다. 인화되는 동안 카드를 프레임마다 다시 짜지 않는다
+                    .graphicsLayer {
+                        alpha = 0.15f + 0.85f * dev.value
+                        val r = (1f - dev.value) * 20.dp.toPx()
+                        renderEffect = if (r > 0.5f) BlurEffect(r, r, TileMode.Clamp) else null
+                        clip = true
+                    },
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Txt(print.title, Type.Label.copy(fontSize = 14.sp), Modifier.weight(1f), color = Ink.Warn, maxLines = 1)

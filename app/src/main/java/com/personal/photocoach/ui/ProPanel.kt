@@ -29,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.personal.photocoach.coach.Limits
 import com.personal.photocoach.camera.CameraController
 import com.personal.photocoach.camera.CaptureInfo
 import com.personal.photocoach.camera.ExposureRange
@@ -68,7 +69,7 @@ class ProValues(
  * 불투명한 카드 안에 담아 카메라 화면 위에 둔다.
  */
 @Composable
-fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, modifier: Modifier = Modifier, onTerm: (String) -> Unit) {
+fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> Unit, haze: HazeState?, modifier: Modifier = Modifier, flash: Boolean = false, onTerm: (String) -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     val ft: (TextStyle) -> TextStyle = { it }
     Column(
@@ -86,7 +87,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
         Spacer(Modifier.size(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt(tab.label + " " + valueOf(tab, v), ft(Type.Label), modifier = Modifier.weight(1f))
-            InfoDot { onTerm(tab.termId) }
+            InfoDot(tab.termId) { onTerm(tab.termId) }
             Spacer(Modifier.size(4.dp))
             val auto = when (tab) {
                 ProTab.ISO, ProTab.SHUTTER -> v.manualOn
@@ -105,15 +106,16 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 }
             }
         }
+        if (flash && v.manualOn && (tab == ProTab.ISO || tab == ProTab.SHUTTER)) Txt("직접 정한 동안에는 플래시가 터지지 않아요.", ft(Type.Meta))
         when (tab) {
             ProTab.ISO -> {
                 val r = v.manual
                 if (r == null) {
                     Txt("이 카메라는 ISO를 직접 바꿀 수 없어요.", ft(Type.Soft))
                 } else {
-                    val lo = r.iso.lower.coerceAtLeast(50).toFloat()
-                    val hi = r.iso.upper.coerceAtMost(6400).toFloat()
-                    val cur = (v.info.iso ?: 100).toFloat().coerceIn(lo, hi)
+                    val ends = Limits.iso(r.iso.lower..r.iso.upper)
+                    val (lo, hi) = ends.lo to ends.hi
+                    val cur = ends.fit((v.info.iso ?: 100).toFloat())
                     ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualIso(logValue(f, lo, hi).roundToInt()) }, Modifier.semantics { contentDescription = "ISO" })
                     Ends("깨끗하게", "밝게, 자글자글", ft)
                 }
@@ -123,9 +125,9 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 if (r == null) {
                     Txt("이 카메라는 셔터를 직접 바꿀 수 없어요.", ft(Type.Soft))
                 } else {
-                    val lo = r.exposureNs.lower.coerceAtLeast(125_000L).toFloat() // 1/8000초
-                    val hi = r.exposureNs.upper.coerceAtMost(1_000_000_000L).toFloat() // 1초
-                    val cur = (v.info.exposureNs ?: 10_000_000L).toFloat().coerceIn(lo, hi)
+                    val ends = Limits.shutter(r.exposureNs.lower..r.exposureNs.upper)
+                    val (lo, hi) = ends.lo to ends.hi
+                    val cur = ends.fit((v.info.exposureNs ?: 10_000_000L).toFloat())
                     ValueSlider(logFrac(cur, lo, hi), { f -> c.setManualExposure(logValue(f, lo, hi).toLong()) }, Modifier.semantics { contentDescription = "셔터 시간" })
                     Ends("빠르게 (멈춘 듯)", "느리게 (흐르듯)", ft)
                 }
@@ -142,7 +144,7 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 }
             }
             ProTab.WB -> {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (p in WbPreset.entries) {
                         val on = v.kelvin == null && p == v.wb
                         Chip(p.label, on) { c.setWb(p) }
@@ -151,9 +153,9 @@ fun ProPanel(c: CameraController, v: ProValues, tab: ProTab, onTab: (ProTab) -> 
                 val kr = v.caps.kelvin
                 if (kr != null) {
                     Spacer(Modifier.size(8.dp))
-                    val lo = kr.first.coerceAtLeast(2000).toFloat()
-                    val hi = kr.last.coerceAtMost(10000).toFloat()
-                    val cur = (v.kelvin ?: 5500).toFloat().coerceIn(lo, hi)
+                    val ends = Limits.kelvin(kr)
+                    val (lo, hi) = ends.lo to ends.hi
+                    val cur = ends.fit((v.kelvin ?: 5500).toFloat())
                     ValueSlider(((cur - lo) / (hi - lo).coerceAtLeast(1f)).coerceIn(0f, 1f), { f -> c.setKelvin(((lo + f * (hi - lo)) / 50f).roundToInt() * 50) }, Modifier.semantics { contentDescription = "색온도" })
                     Ends("푸르게 (낮은 K)", "노랗게 (높은 K)", ft)
                 } else {

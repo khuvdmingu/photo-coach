@@ -12,8 +12,10 @@ safe 를 붙이면 찍은 것이 깨지거나 사라지는 때(자리가 모자�
 글자나 설명(contentDescription)으로 버튼을 찾아 누른다. 못 찾으면 적어 두고 다음으로 넘어간다.
 결과: shots/NN_이름.jpg, shots/report.txt (누른 것, 못 찾은 것, 앱이 꺼진 기록)
 """
+import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -23,7 +25,8 @@ APP = "com.personal.photocoach"
 apk, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
-    os.remove(os.path.join(out, f))
+    p = os.path.join(out, f)
+    shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 report = []
 count = 0
 
@@ -55,7 +58,8 @@ def nodes():
         for n in root.iter("node"):
             b = [int(v) for v in re.findall(r"-?\d+", n.get("bounds", ""))]
             if len(b) == 4 and b[2] > b[0] and b[3] > b[1]:
-                got.append((n.get("text", ""), n.get("content-desc", ""), (b[0] + b[2]) // 2, (b[1] + b[3]) // 2))
+                # 줄 끝 낱말을 붙이려고 넣은 붙임 빈칸(keepLastWords)은 보통 빈칸으로 본다
+                got.append((n.get("text", "").replace("\u00a0", " "), n.get("content-desc", ""), (b[0] + b[2]) // 2, (b[1] + b[3]) // 2))
         return got
     return []
 
@@ -85,7 +89,9 @@ def tap(label, exact=False, wait=1.5, tries=2, last=False):
 def reach(label, wait=2):
     """가로로 든 시트에서 아래에 가려진 버튼까지 밀어서 누른다 (왼쪽으로 든 화면은 오른쪽으로 밀면 내려간다)"""
     for _ in range(4):
-        if find(label, exact=True, last=True):
+        at = find(label, exact=True, last=True)
+        # 시트 끝에 반쯤 걸린 버튼은 가운데가 바깥으로 밀려, 누르면 시트만 닫힌다. 조금 더 밀어 다 보일 때 누른다
+        if at and at[0] >= 60:
             return tap(label, exact=True, wait=wait, last=True)
         adb("shell", "input", "swipe", "140", "1180", "520", "1180", "500")
         time.sleep(1.5)
@@ -109,6 +115,18 @@ def shot(name):
     except Exception as e:
         log("줄이지 못함: " + repr(e))
     log("찍음: " + name)
+    # 화면 읽기가 보는 것도 남긴다. tools/names.py 가 이름 없는 버튼과 상태를 말하지 않는 것을 찾는다.
+    # 짧은 순간을 보는 갈래에서는 시간을 끌지 않게 뺀다
+    if not {"motion", "feel", "micro"} & set(sys.argv[3:]):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        tree = adb("exec-out", "cat", "/sdcard/ui.xml", raw=True)
+        adb("shell", "rm", "-f", "/sdcard/ui.xml")
+        if tree.startswith(b"<?xml"):
+            os.makedirs(os.path.join(out, "trees"), exist_ok=True)
+            with open(os.path.join(out, "trees", "%02d_%s.xml" % (count, name)), "wb") as f:
+                f.write(tree)
+        else:
+            log("화면 나무를 못 읽음: " + name)
     if not adb("shell", "pidof", APP).strip():
         log("!! 앱이 꺼져 있음 (" + name + ")")
 
@@ -467,7 +485,7 @@ def polish():
     # 가상 폰은 ISO 를 직접 못 바꿔서 색온도로 본다. 가상 폰 사진에는 옮길 값이 없어 밝기 +1 이 적힌 사진을 넣는다
     sample_photo()
     level("심화")
-    if tap("프로", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
+    if tap("프로 모드", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
         seen("색온도 ", "정한 색온도")
         shot("pro_before")
         tap("색감 고르기", wait=4)
@@ -571,7 +589,311 @@ def spot():
         tap("닫기", exact=True)
 
 
-def person(name):
+def looks():
+    """12-28 더한 것: 색감 즐겨찾기, 색감마다 기억하는 세기, 찍은 사진에 색감 입히기, 처음 고른 모드의 설명"""
+    log("== 색감 ==")
+    # 알갱이가 움직이는 색감을 고르면 화면 읽기가 멈춘다. 알갱이 없는 것으로 본다
+    a, b = "2026 안개 낀 산", "1998 후지 슈퍼리아"
+    tap("색감 고르기", wait=3)
+    shot("looks")
+    tap(a, exact=True, wait=3)
+    slide("색감 세기", 0.5)
+    seen("세기 5", "반으로 내린 세기")
+    tap("피부색 지키기", wait=2)
+    shot("looks_skin")
+    tap("즐겨찾기에 넣기", exact=True, wait=2)
+    seen("즐겨찾기에서 빼기")
+    shot("looks_favorite")
+    # 추천에는 알갱이 없는 색감이 하나뿐이다. 시대 묶음의 이웃을 고른다
+    tap("시대", exact=True, wait=3)
+    tap("2026 도시의 초록", exact=True, wait=3)
+    seen("세기 100%", "만지지 않은 색감의 세기")
+    shot("looks_era")
+    tap(a, exact=True, wait=3)
+    seen("세기 5", "다시 고른 색감의 세기")
+    tap("즐겨찾기", exact=True, wait=3)
+    shot("looks_shelf")
+    tap("원래대로", exact=True, wait=2)
+    tap("닫기", exact=True, wait=2)
+
+    # 화면을 보며 고르는 띠: 넘기고, 밀고, 떠 있는 채로 찍는다
+    tap("색감 고르기", wait=3)
+    if tap("화면 보며 고르기", exact=True, wait=3):
+        shot("strip")
+        if not find(a, exact=True):
+            log("띠에서 즐겨찾기가 맨 앞이 아님")
+        tap(a, exact=True, wait=3)
+        shot("strip_on")
+        adb("shell", "input", "swipe", "560", "700", "160", "700", "250")
+        time.sleep(3)
+        seen("색감 고르기. 지금", "민 뒤의 색감")
+        shot("strip_swiped")
+        hold("left")
+        shot("strip_land")
+        hold("up")
+        tap("사진 찍기", exact=True, wait=2)
+        until("돌아보기", "열어 보기", "알림", seconds=60)
+        shot("strip_shot")
+        # 원래 색 칸은 왼쪽으로 밀려나 있을 수 있다. 화면을 밀어 돌아간다
+        for _ in range(4):
+            adb("shell", "input", "swipe", "160", "700", "560", "700", "250")
+            time.sleep(2)
+        shot("strip_none")
+        tap("닫기", exact=True, wait=2)
+        seen("인물", "띠를 닫은 뒤의 모드 띠")
+
+    def dress(name):
+        tap("사진 찍기", exact=True, wait=2)
+        if not (until("돌아보기", seconds=25) and tap("돌아보기", exact=True, wait=12)):
+            # 석 장, 여섯 장째에는 다른 안내가 나온다. 아래 작은 사진으로 연다
+            if not tap("마지막에 찍은 사진 열기", exact=True, wait=10):
+                return False
+        shot(name + "_review")
+        # 가로로 든 돌아보기에서는 아래로 밀어야 버튼이 나온다
+        return reach("색감 바꾸기", wait=6) if name.endswith("_land") else tap("색감 바꾸기", exact=True, wait=6)
+
+    if dress("recolor"):
+        shot("recolor_open")
+        tap(a, exact=True, wait=3, last=True)
+        seen("세기 5", "즐겨찾기에서 고른 색감의 세기")
+        shot("recolor_on")
+        tap("추천", exact=True, wait=2, last=True)
+        tap(b, exact=True, wait=3, last=True)
+        slide("색온도 느낌", 0.9)
+        shot("recolor_warm")
+        tap("원본 보기", exact=True, wait=2, last=True)
+        shot("recolor_before")
+        tap("새 사진으로 저장", exact=True, wait=3, last=True)
+        until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+        shot("recolor_saved")
+        if tap("사진 보기", exact=True, wait=8):
+            shot("recolor_photo")
+            back()
+            time.sleep(3)
+    # 사람 사진에서 피부색 지키기를 켜고 끈 모습. 카메라에서 켜 두었으니 켜진 채로 열려야 한다
+    if dress("recolor_person") and person("mother"):
+        shot("person_open")
+        tap("시대", exact=True, wait=15, last=True)
+        shot("person_shelf")
+        tap("즐겨찾기", exact=True, wait=4, last=True)
+        tap(a, exact=True, wait=3, last=True)
+        slide("색감 세기", 0.97)
+        shot("person_skin_on")
+        tap("피부색 지키기", exact=True, wait=4, last=True)
+        shot("person_skin_off")
+        shut()
+        time.sleep(3)
+    hold("left")
+    if dress("recolor_land"):
+        shot("recolor_land")
+        tap("추천", exact=True, wait=8, last=True)
+        shot("recolor_land_pick")
+    shut()
+    hold("up")
+    tap("색감 고르기", wait=3)
+    tap("추천", wait=2)
+    if tap("찍은 사진에 입히기", exact=True, wait=5):
+        if tap("Photo taken", wait=6):
+            seen("이미 고친 사진", "고친 사진을 골랐을 때의 말")
+            shot("recolor_edited")
+        shut()
+    for m in ("야간", "HDR", "야간"):
+        tap(m, exact=True, wait=3)
+        seen(m + ": ", m + " 설명")
+        shot("mode_" + m)
+        time.sleep(40)
+
+
+def extras():
+    """12-28 더한 것: 컷 순서 바꾸기, 타이머로 세 장"""
+    log("== 컷 순서, 타이머 세 장 ==")
+    if tap("2초 영상", wait=6):
+        for i in range(3):
+            tap("2초 찍기", wait=1)
+            until("%d컷" % (i + 1), seconds=40)
+            time.sleep(61 if i < 2 else 1)
+        shot("clips_shot")
+        if tap("영상 설정", exact=True, wait=4):
+            tap("잔잔하게", exact=True, wait=3, last=True)
+            shot("music_on")
+            tap("닫기", exact=True, wait=3)
+        if tap("잇기", exact=True, wait=3):
+            until("영상 보기", "만들지 못했어요", seconds=240)
+            shot("music_done")
+            movie("music")
+        if tap("에 찍은 컷", wait=3, last=True):
+            shot("clip_last")
+            tap("앞으로", exact=True, wait=3)
+            shot("clip_middle")
+            tap("앞으로", exact=True, wait=3)
+            shot("clip_first")
+        tap("사진으로", exact=True, wait=6)
+    if tap("설정", exact=True, wait=4):
+        for _ in range(8):
+            if find("타이머로 세 장 찍기", exact=True):
+                break
+            swipe_up()
+        shot("timer_setting")
+        tap("타이머로 세 장 찍기", exact=True, wait=2)
+        back()
+        time.sleep(5)
+    before = photos()
+    tap("타이머 꺼짐", exact=True, wait=2)
+    tap("사진 찍기", exact=True, wait=20)
+    log("타이머 세 장: 늘어난 사진 %d장" % (photos() - before))
+    shot("timer_three")
+    # 세 장을 다 찍기 전에 셔터를 누르면 멈춘다
+    before = photos()
+    p = find("사진 찍기", exact=True)
+    adb("shell", "input", "tap", str(p[0]), str(p[1]))
+    time.sleep(4.3)
+    adb("shell", "input", "tap", str(p[0]), str(p[1]))
+    time.sleep(12)
+    log("도중에 멈춤: 늘어난 사진 %d장" % (photos() - before))
+    tap("타이머 3초", wait=2)
+
+
+def lean(deg):
+    """폰을 세로로 든 채 deg 도 기울인다 (+ 면 반시계 쪽)"""
+    r = math.radians(deg)
+    adb("emu", "sensor", "set", "acceleration", "%.3f:%.3f:0" % (9.8 * math.sin(r), 9.8 * math.cos(r)))
+    time.sleep(4)
+
+
+def cutting():
+    """12-28 더한 것: 기운 채 찍은 사진을 바로 세우기, 다른 사진을 저절로 맞추고 자르기"""
+    log("== 수평과 자르기 ==")
+    lean(5)
+    shot("cut_lean")
+    if snap() and shot("cut_review") is None and tap("바로 세우기", exact=True, wait=8, last=True):
+        seen("찍을 때 폰이 기운", "센서로 세웠을 때의 말")
+        shot("cut_sensor")
+        tap("원본 보기", exact=True, wait=2, last=True)
+        shot("cut_before")
+        tap("저절로 맞추기", exact=True, wait=4, last=True)
+        shot("cut_auto")
+        tap("1:1", exact=True, wait=3, last=True)
+        adb("shell", "input", "swipe", "360", "500", "520", "500", "400")
+        time.sleep(2)
+        shot("cut_square")
+        tap("새 사진으로 저장", exact=True, wait=3, last=True)
+        until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+        shot("cut_saved")
+        if tap("사진 보기", exact=True, wait=8):
+            shot("cut_photo")
+            back()
+            time.sleep(3)
+    hold("up")
+    if snap() and shot("cut_level_review") is None and tap("자르기", exact=True, wait=6, last=True):
+        shot("cut_level")
+        if person("mother", ready="새 사진으로 저장"):
+            tap("저절로 맞추기", exact=True, wait=4, last=True)
+            shot("cut_other")
+        slide("사진 기울기", 0.8)
+        shot("cut_slide")
+        # 맞추던 채로 폰을 눕혀도 기울기가 남아 있어야 한다
+        hold("left")
+        time.sleep(3)
+        seen("오른쪽으로", "눕힌 뒤에도 남은 기울기")
+        shot("cut_turned")
+        hold("up")
+        time.sleep(3)
+        seen("오른쪽으로", "다시 세운 뒤의 기울기")
+        shut()
+    hold("left")
+    if snap() and tap("자르기", exact=True, wait=6, last=True):
+        shot("cut_land")
+        shut()
+    hold("up")
+
+
+def ring(x, y, r, a=0, b=360):
+    """손가락으로 둥글게 긋는다"""
+    at = [(int(x + r * math.cos(math.radians(d))), int(y + r * math.sin(math.radians(d)))) for d in range(a, b + 1, 20)]
+    say = ["DOWN"] + ["MOVE"] * (len(at) - 1)
+    adb("shell", "; ".join("input motionevent %s %d %d" % (s, p[0], p[1]) for s, p in zip(say, at)) + "; input motionevent UP %d %d" % at[-1])
+    time.sleep(1)
+
+
+def drawing():
+    """12-31 더한 것: 사진에서 선을 찾아 그리고, 손으로 더 그리고, 지우고, 되돌리고, 저장하기"""
+    log("== 선 그림 ==")
+    if not (snap() and shot("line_review") is None and tap("선 그림", exact=True, wait=2, last=True)):
+        return
+    shot("line_opening")
+    until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+    time.sleep(3)
+    shot("line_found")
+    for name in ("stranger", "food"):
+        if person(name):
+            until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+            time.sleep(3)
+            shot("line_" + name)
+    x, y = find("그릴 사진") or (360, 700)
+    tap("분홍 펜", exact=True, last=True)
+    shot("line_pen")
+    ring(x + 60, y - 60, 40)
+    tap("파란 펜", exact=True, last=True)
+    slide("선 굵기", 0.8)
+    ring(x - 60, y + 40, 30, 0, 180)
+    shot("line_drawn")
+    tap("종이에", exact=True, last=True, wait=2)
+    shot("line_paper")
+    tap("지우개", exact=True, last=True)
+    adb("shell", "input", "swipe", str(x - 120), str(y), str(x + 120), str(y), "600")
+    time.sleep(1)
+    shot("line_erased")
+    tap("되돌리기", exact=True, last=True)
+    shot("line_undone")
+    # 폰을 눕혔다 세워도 그림이 남아 있어야 한다
+    hold("left")
+    time.sleep(3)
+    shot("line_turned")
+    hold("up")
+    time.sleep(3)
+    tap("새 사진으로 저장", exact=True, wait=3, last=True)
+    until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+    shot("line_saved")
+    if tap("사진 보기", exact=True, wait=8):
+        shot("line_photo")
+        back()
+        time.sleep(3)
+    # 찍은 사진에서 열고 닫았다가 다시 열기
+    if snap() and tap("선 그림", exact=True, wait=2, last=True):
+        until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+        time.sleep(3)
+        x, y = find("그릴 사진") or (360, 700)
+        ring(x, y, 50)
+        # 돌아보기로 돌아왔다가 같은 사진을 다시 연다. 그리던 것이 남아 있어야 한다
+        back()
+        time.sleep(4)
+        if tap("선 그림", exact=True, wait=3, last=True):
+            time.sleep(3)
+            shot("line_again")
+            tap("모두 지우기", exact=True, last=True)
+            shot("line_empty")
+            shut()
+    hold("left")
+    if (snap() or snap()) and tap("선 그림", exact=True, wait=4, last=True):
+        until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+        time.sleep(3)
+        shot("line_land")
+        # 가로에서는 저장 버튼이 아래에 가려진다. 밀어서 누른다
+        reach("새 사진으로 저장", wait=3)
+        until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+        shot("line_land_saved")
+    hold("up")
+
+
+def snap():
+    """한 장 찍고 돌아보기를 연다"""
+    tap("사진 찍기", exact=True, wait=2)
+    if until("돌아보기", seconds=25) and tap("돌아보기", exact=True, wait=12):
+        return True
+    return tap("마지막에 찍은 사진 열기", exact=True, wait=10)
+
+
+def person(name, ready="새 사진으로 저장"):
     """시험용 사람 사진(만든 그림)을 갤러리에 넣고 주인공 살리기의 다른 사진에서 고른다. 방금 넣은 것이 맨 앞에 있다"""
     from PIL import Image
     p = "/tmp/%s.jpg" % name
@@ -580,7 +902,7 @@ def person(name):
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     time.sleep(3)
     if tap("다른 사진", exact=True, wait=5, last=True) and tap("Photo taken", wait=5):
-        until("새 사진으로 저장", seconds=60)
+        until(ready, seconds=60)
         time.sleep(2)
         return True
     shot("person_missed_" + name)
@@ -674,6 +996,100 @@ def pairs35():
             shot("pair_" + name)
             seen("맞아요", name + " 답")
             back()
+
+
+def shut():
+    """연 시트를 닫는다. 돌아보기에서 연 고치기는 닫으면 돌아보기로 가니 그것까지 닫는다"""
+    back()
+    time.sleep(3)
+    if find("크게 보기", exact=True):
+        back()
+        time.sleep(2)
+
+
+def plain():
+    """12-28 투명한 화면: 꼭 쓰는 것만, 더 보기, 안내 한 줄, 화면을 꽉 채운 비율, 가로"""
+    log("== 투명한 화면 ==")
+    tap("설정", exact=True, wait=4)
+    for _ in range(6):
+        if find("투명한 화면", exact=True):
+            break
+        swipe_up()
+    tap("투명한 화면", exact=True, wait=2)
+    shot("plain_setting")
+    tap("카메라로", wait=8)
+    shot("plain")
+    lean(5)
+    time.sleep(3)
+    shot("plain_tip")
+    hold("up")
+    tap("버튼 더 보기", exact=True, wait=3)
+    shot("plain_more")
+    for r in ("3:4", "9:16", "1:1"):
+        if r == "1:1":
+            shot("plain_wide")
+        tap("사진 비율 " + r, exact=True, wait=6)
+    tap("버튼 접기", exact=True, wait=3)
+    time.sleep(6)
+    shot("plain_full")
+    lean(5)
+    time.sleep(3)
+    shot("plain_full_tip")
+    hold("up")
+    tap("사진 비율 전체", exact=True, wait=6)
+    tap("색감 고르기", wait=4)
+    shot("plain_looks")
+    tap("화면 보며 고르기", exact=True, wait=4)
+    tap("안개 낀 산", wait=4, last=True)
+    shot("plain_strip")
+    tap("닫기", exact=True, wait=3)
+    shot("plain_with_look")
+    if snap():
+        shot("plain_review")
+        shut()
+    hold("left")
+    time.sleep(3)
+    shot("plain_land")
+    hold("up")
+    adb("shell", "input", "swipe", "560", "700", "160", "700", "200")
+    time.sleep(6)
+    shot("plain_mode")
+    tap("설정", exact=True, wait=4)
+    shot("plain_settings")
+
+
+def micro():
+    """12-28 더한 움직임: 결과 카드 봉투, 바로 서는 사진, 색감 띠와 이름, 돌아보기로 돌아오기"""
+    log("== 작은 움직임 ==")
+    if snap():
+        shot("review_tools")
+        go = at("결과 카드 만들기", last=True)
+        film("card", go, secs=14, fps=10, start=1.2, take=120)
+        shot("card_open")
+        seen("결과 카드를 새 사진으로", "카드를 만든 뒤의 말")
+        tap("닫기", exact=True, wait=3, last=True)
+        seen("자리 바꿔 찍기", "카드를 닫은 뒤 돌아보기")
+        shot("card_back")
+        # 고치기 하나를 닫고 이어서 다른 것을 연다
+        if tap("색감 바꾸기", exact=True, wait=6, last=True):
+            tap("추천", exact=True, wait=6, last=True)
+            film("wash", at("안개 낀 산", last=True), secs=6, fps=9, start=1.0, take=32)
+            back()
+            time.sleep(3)
+            seen("자리 바꿔 찍기", "색감을 닫은 뒤 돌아보기")
+        back()
+        time.sleep(2)
+    lean(7)
+    if snap():
+        film("level", at("바로 세우기", last=True), secs=8, fps=8, start=1.0, take=48)
+        film("square", at("1:1", last=True), secs=5, fps=9, start=1.0, take=24)
+        shut()
+    hold("up")
+    tap("색감 고르기", wait=3)
+    film("strip_in", at("화면 보며 고르기"), secs=5, fps=9, start=1.0, take=24)
+    film("strip_name", lambda: adb("shell", "input", "swipe", "560", "700", "160", "700", "200"), secs=6, fps=9, start=1.0, take=32)
+    shot("strip_after")
+    tap("닫기", exact=True, wait=3)
 
 
 def film(name, act, secs=5, fps=12, start=0.0, take=24, crop=None):
@@ -823,7 +1239,7 @@ def motion():
     # 앱 아이콘을 길게 눌러 여는 바로 가기
     log("바로 가기: " + " ".join(sorted(set(re.findall(r"id=(vlog|practice)", adb("shell", "dumpsys", "shortcut"))))))
     for name, sign in (("practice", "용어 찾기"), ("vlog", "2초 찍기")):
-        adb("shell", "am", "start", "-n", APP + "/.MainActivity", "--es", "open", name)
+        adb("shell", "am", "start", "-f", "0x10008000", "-n", APP + "/.ShortcutActivity", "--es", "open", name)
         time.sleep(5)
         seen(sign, "바로 가기 " + name)
     shot("shortcut_vlog")
@@ -848,7 +1264,7 @@ def motion():
                 tap("고른 컷", wait=2)
                 shot("clip_closed")
             # 지운 컷 되돌리기
-            if tap("에 찍은 컷", wait=2, last=True) and tap("이 컷 지우기", exact=True, wait=2):
+            if tap("에 찍은 컷", wait=2, last=True) and tap("지우기", exact=True, wait=2):
                 shot("clip_erased")
                 tap("되돌리기", exact=True, wait=2)
                 shot("clip_restored")
@@ -911,7 +1327,7 @@ def race():
     at = find("사진 찍기", exact=True)
     if at:
         before = photos()
-        adb("shell", "input tap %d %d; input keyevent HOME; am start -n %s/.MainActivity --es open practice" % (*at, APP))
+        adb("shell", "input tap %d %d; input keyevent HOME; am start -f 0x10008000 -n %s/.ShortcutActivity --es open practice" % (*at, APP))
         time.sleep(12)
         log("찍자마자 나가서 바로 가기: 늘어난 사진 %d장" % (photos() - before))
         shot("race_shortcut")
@@ -1072,7 +1488,7 @@ def safe():
         movies = lambda: len([m for m in adb("shell", "ls", "/sdcard/Movies/PhotoCoach").split() if m.endswith(".mp4")])
         before = movies()
         if tap("잇기", exact=True, wait=2):
-            adb("shell", "input keyevent HOME; sleep 1; am start -n %s/.MainActivity --es open practice" % APP)
+            adb("shell", "input keyevent HOME; sleep 1; am start -f 0x10008000 -n %s/.ShortcutActivity --es open practice" % APP)
             time.sleep(4)
             shot("safe_export_shortcut")
             until("영상 보기", "만들지 못했어요", seconds=150)
@@ -1278,7 +1694,7 @@ def pro():
     if tap("ISO", exact=True, wait=3):
         shot("term_iso")
         back()
-    if tap("프로", exact=True, wait=5):
+    if tap("프로 모드", exact=True, wait=5):
         shot("pro_iso")
         tap("초점 ", wait=2)
         shot("pro_focus")
@@ -1287,7 +1703,7 @@ def pro():
         hold("left")
         shot("pro_land")
         hold("up")
-        tap("사진", exact=True, wait=4)
+        tap("사진 모드", exact=True, wait=4)
 
 
 def big_text():
@@ -1356,6 +1772,7 @@ def result_card(file="91_card"):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "/tmp/card.jpg", "-vf", "scale=720:-2", os.path.join(out, file + ".jpg")])
         else:
             log("!! 결과 카드 파일이 없음")
+        shut()
     else:
         shot("card_missed")
 
@@ -1374,10 +1791,31 @@ def movie(name):
         log("!! 갤러리에 영상이 없음")
         return
     adb("pull", "/sdcard/Movies/PhotoCoach/" + names[-1], "/tmp/v.mp4", timeout=120)
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height,duration,sample_rate,channels", "-of", "compact", "/tmp/v.mp4"], capture_output=True, text=True)
     log("영상: " + r.stdout.strip().replace("\n", " / "))
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", "/tmp/v.mp4", "-af", "volumedetect", "-vn", "-f", "null", "-"], capture_output=True, text=True)
+    log("소리: " + ", ".join(l.split("] ")[-1] for l in r.stderr.splitlines() if "_volume" in l))
     for s in (1, 3, 5):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(s), "-i", "/tmp/v.mp4", "-frames:v", "1", "-vf", "scale=540:-2", os.path.join(out, "90_movie_%s_%ds.jpg" % (name, s))])
+
+
+def advanced():
+    """심화 화면과 프로 패널만"""
+    tap("화면 단계", wait=3)
+    shot("camera_advanced")
+    pro()
+
+
+def fresh():
+    """앱 자료를 비우고 처음 안내를 지나 카메라까지 간다"""
+    hold("up")
+    adb("shell", "pm", "clear", APP)
+    for p in ("CAMERA", "RECORD_AUDIO"):
+        adb("shell", "pm", "grant", APP, "android.permission." + p)
+    launch()
+    tap("다음", wait=3)
+    tap("카메라 열기", wait=8)
+    time.sleep(10)
 
 
 def main():
@@ -1400,17 +1838,14 @@ def main():
     # 찍고 돌아보기
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
-    if "sturdy" in sys.argv[3:]:
-        sturdy()
-        return
-    if "polish" in sys.argv[3:]:
-        polish()
-        return
-    if "spot" in sys.argv[3:]:
-        spot()
-        return
-    if "practice" in sys.argv[3:]:
-        practice()
+    # 이것들은 같이 적으면 차례로 다 본다
+    some = [f for n, f in (("micro", micro), ("cut", cutting), ("lines", drawing), ("extras", extras), ("plain", plain),
+                          ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice), ("pro", advanced)) if n in sys.argv[3:]]
+    if some:
+        for i, f in enumerate(some):
+            if i:
+                fresh()
+            f()
         return
     if "pairs" in sys.argv[3:]:
         # 새 연습 쌍만. 목록을 내린 채 찾아도 이름이 맞는 것이 맨 위에 오는지도 본다

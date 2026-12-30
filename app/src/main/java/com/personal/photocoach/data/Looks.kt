@@ -140,6 +140,9 @@ data class Look(
         return out
     }
 
+    /** 흑백이 아니어서 피부색을 지킬 수 있나 */
+    val colorful: Boolean get() = mono == null
+
     /** 가로로 든 사진만 자르는 영화 비율 (예: 2.39) */
     val cinemaRatio: Float?
         get() {

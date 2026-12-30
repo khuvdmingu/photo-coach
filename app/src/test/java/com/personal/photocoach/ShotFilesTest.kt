@@ -2,8 +2,10 @@ package com.personal.photocoach
 
 import com.personal.photocoach.camera.ColorJob
 import com.personal.photocoach.camera.LookParams
+import com.personal.photocoach.camera.Receiving
 import com.personal.photocoach.camera.ShotFiles
 import com.personal.photocoach.camera.ShotNews
+import com.personal.photocoach.camera.countSafely
 import com.personal.photocoach.color.Grade
 import com.personal.photocoach.data.Looks
 import org.junit.Assert.assertEquals
@@ -62,10 +64,38 @@ class ShotFilesTest {
         assertFalse(lost.onlyPhoto || lost.onlyRaw)
     }
 
+    @Test fun rawLossKeepsColorNote() {
+        // 사진이 먼저 와서 색을 기다리는데 RAW 를 잃었다. 색 메모를 지우면 그 사이 앱이 꺼졌을 때 색이 빠진다
+        assertFalse(ShotFiles(pair = true).apply { saved(isRaw = false); failed() }.noPhoto)
+        // RAW 를 먼저 잃어도 사진은 뒤이어 올 수 있다
+        assertFalse(ShotFiles(pair = true).apply { failed() }.noPhoto)
+        assertTrue(ShotFiles(pair = false).apply { failed() }.noPhoto)
+        assertFalse(ShotFiles(pair = false).noPhoto)
+    }
+
+    @Test fun oneMissingFileDoesNotStopTheRest() {
+        assertEquals(1, listOf("사라진 사진", "깨진 RAW").countSafely { if (it == "사라진 사진") throw java.io.FileNotFoundException() else true })
+    }
+
+    @Test fun leftScreenDoesNotEndNewShot() {
+        val r = Receiving()
+        val left = Any()
+        val now = Any()
+        r.set(left, true)
+        r.set(left, false)
+        assertFalse(r.on.value)
+        // 새 화면이 사진을 받는 중에, 떠난 화면의 색 입히기가 끝난다
+        r.set(now, true)
+        r.set(left, false)
+        assertTrue(r.on.value)
+        r.set(now, false)
+        assertFalse(r.on.value)
+    }
+
     @Test fun colorJobSurvivesRestart() {
         val look = looks.first { it.cinemaRatio != null }
         val grade = Grade("노을", mapOf("green.s" to 0.35f), mapOf("all" to listOf(0f, 0.1f, 1f, 0.9f)))
-        val job = ColorJob(LookParams(look, 0.7f, -0.2f, 0.4f, grade), look.cinemaRatio, true, look.id, "PhotoCoach_20261227_180533_2", 270, true)
+        val job = ColorJob(LookParams(look, 0.7f, -0.2f, 0.4f, grade, skin = true), look.cinemaRatio, true, look.id, "PhotoCoach_20261227_180533_2", 270, true)
         val back = ColorJob.parse(job.json().toString()) { id -> looks.find { it.id == id } }!!
         assertEquals(job.params, back.params)
         assertEquals(job.json().toString(), back.json().toString())
@@ -77,6 +107,8 @@ class ShotFilesTest {
         val back = ColorJob.parse(job.json().toString()) { null }!!
         assertEquals(job.params, back.params)
         assertNull(back.cinema)
+        // 앞 판에서 적은 메모에는 피부색 칸이 없다
+        assertFalse(ColorJob.parse(job.json().apply { remove("skin") }.toString()) { null }!!.params.skin)
         // 쓰다 만 메모, 앱에서 빠진 색감은 하지 않는다
         assertNull(ColorJob.parse("{\"look\": \"y20", { null }))
         val gone = ColorJob(LookParams(looks[0], 1f, 0f), null, false, looks[0].id, "PhotoCoach_1", 0, false)

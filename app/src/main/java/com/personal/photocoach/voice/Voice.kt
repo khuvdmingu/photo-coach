@@ -31,6 +31,8 @@ class Voice(private val context: Context) {
     private var onDevice = false
     /** 사용자가 멈췄다. 이 뒤의 오류로 다시 듣기 시작하지 않는다 */
     private var stopped = false
+    /** 멈추라고 하고 답을 기다리는 중 */
+    val stopping: Boolean get() = stopped && _state.value is VoiceState.Listening
     private var onResult: ((List<String>) -> Unit)? = null
 
     val available: Boolean
@@ -101,6 +103,12 @@ class Voice(private val context: Context) {
         recognizer = null
     }
 
+    /** 다 들은 인식기를 놓는다. 들고 있으면 다음에 들을 때까지 음성 서비스가 곁에서 계속 돈다 */
+    private fun drop(source: SpeechRecognizer) {
+        if (recognizer === source) recognizer = null
+        source.destroy()
+    }
+
     private fun listener(source: SpeechRecognizer) = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
@@ -117,6 +125,7 @@ class Voice(private val context: Context) {
         override fun onError(error: Int) {
             if (source !== recognizer) return
             if (stopped && error == SpeechRecognizer.ERROR_CLIENT) {
+                drop(source)
                 _state.value = VoiceState.Idle
                 return
             }
@@ -129,6 +138,7 @@ class Voice(private val context: Context) {
                 begin(false)
                 return
             }
+            drop(source)
             _state.value = VoiceState.Error(
                 when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "잘 못 들었어요. 다시 눌러 말해 주세요."
@@ -146,6 +156,7 @@ class Voice(private val context: Context) {
         override fun onResults(results: Bundle?) {
             if (source !== recognizer) return
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+            drop(source)
             _state.value = VoiceState.Idle
             if (list.isEmpty()) {
                 _state.value = VoiceState.Error("잘 못 들었어요. 다시 눌러 말해 주세요.")

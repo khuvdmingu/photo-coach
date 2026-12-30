@@ -38,15 +38,12 @@ fun ColumnScope.RecipeCard(
     onClose: () -> Unit,
 ) {
     val r = photo.recipe
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("이 사진처럼 찍기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("이 사진처럼 찍기", onClose)
     VGap(8.dp)
     Row(verticalAlignment = Alignment.CenterVertically) {
         val image by rememberPhoto(photo.uri, 360)
         image?.let {
-            Image(it, "고른 사진", Modifier.size(72.dp).clip(SquircleShape(16.dp, Radii.SMOOTHING)), contentScale = ContentScale.Crop)
+            Image(it, "고른 사진", Modifier.size(72.dp).clip(SquircleShape(Radii.Item, Radii.SMOOTHING)), contentScale = ContentScale.Crop)
             HGap(12.dp)
         }
         Column(Modifier.weight(1f)) {
@@ -93,6 +90,6 @@ fun ColumnScope.RecipeCard(
 private fun StepRow(s: RecipeStep, words: Map<String, String>, onTerm: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(words.getValue(s.key).replace("{v}", s.value), Type.Body, Modifier.weight(1f))
-        s.term?.let { id -> InfoDot { onTerm(id) } }
+        s.term?.let { id -> InfoDot(id) { onTerm(id) } }
     }
 }

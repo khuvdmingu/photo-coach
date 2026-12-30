@@ -41,7 +41,12 @@ import kotlin.math.roundToInt
 
 /** 권한 없이 예시를 먼저 만져 보고 실제로 카메라를 열 때만 허용을 요청한다. */
 @Composable
-fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
+fun OnboardingScreen(
+    initialScene: Scene,
+    /** 장면마다 무엇을 알려 주는지 (tips.json 의 scenes) */
+    about: Map<String, String>,
+    onDone: (Scene) -> Unit,
+) {
     val context = LocalContext.current
     var page by rememberSaveable { mutableIntStateOf(0) }
     var scene by rememberSaveable { mutableStateOf(initialScene) }
@@ -61,10 +66,9 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                 Icon(Ic.PhotoCamera, tint = Ink.Primary)
                 HGap(8.dp)
                 Txt("사진 코치", Type.Label)
-            } else LinkButton("이전") { page-- }
+            } else BackButton("이전") { page-- }
             Spacer(Modifier.weight(1f))
             if (page == 0) LinkButton("건너뛰기", color = Ink.TextSoft, onClick = openCamera)
-            else Txt("2 / 2", Type.Label, color = Ink.TextSoft)
         }
         VGap(16.dp)
         AnimatedContent(
@@ -91,7 +95,7 @@ fun OnboardingScreen(initialScene: Scene, onDone: (Scene) -> Unit) {
                     Txt("선택한 장면에 맞춰 한 번에 하나씩 알려 드려요. 카메라 화면에서 언제든 바꿀 수 있어요.", Type.Soft)
                     VGap(20.dp)
                     for (s in Scene.entries) {
-                        SceneOption(s, s == scene) { scene = s }
+                        SceneOption(s, about[s.id].orEmpty(), s == scene) { scene = s }
                         VGap(8.dp)
                     }
                 }
@@ -146,15 +150,7 @@ fun HorizonLesson(onDone: () -> Unit = {}) {
 }
 
 @Composable
-private fun SceneOption(scene: Scene, chosen: Boolean, onClick: () -> Unit) {
-    val desc = when (scene) {
-        Scene.LANDSCAPE -> "수평과 하늘 밝기"
-        Scene.PEOPLE -> "얼굴 밝기와 배경 흐림"
-        Scene.FULLBODY -> "카메라 높이와 발끝 위치"
-        Scene.FOOD -> "그릇 위에서 찍는 각도"
-        Scene.TRAVEL -> "사람과 풍경을 함께 담는 구도"
-        Scene.OBJECT -> "소품의 모양과 빛 반사"
-    }
+private fun SceneOption(scene: Scene, desc: String, chosen: Boolean, onClick: () -> Unit) {
     val shape = remember { SquircleShape(Radii.Field, Radii.SMOOTHING) }
     Row(
         Modifier.fillMaxWidth().semantics { selected = chosen }.press(onClick).clip(shape)
@@ -170,6 +166,6 @@ private fun SceneOption(scene: Scene, chosen: Boolean, onClick: () -> Unit) {
             VGap(4.dp)
             Txt(desc, Type.Meta)
         }
-        if (chosen) Icon(Ic.Check, tint = Ink.Primary)
+        Tick(chosen, Ink.Primary, 24.dp)
     }
 }

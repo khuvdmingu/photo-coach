@@ -20,11 +20,14 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -91,6 +94,7 @@ fun ShutterBlink(shots: Int, onOpen: () -> Unit) {
     val at = remember { Animatable(2f) }
     LaunchedEffect(shots) {
         if (shots == first) return@LaunchedEffect
+        Lively.ask()
         at.snapTo(0f)
         at.animateTo(1f, tween(CLOSED_MS, easing = LinearEasing))
         at.animateTo(2f, tween(OPENED_MS, easing = FastOutSlowInEasing))
@@ -121,6 +125,18 @@ fun Modifier.recoil(shots: Int): Modifier {
     }
 }
 
+/** 화면 가운데에 잠깐 떴다 사라지는 이름. 폰을 든 방향([rot])으로 바로 세운다 */
+@Composable
+fun NameFlash(name: String?, rot: Float, modifier: Modifier = Modifier) {
+    val shown = keepLast(name)
+    AnimatedVisibility(name != null, modifier, enter = fadeIn(tween(90)) + scaleIn(tween(140), initialScale = 0.92f), exit = fadeOut(tween(260))) {
+        if (shown != null) Txt(
+            shown, Type.Title,
+            Modifier.upright(rot).clip(CircleShape).background(Ink.GlassSolid).padding(horizontal = 20.dp, vertical = 12.dp),
+        )
+    }
+}
+
 /** 마지막에 찍은 사진. [uri] 가 없으면 아직 저장하는 중이다. [no] 는 몇 번째로 찍은 것인지 */
 class LastShot(val no: Int, val uri: Uri?, val image: ImageBitmap, val info: ShotInfo? = null)
 
@@ -131,18 +147,19 @@ fun LastPhoto(shot: LastShot, bump: Int, rot: Float, modifier: Modifier = Modifi
     val pop = remember { Animatable(1f) }
     LaunchedEffect(bump) {
         if (bump == first) return@LaunchedEffect
+        Lively.ask()
         pop.snapTo(1.16f)
         pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
     }
-    val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
+    val shape = remember { SquircleShape(Radii.Thumb, Radii.SMOOTHING) }
     Box(
         modifier.semantics { contentDescription = if (shot.uri == null) "찍은 사진을 저장하고 있어요" else "마지막에 찍은 사진 열기" }
             .press(onClick).size(48.dp).padding(2.dp)
             .graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value
-                rotationZ = rot
             }
+            .upright(rot)
             .clip(shape).border(1.5.dp, Ink.Text, shape),
     ) { Image(shot.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
 }
@@ -156,6 +173,7 @@ fun PhotoFlight(image: ImageBitmap, from: Rect, to: Rect, rot: Float, onLand: ()
     val land by rememberUpdatedState(onLand)
     val go = remember(image) { Animatable(0f) }
     LaunchedEffect(image) {
+        Lively.ask()
         go.animateTo(1f, tween(400, delayMillis = 90, easing = FastOutSlowInEasing))
         land()
     }
@@ -199,23 +217,29 @@ fun Veil(image: ImageBitmap?) {
 
 /** 카메라 화면을 떠날 때 마지막 모습. 다음 카메라 화면(사진, 2초 영상)이 그림이 들어올 때까지 [Veil] 로 깔아 둔다 */
 object Parting {
+    /** 메인에서만 쓴다 */
+    private val batch by lazy { LookShader.Batch() }
     private var frame: ImageBitmap? = null
 
     fun leave(view: PreviewView?, params: LookParams) {
-        frame = view?.let { veilFrame(it, params) }
+        frame = view?.let { v -> veilShot(v)?.let { f -> runCatching { (if (params.isIdentity) f else batch.render(f, params)).asImageBitmap() }.getOrNull() } }
     }
 
     fun take(): ImageBitmap? = frame.also { frame = null }
 }
 
-/** [Veil] 에 쓸 지금 화면. 카메라 그림이 들어오고 있을 때만 */
-internal fun veilFrame(view: PreviewView, params: LookParams): ImageBitmap? {
+/** 카메라 그림이 들어오고 있을 때만 작게 뜬다 */
+private fun veilShot(view: PreviewView): android.graphics.Bitmap? {
     if (!view.streaming() || view.width <= 0) return null
     val w = 96
-    return runCatching {
-        val frame = view.smallFrame(w, (w * view.height.toFloat() / view.width).toInt().coerceAtLeast(1)) ?: return null
-        (if (params.isIdentity) frame else LookShader.render(frame, params)).asImageBitmap()
-    }.getOrNull()
+    return runCatching { view.smallFrame(w, (w * view.height.toFloat() / view.width).toInt().coerceAtLeast(1)) }.getOrNull()
+}
+
+/** [Veil] 에 쓸 지금 화면. 색은 다른 스레드에서 입혀 모드가 바뀌는 움직임을 붙잡지 않는다 */
+internal suspend fun veilFrame(view: PreviewView, params: LookParams): ImageBitmap? {
+    val frame = veilShot(view) ?: return null
+    if (params.isIdentity) return frame.asImageBitmap()
+    return withContext(Dispatchers.Default) { runCatching { LookShader.render(frame, params).asImageBitmap() }.getOrNull() }
 }
 
 /** 방금 찍은 화면을 작은 정사각형으로 뜬다. 색감도 같이 입힌다. [quarter] 만큼 거꾸로 돌려 바로 세워 둔다 */
@@ -277,6 +301,8 @@ class Face(val key: String, val content: @Composable () -> Unit)
 fun FaceSlot(face: Face?, modifier: Modifier = Modifier) {
     val now by rememberUpdatedState(face)
     val old = remember { HashMap<String, Face>() }
+    // 안내는 손을 대지 않아도 바뀐다
+    LaunchedEffect(face?.key) { Lively.ask() }
     SideEffect {
         if (old.size > 8) old.clear()
         if (face != null) old[face.key] = face

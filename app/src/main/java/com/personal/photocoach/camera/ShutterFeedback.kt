@@ -46,6 +46,7 @@ class ShutterFeedback(context: Context) {
     private val beep: AudioTrack? = track(beepPcm())
     private val opening = lazy { track(shutterPcm(second = false)) }
     private val closing = lazy { track(shutterPcm(first = false)) }
+    private val paper = lazy { track(paperPcm()) }
 
     /** 손가락이 셔터에 닿았다 */
     fun press(feel: Feel) {
@@ -89,6 +90,12 @@ class ShutterFeedback(context: Context) {
         vibrate(*teeth.toTypedArray(), 200 to VibrationEffect.EFFECT_CLICK)
     }
 
+    /** 봉투에서 카드가 나온다. 종이가 스치는 사락 소리와, 다 나왔을 때 톡 */
+    fun paper(feel: Feel) {
+        if (feel.pref.sound) play(paper.value, feel.sound)
+        if (feel.pref.haptic) vibrate(160 to VibrationEffect.EFFECT_TICK, 1080 to VibrationEffect.EFFECT_TICK)
+    }
+
     /** 타이머 한 칸 */
     fun tick(feel: Feel) {
         if (feel.pref.sound) play(beep, feel.sound)
@@ -107,7 +114,7 @@ class ShutterFeedback(context: Context) {
         beat.shutdownNow()
         click?.release()
         beep?.release()
-        for (t in listOf(opening, closing)) if (t.isInitialized()) t.value?.release()
+        for (t in listOf(opening, closing, paper)) if (t.isInitialized()) t.value?.release()
     }
 
     /** [beats] 는 몇 ms 뒤에 어떤 진동인지. 새로 울리면 앞에서 남은 박자는 버린다 */
@@ -187,6 +194,32 @@ class ShutterFeedback(context: Context) {
             }
             if (first) clickAt(0.0, 1f, 170.0)
             if (second) clickAt(if (first) CLOSE_MS / 1000.0 else 0.0, 0.7f, 140.0)
+            return toPcm(out)
+        }
+
+        /** 종이가 스치는 소리: 뚜껑이 젖혀지는 짧은 사락 뒤에 카드가 올라오는 긴 사락. 낮은 울림을 뺀 잡음을 잘게 떨게 한다 */
+        private fun paperPcm(): ShortArray {
+            val out = FloatArray((RATE * 1.0).toInt())
+            val rnd = Random(11)
+            fun rub(startSec: Double, sec: Double, gain: Float) {
+                val s0 = (startSec * RATE).toInt()
+                val len = (sec * RATE).toInt()
+                var low = 0f
+                var soft = 0f
+                var grit = 0f
+                for (i in 0 until len) {
+                    val k = s0 + i
+                    if (k >= out.size) break
+                    if (i % 380 == 0) grit = 0.55f + 0.45f * rnd.nextFloat()
+                    val n = rnd.nextFloat() * 2f - 1f
+                    soft += 0.42f * (n - soft)
+                    low += 0.08f * (soft - low)
+                    val swell = sin(PI * i / len).toFloat()
+                    out[k] += gain * swell * swell * grit * (soft - low)
+                }
+            }
+            rub(0.16, 0.22, 0.30f)
+            rub(0.44, 0.48, 0.38f)
             return toPcm(out)
         }
 

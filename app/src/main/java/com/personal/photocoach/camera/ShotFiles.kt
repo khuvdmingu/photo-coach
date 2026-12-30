@@ -6,6 +6,8 @@ import android.graphics.ImageDecoder
 import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** 이어 찍을 때 어느 알림이 화면에 남아야 하는지 정한다. 번호는 찍은 차례다 */
 class ShotNews {
@@ -32,6 +34,24 @@ class ShotNews {
     fun isLost(no: Int) = lost == no
 }
 
+/**
+ * 카메라가 사진을 넘겨주는 중인가. 화면을 다시 열면 [who](CameraController)가 바뀌므로 누가 받는 중인지도 함께 적는다.
+ * 떠난 화면의 색 입히기가 늦게 끝나면서, 새 화면이 받고 있는 사진을 다 받은 것으로 바꾸지 않게 한다.
+ */
+class Receiving {
+    private val _on = MutableStateFlow(false)
+    val on: StateFlow<Boolean> = _on
+    private var who: Any? = null
+
+    fun set(who: Any, on: Boolean) {
+        if (on) this.who = who else if (this.who === who) this.who = null
+        _on.value = this.who != null
+    }
+}
+
+/** [test] 가 하나에서 예외를 내도 나머지를 마저 센다 */
+internal inline fun <T> List<T>.countSafely(test: (T) -> Boolean): Int = count { runCatching { test(it) }.getOrDefault(false) }
+
 /** 한 번 찍으면 파일이 하나(사진)나 둘(사진과 RAW) 온다. 한쪽만 실패했을 때 무엇이 남았는지 맞게 알리려고 센다 */
 class ShotFiles(private val pair: Boolean) {
     private var photo = false
@@ -47,6 +67,12 @@ class ShotFiles(private val pair: Boolean) {
     fun failed() {
         failed = true
     }
+
+    /**
+     * 색을 입힐 사진이 오지 않는 것이 분명하다. RAW 와 짝이면 RAW 만 실패한 것일 수 있어 false:
+     * 사진은 이미 와서 색을 기다리거나 뒤이어 온다. 둘 다 잃었어도 메모는 다음에 켤 때 지워진다 ([ColorJobs.photo] 가 null)
+     */
+    val noPhoto get() = failed && !pair
 
     val onlyPhoto get() = pair && failed && photo
     val onlyRaw get() = pair && failed && raw && !photo
@@ -68,7 +94,8 @@ object HalfSaved {
             MediaStore.MediaColumns.DISPLAY_NAME + " IN (?, ?) AND " + MediaStore.MediaColumns.RELATIVE_PATH + " = ?",
             arrayOf("$name.jpg", "$name.dng", "Pictures/PhotoCoach/"), null,
         )?.use { c -> buildList { while (c.moveToNext()) add(ContentUris.withAppendedId(all, c.getLong(0)) to c.getString(1).endsWith(".dng")) } }.orEmpty()
-        return found.count { (uri, raw) -> broken(context, uri, raw) && cr.delete(uri, null, null) > 0 }
+        // 하나씩 따로 본다. 앞 사진이 그 사이에 색을 입히고 지워졌어도 뒤의 깨진 RAW 는 치워야 한다
+        return found.countSafely { (uri, raw) -> broken(context, uri, raw) && cr.delete(uri, null, null) > 0 }
     }
 
     private fun broken(context: Context, uri: Uri, raw: Boolean): Boolean {

@@ -167,8 +167,8 @@ def windows(x, kh, kw, sh, sw, valid, fill):
 def anchors():
     out = []
     for level in range(3, 8):
-        s = 1 << level
-        n = (320 + s - 1) // s
+        n = (320 + (1 << level) - 1) >> level
+        s = 320.0 / n
         for y in range(n):
             for x in range(n):
                 for o in range(3):
@@ -300,7 +300,8 @@ def auto(all_):
     left, right = min(s[2][0] for s in who), max(s[2][2] for s in who)
     top, low = min(g[1] for g in each), max(g[1] for g in each)
     ry = sum(g[3] for g in each) / len(each) + (low - top) / 2
-    return ((left + right) / 2, (top + low) / 2, mid((right - left) * .8, .2), mid(ry, .2)), who
+    least = .3 if all(area(s[2]) < .05 for s in who) else .2
+    return ((left + right) / 2, (top + low) / 2, mid((right - left) * .8, least), mid(ry, least)), who
 
 
 def crowd(all_):

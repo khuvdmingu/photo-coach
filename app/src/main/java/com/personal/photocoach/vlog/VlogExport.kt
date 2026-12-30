@@ -17,6 +17,7 @@ import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
@@ -34,12 +35,11 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.PostProcess
-import com.personal.photocoach.ui.Ink
+import com.personal.photocoach.ui.Photo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -54,10 +54,10 @@ object VlogExport {
     /** 제목은 한 줄이라 이만큼만 */
     const val TITLE_MAX = 20
 
-    private val _making = MutableStateFlow(false)
+    private val desk = ExportDesk()
 
     /** 만드는 중인가. 이때 화면을 옮기면 만들던 것이 사라진다 */
-    val making: StateFlow<Boolean> = _making
+    val making: StateFlow<Boolean> = desk.busy
 
     /**
      * 메인 스레드에서 부른다 (Transformer 가 만든 스레드에서만 다룰 수 있다). 취소하면 만들던 것도 멈춘다.
@@ -65,13 +65,13 @@ object VlogExport {
      * @param look 입힐 색감. null 이면 원래 색
      * @param title 첫 컷 가운데에 넣을 제목. 비었으면 넣지 않는다
      * @param sharp 4K 로 만든다. 4K 로 찍지 않은 컷이 섞였거나 폰이 못 만들면 1080 으로
+     * @param music 깔 배경음악. 컷에 담긴 소리와 같이 들린다
      * @param onSaved 갤러리에 저장된 영상 주소와 알릴 말의 열쇠(tips.json 의 vlog). 옮기는 중에 취소해도 부른다
      */
-    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, title: String, sharp: Boolean, onProgress: (Int) -> Unit, onSaved: (Uri, String) -> Unit) {
-        val temp = File(context.cacheDir, "vlog_export.mp4")
+    suspend fun run(context: Context, clips: List<Clip>, stamp: Boolean, look: LookParams?, title: String, sharp: Boolean, music: Music, onProgress: (Int) -> Unit, onSaved: (Uri, String) -> Unit) {
         var muted = false
         var smaller = false
-        _making.value = true
+        val temp = desk.open(context.cacheDir)
         try {
             // 소리가 없는 컷이 섞이면 그 컷만 무음으로 채워 잇는다. 그게 안 되면 예전처럼 모두 소리 없이
             val withSound = withContext(Dispatchers.IO) {
@@ -81,6 +81,14 @@ object VlogExport {
             val sound = withSound == clips.size
             val mixed = withSound in 1 until clips.size
             val cube = look?.takeIf { !it.isIdentity }?.let { withContext(Dispatchers.Default) { LookCube.of(it) } }
+            // 영상보다 길면 끝에 멈춘 그림이 붙으니 아주 조금 짧게 만든다
+            var tune: File? = if (music == Music.NONE) null else withContext(Dispatchers.Default) {
+                runCatching {
+                    val seconds = clips.sumOf { lengthMs(it.file) } / 1000.0 - 0.05
+                    desk.musicOf(temp).also { Band.write(Band.play(music, seconds.coerceAtLeast(0.5)), it) }
+                }.getOrNull()
+            }
+            var plain = music != Music.NONE && tune == null
             // 1080 의 몇 배로 만드나
             var k = if (sharp && withContext(Dispatchers.IO) { clips.all { shortSide(it.file) >= 2160 } }) 2 else 1
             fun items(removeAudio: Boolean) = clips.mapIndexed { i, c ->
@@ -97,14 +105,19 @@ object VlogExport {
                     .build()
             }
             fun whole(removeAudio: Boolean, force: Boolean) = Composition.Builder(
-                EditedMediaItemSequence.Builder(items(removeAudio)).experimentalSetForceAudioTrack(force).build(),
+                listOfNotNull(
+                    EditedMediaItemSequence.Builder(items(removeAudio)).experimentalSetForceAudioTrack(force).build(),
+                    tune?.let { EditedMediaItemSequence.Builder(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(it))).build()).build() },
+                ),
             ).build()
             suspend fun make() {
                 muted = false
                 if (mixed) {
                     try {
                         export(context, whole(removeAudio = false, force = true), temp, onProgress)
-                    } catch (_: ExportException) {
+                    } catch (e: ExportException) {
+                        // 배경음악이 있으면 말소리보다 음악을 먼저 뺀다 (아래에서 음악 없이 다시 만든다)
+                        if (tune != null) throw e
                         muted = true
                         withContext(Dispatchers.IO) { temp.delete() }
                         export(context, whole(removeAudio = true, force = false), temp, onProgress)
@@ -113,24 +126,45 @@ object VlogExport {
                     export(context, whole(removeAudio = !sound, force = false), temp, onProgress)
                 }
             }
+            val want = k
+            suspend fun fit() {
+                try {
+                    make()
+                } catch (e: ExportException) {
+                    if (k == 1) throw e
+                    k = 1
+                    smaller = true
+                    withContext(Dispatchers.IO) { temp.delete() }
+                    make()
+                }
+            }
             try {
-                make()
+                fit()
             } catch (e: ExportException) {
-                if (k == 1) throw e
-                k = 1
-                smaller = true
+                // 소리를 섞지 못하는 폰이면 배경음악만 빼고 다시 만든다
+                if (tune == null) throw e
+                tune = null
+                plain = true
+                k = want
+                smaller = false
                 withContext(Dispatchers.IO) { temp.delete() }
-                make()
+                fit()
             }
             // 갤러리로 옮기기 시작하면 '그만두기' 를 눌러도 끝까지 하고 결과를 알린다 (취소했는데 영상만 몰래 남지 않게)
             // 취소된 뒤에는 돌려주는 값이 버려지므로 결과는 이 안에서 [onSaved] 로 넘긴다
             withContext(NonCancellable) {
                 val uri = withContext(Dispatchers.IO) { publish(context, temp, clips.first()) }
-                onSaved(uri, if (muted) "done_muted" else if (smaller) "done_smaller" else "done")
+                onSaved(uri, when {
+                    muted && smaller -> "done_muted_smaller"
+                    muted -> "done_muted"
+                    plain && smaller -> "done_plain_smaller"
+                    plain -> "done_plain"
+                    smaller -> "done_smaller"
+                    else -> "done"
+                })
             }
         } finally {
-            _making.value = false
-            temp.delete()
+            desk.close(temp)
         }
     }
 
@@ -145,7 +179,8 @@ object VlogExport {
         }
         try {
             suspendCancellableCoroutine { cont ->
-                val t = Transformer.Builder(context).addListener(object : Transformer.Listener {
+                // 형식을 정하지 않으면 첫 컷을 따라간다. 전화 음질(AMR)로 녹음하는 기기에서 음악까지 뭉개지고, 다른 앱에서 소리가 안 날 수 있다
+                val t = Transformer.Builder(context).setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if (cont.isActive) cont.resume(Unit)
                     }
@@ -182,7 +217,7 @@ object VlogExport {
         val wide = TextPaint().apply { textSize = 100f; typeface = Typeface.DEFAULT_BOLD }.measureText(title).coerceAtLeast(1f)
         val size = (100f * 1080 * 0.82f / wide).coerceAtMost(96f) * k
         for (span in listOf(
-            AbsoluteSizeSpan(size.toInt()), StyleSpan(Typeface.BOLD), ForegroundColorSpan(Ink.Text.toArgb()),
+            AbsoluteSizeSpan(size.toInt()), StyleSpan(Typeface.BOLD), ForegroundColorSpan(Photo.Paper.toArgb()),
             object : CharacterStyle() {
                 override fun updateDrawState(tp: TextPaint) = tp.setShadowLayer(6f * k, 0f, 0f, 0xB3000000.toInt())
             },
@@ -198,6 +233,18 @@ object VlogExport {
             minOf(side(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), side(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT))
         } catch (_: RuntimeException) {
             0
+        } finally {
+            r.release()
+        }
+    }
+
+    private fun lengthMs(f: File): Long {
+        val r = MediaMetadataRetriever()
+        return try {
+            r.setDataSource(f.path)
+            r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 2000L
+        } catch (_: RuntimeException) {
+            2000L
         } finally {
             r.release()
         }

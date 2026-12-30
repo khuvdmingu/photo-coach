@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 앱 아이콘을 길게 누르면 나오는 바로 가기. 값(open)은 MainActivity 가 읽는다 -->
+<!-- 앱 아이콘을 길게 누르면 나오는 바로 가기. 값(open)은 ShortcutActivity 가 MainActivity 로 넘긴다 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut android:shortcutId="vlog" android:enabled="true" android:icon="@mipmap/short_vlog" android:shortcutShortLabel="@string/short_vlog">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.personal.photocoach" android:targetClass="com.personal.photocoach.MainActivity">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.personal.photocoach" android:targetClass="com.personal.photocoach.ShortcutActivity">
             <extra android:name="open" android:value="vlog" />
         </intent>
     </shortcut>
     <shortcut android:shortcutId="practice" android:enabled="true" android:icon="@mipmap/short_practice" android:shortcutShortLabel="@string/short_practice">
-        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.personal.photocoach" android:targetClass="com.personal.photocoach.MainActivity">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.personal.photocoach" android:targetClass="com.personal.photocoach.ShortcutActivity">
             <extra android:name="open" android:value="practice" />
         </intent>
     </shortcut>

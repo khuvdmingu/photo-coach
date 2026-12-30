@@ -90,9 +90,7 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
 
     Box(Modifier.fillMaxSize().background(Ink.Bg)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LinkButton("뒤로", onClick = onBack)
-            }
+            BackRow("뒤로", onBack)
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Txt("용어 모음", Type.Display)
                 VGap(4.dp)
@@ -135,12 +133,12 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
                         Modifier
                             .fillMaxWidth()
                             .press { show(t) }
-                            .padding(horizontal = 24.dp, vertical = 14.dp)
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
                             .semantics { stateDescription = if (got) "읽음" else "새 용어" },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (got) Ink.Good else Ink.Primary))
-                        HGap(14.dp)
+                        HGap(12.dp)
                         Column(Modifier.weight(1f)) {
                             Txt(t.title, Type.Title)
                             VGap(2.dp)
@@ -154,10 +152,10 @@ fun GlossaryScreen(content: Content, learned: Set<String>, practiced: Set<String
             }
         }
 
-        Sheet(visible = quiz, onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
+        Sheet(visible = quiz, name = "구도 찾기", onDismiss = { quiz = false }) { CompositionQuiz(content, onDone = { onPractice(QUIZ) }) { quiz = false } }
 
         val shown = keepLast(open)
-        Sheet(visible = open != null, onDismiss = { open = null }, page = shown?.id) {
+        Sheet(visible = open != null, name = shown?.title ?: "용어", onDismiss = { open = null }, page = shown?.id) {
             val t = shown
             if (t != null) {
                 LaunchedEffect(t.id) { onLearn(t.id) }
@@ -204,10 +202,18 @@ private fun HabitCard(h: Habits.Top, term: Term?, onForget: () -> Unit, onTerm: 
         VGap(4.dp)
         Txt("최근 찍은 " + h.shots + "장 가운데 " + h.count + "장에서 찍는 순간 이 안내가 떠 있었어요.", Type.Meta)
         VGap(4.dp)
+        // 지우면 되돌릴 수 없어서 그 자리에서 한 번 더 묻는다
+        var sure by remember { mutableStateOf(false) }
+        if (sure) Txt("지난 사진의 기록을 모두 지울까요? 되돌릴 수 없어요.", Type.Soft, color = Ink.Text)
         // 왼쪽 글자 줄에 맞게 버튼 안쪽 여백만큼 당긴다
         Row(Modifier.offset(x = (-12).dp)) {
-            if (term != null) LinkButton(term.name + " 알아보기", color = Ink.Primary) { onTerm(term) }
-            LinkButton("기록 지우기", color = Ink.TextSoft, onClick = onForget)
+            if (sure) {
+                LinkButton("취소") { sure = false }
+                LinkButton("모두 지우기", color = Ink.Danger, onClick = onForget)
+            } else {
+                if (term != null) LinkButton(term.name + " 알아보기", color = Ink.Primary) { onTerm(term) }
+                LinkButton("기록 지우기", color = Ink.TextSoft) { sure = true }
+            }
         }
     }
 }

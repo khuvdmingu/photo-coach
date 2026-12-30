@@ -2,13 +2,20 @@ package com.personal.photocoach.vlog
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
+import android.util.LruCache
 import android.view.Surface
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
@@ -39,11 +46,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +59,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -84,20 +92,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -109,16 +118,18 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.CLOSED_MS
-import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.camera.LookParams
 import com.personal.photocoach.camera.LookShader
 import com.personal.photocoach.camera.ShutterFeedback
 import com.personal.photocoach.camera.ShutterKeys
 import com.personal.photocoach.camera.Trouble
+import com.personal.photocoach.camera.streaming
 import com.personal.photocoach.data.Feel
 import com.personal.photocoach.device.S25Ultra
 import com.personal.photocoach.device.zoomLabel
+import com.personal.photocoach.ui.BackButton
 import com.personal.photocoach.ui.Chip
+import com.personal.photocoach.ui.HGap
 import com.personal.photocoach.ui.Ink
 import com.personal.photocoach.ui.KeepAwake
 import com.personal.photocoach.ui.LinkButton
@@ -126,6 +137,7 @@ import com.personal.photocoach.ui.Parting
 import com.personal.photocoach.ui.PillButton
 import com.personal.photocoach.ui.Radii
 import com.personal.photocoach.ui.Sheet
+import com.personal.photocoach.ui.SheetHead
 import com.personal.photocoach.ui.SquircleShape
 import com.personal.photocoach.ui.TextBox
 import com.personal.photocoach.ui.Tone
@@ -134,16 +146,17 @@ import com.personal.photocoach.ui.Type
 import com.personal.photocoach.ui.VGap
 import com.personal.photocoach.ui.Veil
 import com.personal.photocoach.ui.press
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val CLIP_MS = 2000L
 
@@ -163,7 +176,7 @@ private typealias ViewController = androidx.camera.view.CameraController
  */
 @SuppressLint("MissingPermission")
 @Composable
-fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, onBack: () -> Unit) {
+fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look: LookParams, sharpAtFirst: Boolean, onSharp: (Boolean) -> Unit, musicAtFirst: Music, onMusic: (Music) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -177,9 +190,10 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
     var chosen by remember { mutableStateOf<Clip?>(null) }
     // 방금 지운 컷. 잠깐 동안 되돌릴 수 있다
     var erased by remember { mutableStateOf<Clip?>(null) }
+    val patience = LocalAccessibilityManager.current
     LaunchedEffect(erased) {
         if (erased != null) {
-            delay(UNDO_MS)
+            delay(patience?.calculateRecommendedTimeoutMillis(UNDO_MS, containsText = true, containsControls = true) ?: UNDO_MS)
             erased = null
             store.sweep()
         }
@@ -195,6 +209,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
     var tinted by remember { mutableStateOf(!color.isIdentity) }
     var title by rememberSaveable { mutableStateOf("") }
     var sharp by remember { mutableStateOf(sharpAtFirst) }
+    var music by remember { mutableStateOf(musicAtFirst) }
     // 4K 로 못 찍는 카메라에서는 화질을 고르게 하지 않는다
     var canSharp by remember { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
@@ -338,6 +353,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                         }
                         // 2초가 차서 멈춘 것은 잘 찍힌 것이다. 그 밖에 중간에 끊긴 컷은 남기지 않는다
                         if (e.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED && part.renameTo(file)) {
+                            store.shot(file)
                             fx.good(feel.pref)
                             if (!heard && !gaveUp) message = words["no_sound"]
                         } else {
@@ -403,7 +419,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         progress = 0
         exporting = scope.launch {
             try {
-                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, onProgress = { progress = it }) { uri, word ->
+                VlogExport.run(context, clips, stamp, color.takeIf { tinted }, title.trim(), sharp, music, onProgress = { progress = it }) { uri, word ->
                     saved = uri
                     message = words[word]
                 }
@@ -437,7 +453,8 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
     // 제목을 쓸 때 자판이 올라와도 카메라 화면이 줄지 않게 자판 자리는 빼고 비운다
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            LinkButton("사진으로") { leave() }
+            BackButton("사진으로") { leave() }
+            HGap(8.dp)
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (d in days) Chip(dayName(d), d == day) {
                     if (exporting == null && recording == null) {
@@ -452,7 +469,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         }
         VGap(8.dp)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Color.Black)
+            Box(Modifier.aspectRatio(9f / 16f, matchHeightConstraintsFirst = true).clip(SquircleShape(Radii.Card, Radii.SMOOTHING)).background(Ink.Stage)
                 // 왼쪽으로 밀면 사진으로. 카메라 화면이 손가락을 먼저 받으니 지나가는 길에 보기만 한다
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -491,10 +508,13 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         }
         VGap(8.dp)
         Column(Modifier.padding(horizontal = 20.dp)) {
-            Txt(
-                trouble?.text ?: message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
-                Type.Label,
-            )
+            // 말이 한 줄에서 두 줄로 바뀔 때마다 카메라 그림이 커졌다 작아지지 않게 두 줄 자리를 잡아 둔다
+            Box(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { (Type.Label.lineHeight * 2).toDp() }), contentAlignment = Alignment.BottomStart) {
+                Txt(
+                    trouble?.text ?: message ?: words[if (day == LocalDate.now()) VlogStore.nextShot(clips.size) else "past"].orEmpty(),
+                    Type.Label,
+                )
+            }
             VGap(4.dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sel = chosen
@@ -523,8 +543,12 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                         }
                     }
                     sel != null -> {
-                        Txt(sel.label + "에 찍은 컷", Type.Meta, Modifier.weight(1f))
-                        LinkButton("이 컷 지우기", color = Ink.Danger) {
+                        val at = clips.indexOf(sel)
+                        Txt((at + 1).toString() + "번째, " + sel.label, Type.Meta, Modifier.weight(1f))
+                        // 끝에 있는 컷은 갈 수 있는 쪽만 보인다
+                        if (at > 0) LinkButton("앞으로", color = Ink.Primary) { if (store.move(sel, -1)) version++ }
+                        if (at in 0 until clips.lastIndex) LinkButton("뒤로", color = Ink.Primary) { if (store.move(sel, 1)) version++ }
+                        LinkButton("지우기", color = Ink.Danger) {
                             store.delete(sel)
                             chosen = null
                             erased = sel
@@ -557,7 +581,22 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
             }
         }
         val list = rememberLazyListState()
-        LaunchedEffect(clips.size) { if (clips.isNotEmpty()) list.animateScrollToItem(clips.size - 1) }
+        val had = remember { arrayOfNulls<Pair<LocalDate, List<Clip>>>(1) }
+        LaunchedEffect(clips) {
+            val old = had[0]
+            had[0] = day to clips
+            if (clips.isEmpty()) return@LaunchedEffect
+            // 처음 열거나 날짜를 바꾸거나 새로 찍으면 맨 끝으로. 지웠을 때는 보던 자리에 그대로 둔다
+            val came = if (old == null || old.first != day) clips.takeLast(1) else clips.filter { it !in old.second }
+            if (clips.last() in came) {
+                list.animateScrollToItem(clips.size - 1)
+                return@LaunchedEffect
+            }
+            // 되돌린 컷이나 옮긴 컷이 화면 밖이면 따라간다
+            val at = clips.indexOf(came.firstOrNull() ?: chosen)
+            val seen = list.layoutInfo.visibleItemsInfo
+            if (at >= 0 && seen.isNotEmpty() && (at <= seen.first().index || at >= seen.last().index)) list.animateScrollToItem((at - 1).coerceAtLeast(0))
+        }
         LazyRow(
             Modifier.fillMaxWidth().height(80.dp),
             state = list,
@@ -567,7 +606,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
         ) {
             items(clips, key = { it.file.path }) { c ->
                 // 찍는 중에는 컷을 고르거나 지우지 않는다
-                ClipCell(c, c == chosen, Modifier.animateItem()) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
+                ClipCell(c, clips.indexOf(c) + 1, c == chosen, Modifier.animateItem()) { if (exporting == null && recording == null) { chosen = if (chosen == c) null else c; saved = null; message = null } }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -584,7 +623,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
             }
         }
     }
-    Sheet(visible = options, onDismiss = { options = false }) {
+    Sheet(visible = options, name = "영상 설정", onDismiss = { options = false }) {
         Options(
             words, title, { title = it }, stamp, { stamp = it },
             tinted = tinted.takeIf { !color.isIdentity }, onTinted = { tinted = it },
@@ -596,6 +635,7 @@ fun VlogScreen(words: Map<String, String>, feel: Feel, volumeKeys: Boolean, look
                     camera.videoCaptureQualitySelector = qualityOf(it)
                 }
             },
+            music = music, onMusic = { music = it; onMusic(it) },
             onClose = { options = false },
         )
     }
@@ -620,6 +660,8 @@ private fun Options(
     onTinted: (Boolean) -> Unit,
     sharp: Boolean?,
     onSharp: (Boolean) -> Unit,
+    music: Music,
+    onMusic: (Music) -> Unit,
     onClose: () -> Unit,
 ) {
     @Composable
@@ -632,18 +674,40 @@ private fun Options(
             Chip(yes, on) { set(true) }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("영상 설정", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("영상 설정", onClose)
     VGap(8.dp)
     Txt("제목", Type.Label)
     VGap(8.dp)
-    TextBox(title, { onTitle(it.take(VlogExport.TITLE_MAX)) }, "영상 제목", words["title_hint"].orEmpty())
+    TextBox(title, { onTitle(VlogStore.titleOf(it, VlogExport.TITLE_MAX)) }, "영상 제목", words["title_hint"].orEmpty())
     VGap(8.dp)
     Txt(words["title_note"].orEmpty(), Type.Meta)
     Pick("찍은 시각", stamp, "넣기", "빼기", onStamp)
     if (tinted != null) Pick("색감", tinted, "입히기", "원래 색", onTinted)
+    VGap(16.dp)
+    Txt("배경음악", Type.Label)
+    VGap(8.dp)
+    // 고르면 바로 조금 들려준다. 설정을 닫으면 멎는다
+    var hear by remember { mutableStateOf(Music.NONE) }
+    var heard by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (m in Music.entries) Chip(m.label, m == music) {
+            onMusic(m)
+            hear = m
+            // 다 들은 뒤 같은 것을 다시 눌러도 처음부터 들려준다
+            heard += 1
+        }
+    }
+    VGap(8.dp)
+    Txt(words["music_note"].orEmpty(), Type.Meta)
+    LaunchedEffect(hear, heard) { if (hear != Music.NONE) listen(context, hear) }
+    // 듣다가 앱을 나가면 같이 멎는다
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_PAUSE) hear = Music.NONE }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch) }
+    }
     if (sharp != null) {
         Pick("화질", sharp, "선명하게", "보통", onSharp)
         if (sharp) {
@@ -652,6 +716,32 @@ private fun Options(
         }
     }
     VGap(8.dp)
+}
+
+/** 배경음악을 9초 들려준다. 그 전에 그만두면 바로 멎는다 */
+private suspend fun listen(context: Context, music: Music) {
+    val pcm = withContext(Dispatchers.Default) { Band.play(music, 9.0) }
+    val kind = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+    val track = runCatching {
+        AudioTrack.Builder()
+            .setAudioAttributes(kind)
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Band.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+    }.getOrNull() ?: return
+    // 듣던 음악은 잠깐 멈추고 들려준다. 전화가 오면 이쪽이 멎는다
+    val sound = context.getSystemService(AudioManager::class.java)
+    val turn = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(kind)
+        .setOnAudioFocusChangeListener { if (it < 0) runCatching { track.pause() } }.build()
+    try {
+        if (sound.requestAudioFocus(turn) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+        track.write(pcm, 0, pcm.size)
+        track.play()
+        delay(9_000)
+    } catch (_: IllegalStateException) {
+    } finally {
+        sound.abandonAudioFocusRequest(turn)
+        track.release()
+    }
 }
 
 private fun dayName(d: LocalDate): String {
@@ -666,7 +756,7 @@ private fun dayName(d: LocalDate): String {
 @Composable
 private fun ZoomDot(z: Float, on: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.semantics { contentDescription = zoomLabel(z); selected = on }.press(onClick).size(40.dp, 48.dp),
+        Modifier.semantics { contentDescription = zoomLabel(z); selected = on }.press(onClick).size(44.dp, 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         Txt(zoomLabel(z).removeSuffix("배"), Type.Label, color = if (on) Ink.Primary else Ink.TextSoft, maxLines = 1)
@@ -699,16 +789,21 @@ private fun RecordButton(on: Boolean, filled: Float, enabled: Boolean, onPress: 
     }
 }
 
+/** 컷의 첫 장면. 줄을 밀 때마다 영상을 다시 풀지 않게 들고 있고, 한꺼번에 둘까지만 풀어 카메라와 다투지 않는다 */
+private val frames = LruCache<String, ImageBitmap>(64)
+@OptIn(ExperimentalCoroutinesApi::class)
+private val framing = Dispatchers.IO.limitedParallelism(2)
+
 @Composable
-private fun ClipCell(c: Clip, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = remember { SquircleShape(12.dp, Radii.SMOOTHING) }
-    val image by produceState<ImageBitmap?>(null, c.file.path) {
-        value = withContext(Dispatchers.IO) { frameOf(c.file)?.asImageBitmap() }
+private fun ClipCell(c: Clip, no: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = remember { SquircleShape(Radii.Thumb, Radii.SMOOTHING) }
+    val image by produceState(frames[c.file.path], c.file.path) {
+        if (value == null) value = withContext(framing) { frameOf(c.file)?.asImageBitmap()?.also { frames.put(c.file.path, it) } }
     }
     // 글자를 크게 쓰면 찍은 시각이 잘리지 않게 칸도 넓힌다
     val wide = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     Box(
-        modifier.semantics { contentDescription = c.label + "에 찍은 컷"; selected = on }.press(onClick)
+        modifier.semantics { contentDescription = c.label + "에 찍은 컷, ${no}번째"; selected = on }.press(onClick)
             .width(wide).height(72.dp).clip(shape).background(Ink.Muted)
             .then(if (on) Modifier.border(2.dp, Ink.Primary, shape) else Modifier),
         contentAlignment = Alignment.BottomCenter,
@@ -742,7 +837,10 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
         }
         BackHandler { onClose() }
         Box(
-            Modifier.fillMaxSize().semantics { contentDescription = "고른 컷. 누르면 카메라로 돌아가요" }
+            Modifier.fillMaxSize().semantics {
+                contentDescription = "고른 컷. 누르면 카메라로 돌아가요"
+                onClick { onClose(); true }
+            }
                 .pointerInput(Unit) { detectTapGestures { onClose() } },
             contentAlignment = Alignment.Center,
         ) {
@@ -783,7 +881,7 @@ private fun ClipPlayer(file: File, onClose: () -> Unit) {
                 },
                 modifier = Modifier.aspectRatio(ratio),
             )
-            Txt("찍은 컷", Type.Label, Modifier.align(Alignment.TopStart).padding(12.dp).background(Ink.GlassSolid, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 8.dp))
+            Txt("찍은 컷", Type.Label, Modifier.align(Alignment.TopStart).padding(12.dp).background(Ink.GlassSolid, SquircleShape(Radii.Item, Radii.SMOOTHING)).padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
 }

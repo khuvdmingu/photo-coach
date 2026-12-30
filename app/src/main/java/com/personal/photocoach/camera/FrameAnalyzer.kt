@@ -41,10 +41,6 @@ data class FrameStats(
     }
 }
 
-/**
- * 밝기별 점 개수를 그래프 높이로 바꾼다. 가장 높은 막대가 1.
- * 양쪽 끝은 하늘이나 밤 배경에서 혼자 치솟아 나머지를 납작하게 누르므로, 기준에서 빼고 1 에서 자른다.
- */
 /** 밝기별 점 개수에서 어두운 5% 와 밝은 5% 사이 폭 */
 internal fun spreadOf(counts: IntArray): Float {
     val n = counts.sum()
@@ -58,6 +54,10 @@ internal fun spreadOf(counts: IntArray): Float {
     return ((hi - lo + 1).toFloat() / counts.size).coerceIn(0f, 1f)
 }
 
+/**
+ * 밝기별 점 개수를 그래프 높이로 바꾼다. 가장 높은 막대가 1.
+ * 양쪽 끝은 하늘이나 밤 배경에서 혼자 치솟아 나머지를 납작하게 누르므로, 기준에서 빼고 1 에서 자른다.
+ */
 internal fun barsOf(counts: IntArray): List<Float> {
     if (counts.size < 3 || counts.all { it == 0 }) return List(counts.size) { 0f }
     val inner = counts.copyOfRange(1, counts.size - 1).max()
@@ -66,7 +66,7 @@ internal fun barsOf(counts: IntArray): List<Float> {
 }
 
 /**
- * 밝기(Y) 판만 4칸마다 하나씩 훑어 요약한다. 1080p 기준 한 번에 약 13만 점.
+ * 밝기(Y) 판만 4칸마다 하나씩 훑어 요약한다. 분석 그림은 보통 640x480 이라 한 번에 약 2만 점.
  * 너무 자주 돌 필요는 없어서 1초에 약 6번만 계산한다.
  */
 class FrameAnalyzer(private val onStats: (FrameStats) -> Unit) : ImageAnalysis.Analyzer {

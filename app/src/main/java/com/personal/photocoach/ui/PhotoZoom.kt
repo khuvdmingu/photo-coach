@@ -36,12 +36,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** 가장 크게 키우는 배수. 이보다 크면 점만 보인다 */
 private const val MOST = 8f
@@ -91,7 +94,8 @@ private fun Zoomed(uri: Uri, quarter: Int, hint: String, onClose: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Ink.Bg)
             // 뒤에 있는 카메라와 시트가 눌리지 않게
-            .pointerInput(Unit) { detectTapGestures { } },
+            .pointerInput(Unit) { detectTapGestures { } }
+            .semantics { paneTitle = "사진 크게 보기"; isTraversalGroup = true },
     ) {
         Box(Modifier.fillMaxSize().then(if (quarter % 2 != 0) Modifier.rotateLayout(quarter) else Modifier)) {
             Box(
@@ -148,7 +152,7 @@ private fun Zoomed(uri: Uri, quarter: Int, hint: String, onClose: () -> Unit) {
                 }
             }
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-                Box(Modifier.align(Alignment.TopEnd).background(Ink.GlassSolid, CircleShape).padding(horizontal = 4.dp)) { LinkButton("닫기", onClick = onClose) }
+                Box(Modifier.align(Alignment.TopStart)) { CloseButton(onClose) }
                 androidx.compose.animation.AnimatedVisibility(scale <= 1.05f, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
                     Txt(hint, Type.Label, Modifier.background(Ink.GlassSolid, CircleShape).padding(horizontal = 20.dp, vertical = 12.dp))
                 }

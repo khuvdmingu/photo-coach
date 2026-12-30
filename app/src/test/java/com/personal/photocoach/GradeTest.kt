@@ -54,6 +54,20 @@ class GradeTest {
         }
     }
 
+    /** 둘을 끝까지 맞서게 밀어도 어두운 것이 밝은 것보다 밝아지지 않는다 */
+    @Test
+    fun opposingKnobsKeepOrder() {
+        for ((a, b) in listOf(Knob.SHADOWS to Knob.BLACKS, Knob.HIGHLIGHTS to Knob.WHITES)) for (x in -4..4) for (y in -4..4) {
+            val g = Grade.NONE.with(a, x / 4f).with(b, y / 4f)
+            var before = -1f
+            for (i in 0..50) {
+                val o = g.on(i / 50f, i / 50f, i / 50f)[0]
+                assertTrue("$a $x $b $y 에서 뒤집힘", o >= before - 0.002f)
+                before = o
+            }
+        }
+    }
+
     /** 지운 필터는 있던 자리로 돌아온다 */
     @Test
     fun deletedFilterComesBack() {

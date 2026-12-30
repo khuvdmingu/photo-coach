@@ -55,5 +55,13 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- 바로 가기가 닿는 곳. 따로 된 묶음에 두어, 안드로이드가 바로 가기 때문에 앞 화면을 닫을 때 하던 일을 잃지 않게 한다 -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>

@@ -29,6 +29,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("volumeKeys", true)
         set(v) = bool("volumeKeys", v)
 
+    /** 타이머로 찍을 때 잇달아 세 장 */
+    var timerThree: Boolean
+        get() = sp.getBoolean("timerThree", false)
+        set(v) = bool("timerThree", v)
+
+    /** 2초 영상에 깔 배경음악 (vlog/Music.kt 의 id) */
+    var vlogMusic: String
+        get() = sp.getString("vlogMusic", "") ?: ""
+        set(v) = str("vlogMusic", v)
+
     /** 끝까지 해 본 사진 연습 (용어 id, 구도 찾기는 quiz). 카메라에서 찍어 본 것은 앞에 shot: 이 붙어 따로 들어간다 */
     val practiced: Set<String>
         get() = sp.getStringSet("practiced", emptySet())?.toSet() ?: emptySet()
@@ -191,10 +201,34 @@ class Prefs(context: Context) {
         get() = sp.getFloat("look_amount", 1f)
         set(v) = sp.edit().putFloat("look_amount", v).apply()
 
+    /** 즐겨 쓰는 색감과 색감마다의 세기 ([LookMemory]) */
+    var favoriteLooks: String
+        get() = sp.getString("favorite_looks", "") ?: ""
+        set(v) = str("favorite_looks", v)
+    var lookAmounts: String
+        get() = sp.getString("look_amounts", "") ?: ""
+        set(v) = str("look_amounts", v)
+
+    /** 한 줄 설명을 이미 보인 촬영 모드 */
+    val toldModes: Set<String>
+        get() = sp.getStringSet("told_modes", emptySet())?.toSet() ?: emptySet()
+
+    /** 처음 보이는 모드면 true 를 돌려주고 적어 둔다 */
+    fun tellMode(id: String): Boolean {
+        if (id in toldModes) return false
+        sp.edit().putStringSet("told_modes", toldModes + id).apply()
+        return true
+    }
+
     /** 색온도 느낌 -1(차갑게)..1(따뜻하게) */
     var lookWarmth: Float
         get() = sp.getFloat("look_warmth", 0f)
         set(v) = sp.edit().putFloat("look_warmth", v).apply()
+
+    /** 색감을 입혀도 피부색은 원래 색에 가깝게 */
+    var keepSkin: Boolean
+        get() = sp.getBoolean("keep_skin", false)
+        set(v) = sp.edit().putBoolean("keep_skin", v).apply()
 
     /** 주인공 살리기에서 마지막으로 고른 분위기 */
     var spotMood: SpotMood

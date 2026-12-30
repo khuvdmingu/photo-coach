@@ -79,7 +79,11 @@ fun ColumnScope.SpotlightCard(
     words: Map<String, String>,
     kinds: Set<Int>,
     saving: Boolean,
+    /** 저장하지 못했으면 그 말 */
+    unsaved: String?,
     mood: SpotMood,
+    /** 가로로 들어 시트가 낮다 */
+    low: Boolean,
     onMood: (SpotMood) -> Unit,
     onOther: () -> Unit,
     onClose: () -> Unit,
@@ -101,12 +105,9 @@ fun ColumnScope.SpotlightCard(
     // 주인공을 찾으면 원본에서 서서히 밝아진다. 원본 보기도 같은 길로 오간다
     val lit = animateFloatAsState(if (after && glow != null) power else 0f, spring(stiffness = 220f), label = "lit")
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Txt("주인공 살리기", Type.Title, Modifier.weight(1f))
-        LinkButton("닫기", color = Ink.TextSoft, onClick = onClose)
-    }
+    SheetHead("주인공 살리기", onClose)
     if (image == null) {
-        Box(Modifier.fillMaxWidth().height(280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(if (low) 148.dp else 280.dp).clip(shape).background(Ink.Muted), contentAlignment = Alignment.Center) {
             Txt(words.getValue(if (studied == null) "reading" else "broken"), Type.Soft)
         }
         if (studied != null) {
@@ -115,7 +116,7 @@ fun ColumnScope.SpotlightCard(
         }
     } else {
         Box(
-            Modifier.align(Alignment.CenterHorizontally).heightIn(max = 320.dp).aspectRatio(image.width.toFloat() / image.height).clip(shape)
+            Modifier.align(Alignment.CenterHorizontally).heightIn(max = if (low) 148.dp else 320.dp).aspectRatio(image.width.toFloat() / image.height).clip(shape)
                 .semantics { contentDescription = "고칠 사진. 누른 곳을 주인공으로 정해요" }
                 .pointerInput(image) {
                     detectTapGestures {
@@ -151,10 +152,11 @@ fun ColumnScope.SpotlightCard(
             Txt(words.getValue("crowd"), Type.Soft)
         }
         VGap(12.dp)
+        Unsaved(unsaved)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.offset(x = (-12).dp)) { LinkButton("다른 사진", onClick = onOther) }
             Spacer(Modifier.weight(1f))
-            PillButton(if (saving) "저장하고 있어요" else "새 사진으로 저장", tone = Tone.PRIMARY, height = 44.dp) {
+            PillButton(if (saving) "저장하고 있어요" else "새 사진으로 저장", tone = Tone.PRIMARY, height = 44.dp, enabled = glow != null, busy = saving) {
                 val g = glow
                 if (!saving && g != null) onSave(g, power)
             }

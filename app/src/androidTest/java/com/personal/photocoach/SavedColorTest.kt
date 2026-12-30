@@ -42,6 +42,8 @@ import com.personal.photocoach.camera.PostProcess
 import com.personal.photocoach.camera.SpotShader
 import com.personal.photocoach.camera.statsFromBitmap
 import com.personal.photocoach.coach.Area
+import com.personal.photocoach.coach.Cut
+import com.personal.photocoach.coach.LevelFinder
 import com.personal.photocoach.coach.Glow
 import com.personal.photocoach.coach.SpotMood
 import com.personal.photocoach.coach.Spotlight
@@ -249,6 +251,40 @@ class SavedColorTest {
         }
         log(if (bad.isEmpty()) "화면과 저장이 모두 같음" else "다른 것 ${bad.size}:\n" + bad.joinToString("\n"))
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** 피부색 지키기: 얼굴은 원래 색에 가까워지고, 회색과 풀과 하늘은 그대로이며, 화면과 저장이 같다 */
+    @Test fun keepSkinTouchesOnlySkin() {
+        val look = content.looks.first { it.id == "y2026m" }.let { it.copy(grain = 0f, vignette = 0f, soft = 0f, halation = 0f) }
+        val off = LookParams(look, 1f, 0f, 0f)
+        val on = off.copy(skin = true)
+        fun flat(c: Int) = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+        fun rgb(c: Int) = listOf(Color.red(c), Color.green(c), Color.blue(c))
+        fun shade(c: Int, p: LookParams) = rgb(LookShader.render(flat(c), p).getPixel(32, 32))
+        // 색상 각도. 살은 20도 안팎이고 청록으로 물들면 커진다
+        fun hue(c: List<Int>) = FloatArray(3).also { Color.RGBToHSV(c[0], c[1], c[2], it) }[0]
+        for (c in listOf(0xFFE8BFA6, 0xFFC68E70, 0xFF7A4E3A)) {
+            val was = hue(rgb(c.toInt()))
+            val plain = hue(shade(c.toInt(), off))
+            val kept = hue(shade(c.toInt(), on))
+            log("피부 %x: 원래 %.0f도, 색감 %.0f도, 지키기 %.0f도".format(c, was, plain, kept))
+            assertTrue("%x".format(c), abs(kept - was) < abs(plain - was) * 0.6f)
+        }
+        for (c in listOf(0xFF808080, 0xFFF4F4F4, 0xFF4F7A32, 0xFF6FA0D8, 0xFFC02020)) {
+            val a = shade(c.toInt(), off)
+            val b = shade(c.toInt(), on)
+            assertTrue("%x $a $b".format(c), a.indices.all { abs(a[it] - b[it]) <= 3 })
+        }
+        val photo = photos.first { it.first == "skin" }.second
+        val worn = LookParams(content.looks.first { it.id == "y2026m" }, 1f, 0f, skin = true)
+        val seen = onScreen(photo, worn)
+        val saved = PostProcess.apply(app, insert(scaled(photo, W * 2, H * 2), "qc_keep"), worn, null, false, "keep", "qc_keep", 0)
+        val got = open(saved!!)
+        val (mean, max) = gap(seen, got)
+        log("피부색 지키기 화면과 저장: 평균 %.1f 최대 %.1f".format(mean, max))
+        sheet("keep_skin", listOf("원본" to photo, "색감만" to onScreen(photo, worn.copy(skin = false)), "피부색 지키기" to scaled(got, W, H)), 3, 480)
+        drop(saved)
+        assertTrue(mean < 3f && max < 12f)
     }
 
     /** 주인공 살리기의 두 분위기: 화면과 저장이 같고, 영화처럼은 둘레의 색을 덜고 어둡게 하되 차갑게 하지 않는다 */
@@ -515,6 +551,119 @@ class SavedColorTest {
         log("HDR 남기기 1200만 화소: 집기 ${(t1 - t0) / 1_000_000}ms, 얹기 ${(t2 - t1) / 1_000_000}ms, 저장까지 모두 ${(t4 - t3) / 1_000_000}ms, 파일 ${with}KB (지도 없으면 ${plain}KB)")
         drop(big, saved)
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** 바로 세우고 자르기: 기운 지평선이 눕고, 빈 귀퉁이가 없고, Ultra HDR 의 밝기 지도도 같이 돌아가며, 고른 사진은 남는다 */
+    /** 네 귀퉁이 색이 다른 사진 파일. 왼쪽 위부터 빨강, 초록, 파랑, 흰색 */
+    private fun quarters(w: Int, h: Int, orientation: Int, made: String?): File {
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+        val p = Paint()
+        Canvas(b).apply {
+            for ((i, c) in listOf(Color.RED, Color.GREEN, Color.BLUE, Color.WHITE).withIndex()) {
+                p.color = c
+                drawRect(i % 2 * w / 2f, i / 2 * h / 2f, (i % 2 + 1) * w / 2f, (i / 2 + 1) * h / 2f, p)
+            }
+        }
+        val f = File(app.cacheDir, "quarters.jpg")
+        f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        b.recycle()
+        ExifInterface(f.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
+            if (made != null) setAttribute(ExifInterface.TAG_SOFTWARE, made)
+            saveAttributes()
+        }
+        return f
+    }
+
+    private fun corners(b: Bitmap): String = listOf(1 to 1, 3 to 1, 1 to 3, 3 to 3).joinToString("") { (x, y) ->
+        val c = b.getPixel(b.width * x / 4, b.height * y / 4)
+        val (r, g, l) = Triple(Color.red(c) > 128, Color.green(c) > 128, Color.blue(c) > 128)
+        if (r && g && l) "W" else if (r) "R" else if (g) "G" else if (l) "B" else "?"
+    }
+
+    /** 아주 큰 사진도 남길 자리는 줄이지 않고 저장하나 (메모리 때문에 통째로는 줄여서 연다) */
+    @Test fun cutKeepsABigPhotoSharp() {
+        val src = insertFile(quarters(5200, 4600, ExifInterface.ORIENTATION_ROTATE_90, "PhotoCoach y1970"), "qc_big")
+        var small = false
+        val saved = PostProcess.cut(app, src, Cut(zoom = 2f)) { small = true }!!
+        val got = open(saved)
+        log("큰 사진 자르기: %d x %d, 줄임 %s, %s".format(got.width, got.height, small, corners(got)))
+        assertEquals(2300, got.width)
+        assertEquals(2600, got.height)
+        assertTrue("줄이지 않았다", !small)
+        assertEquals("BRWG", corners(got))
+        assertTrue("색을 고친 사진은 잘라도 그 표시가 남는다", PostProcess.edited(app, saved))
+        val all = PostProcess.cut(app, src, Cut(turn = 1f)) { small = true }!!
+        assertTrue("통째로 두면 줄였다고 알린다", small || open(all).width > 4000)
+        drop(src, saved, all)
+    }
+
+    /** 거울에 비친 채 적힌 사진(다른 앱의 셀카)도 갤러리에서 보이는 대로 저장하나 */
+    @Test fun mirroredPhotosStayAsSeen() {
+        for ((o, want) in listOf(
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL to "GRWB", ExifInterface.ORIENTATION_FLIP_VERTICAL to "BWRG",
+            ExifInterface.ORIENTATION_TRANSPOSE to "RBGW", ExifInterface.ORIENTATION_TRANSVERSE to "WGBR",
+        )) {
+            val file = quarters(800, 600, o, null)
+            // 안드로이드가 보여 주는 모습과도 같은지 본다 (미리보기가 이것을 쓴다)
+            val seen = android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(file)) { d, _, _ -> d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
+            assertEquals("보이는 모습 $o", want, corners(seen))
+            val src = insertFile(file, "qc_mirror")
+            val saved = PostProcess.cut(app, src, Cut(zoom = 1.1f))!!
+            assertEquals("저장한 모습 $o", want, corners(open(saved)))
+            drop(src, saved)
+        }
+    }
+
+    @Test fun cutLevelsTheHorizon() {
+        // 하늘과 바다, 건물이 시계 방향으로 6도 기운 그림
+        val lean = Bitmap.createBitmap(W * 2, H * 2, Bitmap.Config.ARGB_8888)
+        Canvas(lean).apply {
+            drawColor(0xFFB8D4EC.toInt())
+            rotate(6f, W.toFloat(), H.toFloat())
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = 0xFF2A5A78.toInt()
+            drawRect(-W * 2f, H * 1.1f, W * 4f, H * 6f, p)
+            p.color = 0xFF6A4A3A.toInt()
+            drawRect(W * 1.2f, H * 0.6f, W * 1.6f, H * 1.1f, p)
+        }
+        fun level(b: Bitmap): Float? {
+            val s = scaled(b, 240, 240 * b.height / b.width)
+            return LevelFinder.find(FloatArray(s.width * s.height) { i -> s.getPixel(i % s.width, i / s.width).let { Color.red(it) * 0.3f + Color.green(it) * 0.59f + Color.blue(it) * 0.11f } }, s.width, s.height)
+        }
+        assertEquals(-6f, level(lean)!!, 0.7f)
+        val src = insert(lean, "qc_lean")
+        val saved = PostProcess.cut(app, src, Cut(turn = -6f, ratio = 0.8f))!!
+        val got = open(saved)
+        sheet("cut", listOf("원본" to lean, "바로 세움" to got), 2, 480)
+        log("바로 세우기: %d x %d, 남은 기울기 %.2f".format(got.width, got.height, level(got)))
+        assertEquals(0f, level(got)!!, 0.7f)
+        assertEquals(0.8f, got.width.toFloat() / got.height, 0.01f)
+        val f = Cut(turn = -6f, ratio = 0.8f).frame(W * 2f, H * 2f)
+        assertEquals(f.halfW * 2, got.width.toFloat(), 2f)
+        for (x in listOf(2, got.width - 3)) for (y in listOf(2, got.height - 3)) got.getPixel(x, y).let {
+            assertTrue("귀퉁이가 비지 않음 $x $y", Color.red(it) + Color.green(it) + Color.blue(it) > 150)
+        }
+        assertTrue("고른 사진은 남는다", exists(src))
+        assertTrue("자르기만 한 사진에는 색감을 새로 입힐 수 있다", !PostProcess.edited(app, saved))
+        drop(src, saved)
+
+        // 밝은 곳일수록 더 빛나게 만든 사진이니, 자른 뒤에도 밝기와 지도가 같은 자리에 있어야 한다
+        val file = File(app.cacheDir, "hdr.jpg")
+        for ((name, photo) in photos.take(3)) {
+            hdrFile(photo, W * 2, H * 2, ExifInterface.ORIENTATION_ROTATE_90, file)
+            val from = insertFile(file, "qc_cut_$name")
+            val done = PostProcess.cut(app, from, Cut(turn = 9f, ratio = 1f, zoom = 1.4f, cx = 0.6f, cy = 0.4f))!!
+            val b = open(done)
+            val glow = boost(b)
+            fun bright(x: Bitmap) = cells(x).map { c -> ((c[0] * 0.3f + c[1] * 0.59f + c[2] * 0.11f) / 255f - 0.6f).coerceIn(0f, 0.35f) }.toFloatArray()
+            val lit = bright(b)
+            val same = if (glow.isEmpty()) 0f else together(glow, lit)
+            log("HDR 자르기 $name: 지도와 밝은 곳의 자리 맞음 %.2f".format(same))
+            // 자른 자리에 밝은 곳이 없으면 지도도 없는 것이 맞다
+            if (lit.max() > 0.1f) assertTrue("$name $same", same > 0.8f)
+            drop(from, done)
+        }
     }
 
     /** 영상에 입히는 색 표가 같은 색감의 사진과 같은 색을 내나 */

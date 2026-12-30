@@ -78,8 +78,10 @@ object Signals {
 
         // 어두움: 야간 모드가 아니면 야간 모드를 권한다
         val veryDark = (iso != null && iso >= 3200) || (s != null && s.mean < 0.12f)
-        if (i.mode != "night" && veryDark) out += "very_dark"
-        if (i.mode != "night" && s != null && s.mean < 0.25f) out += "dark_hint"
+        // 프로에서 직접 맞추는 중에는 권하지 않는다. 모드를 바꾸면 맞춘 값이 지워진다
+        val auto = i.mode != "night" && i.mode != "pro"
+        if (auto && veryDark) out += "very_dark"
+        if (auto && s != null && s.mean < 0.25f) out += "dark_hint"
         // 밝고 어두운 차이가 큼: HDR 권하기. 다른 모드를 골라 쓰고 있으면 바꾸라고 하지 않는다 (야간과 HDR 을 번갈아 권하던 것)
         if (i.mode == "photo" && s != null && s.clipHigh > 0.04f && s.clipLow > 0.08f) out += "high_contrast"
 
@@ -147,6 +149,9 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
     private var current: Tip? = null
     private var shownAt = 0L
     private var offStreak = 0
+    /** 곁들이는 한 줄도 문턱 근처에서 깜박이지 않게 같은 규칙으로 붙잡는다 */
+    private var soft: Tip? = null
+    private var softOff = 0
     private val snoozedUntil = mutableMapOf<String, Long>()
 
     /** '괜찮아요'를 누른 안내는 1분 동안 다시 안 띄운다 */
@@ -188,10 +193,15 @@ class Coach(private val tips: List<Tip>, private val holdTicks: Int = 3, private
         current = warning
 
         // 곁들이는 한 줄: 상황에 맞는 것(우선순위 20 초과)이 먼저, 없으면 늘 켜진 요령을 8초마다 돌려 가며
+        val calm = candidates.filter { !it.isWarning }
+        val fit = calm.filter { it.priority > 20 && (streak[it.id] ?: 0) >= holdTicks }.maxByOrNull { it.priority }
+        val was = soft
+        softOff = if (was != null && was !in candidates) softOff + 1 else 0
+        val stay = was != null && scene in was.scenes && softOff < holdTicks && (snoozedUntil[was.id] ?: 0L) < now && (fit == null || fit.priority <= was.priority)
+        soft = if (stay) was else fit
+        if (soft?.id != was?.id) softOff = 0
         val idle = if (warning == null) {
-            val soft = candidates.filter { !it.isWarning }
-            val situational = soft.filter { it.priority > 20 }.maxByOrNull { it.priority }
-            situational ?: soft.filter { it.priority <= 20 }.takeIf { it.isNotEmpty() }?.let { list ->
+            soft ?: calm.filter { it.priority <= 20 }.takeIf { it.isNotEmpty() }?.let { list ->
                 list[((now / 8000L) % list.size).toInt()]
             }
         } else null

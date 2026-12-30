@@ -8,6 +8,8 @@ import com.personal.photocoach.data.Term
 import com.personal.photocoach.data.TryKind
 import com.personal.photocoach.data.findTerms
 import com.personal.photocoach.data.partOfDay
+import com.personal.photocoach.ui.nextLook
+import com.personal.photocoach.ui.stripOrder
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -55,6 +57,39 @@ class AssetsTest {
         val picks = root.getJSONObject("picks")
         assertEquals(Scene.entries.map { it.id }.toSet(), picks.keyNames())
         for (k in picks.keyNames()) assertEquals(k, emptySet<String>(), picks.getJSONArray(k).texts().toSet() - lookIds.toSet())
+    }
+
+    /** 처음 안내에서 장면마다 한 줄씩 있다. 빠지면 빈 줄로 보인다 */
+    @Test fun everySceneSaysWhatItTeaches() {
+        val about = root.getJSONObject("scenes")
+        assertEquals(Scene.entries.map { it.id }.toSet(), about.keyNames())
+        for (k in about.keyNames()) assertTrue(k, about.getString(k).isNotBlank())
+    }
+
+    /** 색감 띠에는 원래 색이 맨 앞이고 모든 색감이 한 번씩만 있다. 끝에서 더 밀어도 넘치지 않는다 */
+    @Test fun lookStripHasEveryLookOnce() {
+        val fav = listOf(lookIds.last(), "앱에서 빠진 색감")
+        val order = stripOrder(looks, fav, listOf(lookIds[3], lookIds.last()))
+        assertNull(order[0])
+        assertEquals(listOf(lookIds.last(), lookIds[3]), order.subList(1, 3).map { it?.id })
+        assertEquals(lookIds.toSet(), order.drop(1).map { it?.id }.toSet())
+        assertEquals(looks.size + 1, order.size)
+        assertNull(nextLook(order, null, -1))
+        assertEquals(order[1], nextLook(order, null, 1))
+        assertEquals(order.last(), nextLook(order, order.last(), 1))
+    }
+
+    @Test fun cutHasEveryWord() {
+        assertEquals(setOf("title", "reading", "broken", "ask", "sensor", "found", "none", "saved", "saved_small", "failed"), root.getJSONObject("cut").keyNames())
+        assertTrue(root.getJSONObject("review").getString("leaning").isNotBlank())
+    }
+
+    @Test fun linesHasEveryWord() {
+        assertEquals(setOf("title", "opening", "reading", "broken", "ask", "few", "erase", "saved", "failed"), root.getJSONObject("lines").keyNames())
+    }
+
+    @Test fun recolorHasEveryWord() {
+        assertEquals(setOf("title", "reading", "broken", "ask", "keep", "edited", "saved", "failed"), root.getJSONObject("recolor").keyNames())
     }
 
     /** 용어마다 갈래가 있고, 갈래마다 용어가 있다 */
