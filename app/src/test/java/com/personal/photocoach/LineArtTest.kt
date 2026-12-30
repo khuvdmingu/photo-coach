@@ -60,6 +60,10 @@ class LineArtTest {
     @Test fun emptyOrTinyPictureIsNotACrash() {
         assertTrue(LineArt.find(IntArray(w * h) { rgb(128, 128, 128) }, w, h, emptyList()).size < LineArt.FEW)
         assertTrue(LineArt.find(IntArray(w * h) { rgb(0, 0, 0) }, w, h, listOf(bowlBox)).size < LineArt.FEW)
+        // 빈 벽이나 하늘의 알갱이를 선으로 잇지 않는다. 주인공이라고 해도 윤곽이 없으면 짐작한 모양을 그리지 않는다
+        val wall = picture { _, _ -> rgb(128, 128, 128) }
+        assertEquals(0, LineArt.find(wall, w, h, emptyList()).size)
+        assertEquals(0, LineArt.find(wall, w, h, listOf(bowlBox)).size)
         assertTrue(LineArt.find(IntArray(400) { 0 }, 20, 20, emptyList()).isEmpty())
         // 네모가 사진 밖으로 나가거나, 아주 작거나, 사진 전체여도
         for (a in listOf(Area(-0.2f, -0.1f, 1.3f, 1.2f), Area(0.5f, 0.5f, 0.505f, 0.51f), Area(0.98f, 0.98f, 1f, 1f))) for (kind in listOf(Subject.PERSON, 50)) {

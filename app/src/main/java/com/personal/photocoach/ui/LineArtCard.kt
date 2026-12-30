@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -234,15 +236,16 @@ fun ColumnScope.LineArtCard(
     }
     val found = board.found
     VGap(12.dp)
-    Txt(
-        words.getValue(when {
-            found == null -> "reading"
-            board.erasing -> "erase"
-            found < LineArt.FEW -> "few"
-            else -> "ask"
-        }),
-        Type.Soft,
-    )
+    val say = when {
+        found == null -> "reading"
+        board.erasing -> "erase"
+        found < LineArt.FEW -> "few"
+        else -> "ask"
+    }
+    // 말의 줄 수가 달라져도 긋고 있는 사진이 위아래로 움직이지 않게, 가장 긴 말의 자리를 늘 비워 둔다
+    Box {
+        for (k in listOf("reading", "erase", "few", "ask")) Txt(words.getValue(k), Type.Soft, if (k == say) Modifier else Modifier.alpha(0f).clearAndSetSemantics {})
+    }
     VGap(12.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip("사진 위에", !board.paper) { board.paper = false }
