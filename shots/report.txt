@@ -1,0 +1,52 @@
+Performing Streamed Install
+Success
+찍음: onboarding_1
+누름: 다음
+찍음: onboarding_2
+누름: 카메라 열기
+찍음: camera_middle
+찍음: camera_ready
+== 선 그림 ==
+누름: 사진 찍기
+누름: 돌아보기
+찍음: line_review
+누름: 선 그림
+찍음: line_opening
+찍음: line_found
+누름: 다른 사진
+누름: Photo taken
+찍음: line_stranger
+누름: 다른 사진
+누름: Photo taken
+찍음: line_food
+누름: 분홍 펜
+찍음: line_pen
+누름: 파란 펜
+막대: 선 굵기 0.80
+찍음: line_drawn
+누름: 종이에
+찍음: line_paper
+누름: 지우개
+찍음: line_erased
+누름: 되돌리기
+찍음: line_undone
+찍음: line_turned
+누름: 새 사진으로 저장
+찍음: line_saved
+누름: 사진 보기
+찍음: line_photo
+누름: 사진 찍기
+누름: 돌아보기
+누름: 선 그림
+누름: 선 그림
+찍음: line_again
+누름: 모두 지우기
+찍음: line_empty
+누름: 사진 찍기
+안 나옴: 돌아보기
+누름: 마지막에 찍은 사진 열기
+못 찾음: 선 그림
+---- 꺼진 기록 ----
+없음
+---- 앱 오류 줄 ----
+12-30 21:35:05.577  5480  5625 E CameraX : The device might underreport the amount of the cameras. Finish the initialize task since we are already reaching the maximum number of retries.
