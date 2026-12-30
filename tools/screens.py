@@ -874,11 +874,14 @@ def drawing():
             shot("line_empty")
             shut()
     hold("left")
-    if snap() and tap("선 그림", exact=True, wait=4, last=True):
+    if (snap() or snap()) and tap("선 그림", exact=True, wait=4, last=True):
         until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
         time.sleep(3)
         shot("line_land")
-        shut()
+        # 가로에서는 저장 버튼이 아래에 가려진다. 밀어서 누른다
+        reach("새 사진으로 저장", wait=3)
+        until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
+        shot("line_land_saved")
     hold("up")
 
 

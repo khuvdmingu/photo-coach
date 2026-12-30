@@ -31,6 +31,12 @@ object LineArt {
     private const val OUTSIDE = 6
     private const val ALONE = 30
 
+    /** 이보다 흐린 윤곽만 있으면 선으로 보지 않는다. 빈 벽이나 하늘의 알갱이는 0.016 까지, 견본 사진들의 문턱은 0.19 부터 */
+    private const val FLOOR = 0.1f
+
+    /** 테두리 가까이에 이만한 윤곽도 거의 없으면 색으로 골라낸 것이 아니라 짐작한 모양일 뿐이다 */
+    private const val BLANK = 0.03f
+
     /**
      * [px] 바로 선 그림. [who] 는 주인공과 일행([Spotlight.who]).
      * 돌려주는 선은 x, y 가 번갈아 든 점들이고 사진의 폭과 높이를 1로 본다. 앞의 것일수록 먼저 그린다.
@@ -52,6 +58,7 @@ object LineArt {
             val sharp = slope(listOf(box(p, w, h, 1)), w, h).first
             for (l in border(mask, w, h)) {
                 val n = l.size / 2
+                if ((0 until n).count { nearest(m, w, h, l[it * 2], l[it * 2 + 1]) > BLANK } < n / 4) continue
                 val bad = BooleanArray(n) { l[it * 2] < 2 || l[it * 2 + 1] < 2 || l[it * 2] > w - 4 || l[it * 2 + 1] > h - 4 }
                 val fuzzy = BooleanArray(n) { nearest(sharp, w, h, l[it * 2], l[it * 2 + 1]) < 0.045f }
                 bridge(fuzzy, 14)
@@ -451,7 +458,7 @@ object LineArt {
         for (i in m.indices) if (thin[i] && where[i]) v[n++] = m[i]
         if (n <= 50) return 1e9f
         v.sort()
-        return max(v[(n * part).toInt()], 1e-6f)
+        return max(v[(n * part).toInt()], FLOOR)
     }
 
     private val NEAR_X = intArrayOf(1, 0, -1, 0, 1, -1, 1, -1)
