@@ -876,7 +876,10 @@ def drawing():
     # 세 장째에는 돌아보기 대신 도움말이 뜬다. 그 장은 그냥 넘긴다
     tap("사진 찍기", exact=True, wait=20)
     hold("left")
-    if snap() and tap("선 그림", exact=True, wait=4, last=True):
+    if snap():
+        shot("line_land_review")
+        # 고치기 줄도 가로에서는 아래에 가려진다
+        reach("선 그림", wait=4)
         until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
         time.sleep(3)
         shot("line_land")
