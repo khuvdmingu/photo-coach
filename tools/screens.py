@@ -888,6 +888,20 @@ def drawing():
         until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
         shot("line_land_saved")
     hold("up")
+    # 글자를 크게 쓰는 폰
+    adb("shell", "settings", "put", "system", "font_scale", "1.5")
+    time.sleep(8)
+    if snap():
+        shot("line_big_review")
+        reach("선 그림", wait=4)
+        until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+        time.sleep(3)
+        shot("line_big")
+        swipe_up()
+        shot("line_big_end")
+        shut()
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    time.sleep(6)
 
 
 def snap():
