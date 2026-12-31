@@ -1,0 +1,40 @@
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b8e49fb80
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b8e49fb80
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b7ee1e160
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b7217f130
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b622d9e40
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b622d9e40
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b622d9e40
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b60c616b0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b60c616b0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x559b7f073c30
+INFO         | Initialized camera with name: environment
+INFO         | createView
+[h264 @ 0x559b9406ed80] no frame!
+[h264 @ 0x559b9406ed80] no frame!
+ERROR        | Failed to find ColorBuffer: 846
+ERROR        | Failed to bind to texture: invalid color buffer.
+[h264 @ 0x559b8002cd00] no frame!
+[h264 @ 0x559b8002cd00] no frame!
+[h264 @ 0x559b6b6ced00] no frame!
+[h264 @ 0x559b6b6ced00] no frame!
