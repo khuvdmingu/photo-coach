@@ -873,8 +873,10 @@ def drawing():
             tap("모두 지우기", exact=True, last=True)
             shot("line_empty")
             shut()
+    # 세 장째에는 돌아보기 대신 도움말이 뜬다. 그 장은 그냥 넘긴다
+    tap("사진 찍기", exact=True, wait=20)
     hold("left")
-    if (snap() or snap()) and tap("선 그림", exact=True, wait=4, last=True):
+    if snap() and tap("선 그림", exact=True, wait=4, last=True):
         until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
         time.sleep(3)
         shot("line_land")
