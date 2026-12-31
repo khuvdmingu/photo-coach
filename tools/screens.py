@@ -888,6 +888,20 @@ def drawing():
         until("새 사진으로 저장했어요", "저장하지 못했어요", seconds=90)
         shot("line_land_saved")
     hold("up")
+    # 글자를 크게 쓰는 폰
+    adb("shell", "settings", "put", "system", "font_scale", "1.5")
+    time.sleep(8)
+    if snap():
+        shot("line_big_review")
+        reach("선 그림", wait=4)
+        until("손가락으로 더 그리거나", "직접 그려 보세요", seconds=90)
+        time.sleep(3)
+        shot("line_big")
+        swipe_up()
+        shot("line_big_end")
+        shut()
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    time.sleep(6)
 
 
 def snap():
@@ -1068,7 +1082,7 @@ def micro():
     log("== 작은 움직임 ==")
     if snap():
         shot("review_tools")
-        go = at("결과 카드 만들기", last=True)
+        go = at("결과 카드", last=True)
         film("card", go, secs=14, fps=10, start=1.2, take=120)
         shot("card_open")
         seen("결과 카드를 새 사진으로", "카드를 만든 뒤의 말")
@@ -1768,7 +1782,7 @@ def graph():
 
 def result_card(file="91_card"):
     tap("사진 찍기", exact=True, wait=2)
-    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and reach("결과 카드 만들기"):
+    if until("돌아보기", seconds=60) and tap("돌아보기", exact=True, wait=6) and reach("결과 카드"):
         until("결과 카드를 새 사진으로", "만들지 못했어요", seconds=60)
         shot("card_saved")
         names = [n for n in adb("shell", "ls", "/sdcard/Pictures/PhotoCoach").split() if n.endswith("_card.jpg")]
