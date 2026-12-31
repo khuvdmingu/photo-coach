@@ -1,0 +1,40 @@
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+INFO         | Initialized camera with name: environment
+INFO         | VER: Using Vulkan device: llvmpipe (LLVM 21.1.8, 256 bits), driver name: llvmpipe, driver version: 109056099
+INFO         | createView
+INFO         | removeView: view=0x55f95c6444d0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55f934597ce0
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55f941999970
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55f941999970
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55f941999970
+dlopen "libcuda.so" failed!
+dlopen "libcuda.so" failed!
+dlopen "libcuda.so" failed!
+Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
+[h264 @ 0x55f95da6d680] no frame!
+[h264 @ 0x55f95da6d680] no frame!
+[h264 @ 0x55f95c199680] no frame!
+[h264 @ 0x55f95c199680] no frame!
+[h264 @ 0x55f96469cd80] no frame!
+[h264 @ 0x55f96469cd80] no frame!
+[h264 @ 0x55f93588b180] no frame!
+[h264 @ 0x55f93588b180] no frame!
+[h264 @ 0x55f957b41f80] no frame!
+[h264 @ 0x55f957b41f80] no frame!
+[h264 @ 0x55f957b40d80] no frame!
+[h264 @ 0x55f957b40d80] no frame!
+[h264 @ 0x55f96dfddb00] no frame!
+[h264 @ 0x55f96dfddb00] no frame!
+INFO         | Initialized camera with name: environment
+INFO         | createView
+INFO         | removeView: view=0x55f974a193f0
+INFO         | Initialized camera with name: environment
+INFO         | createView
