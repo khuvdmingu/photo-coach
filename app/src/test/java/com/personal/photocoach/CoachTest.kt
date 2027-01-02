@@ -47,6 +47,44 @@ class CoachTest {
         assertFalse(tilted(6f, 10f))
     }
 
+    /** 멀리 당기면 밝은 곳의 셔터에서도 떨림이 남는다. 1배에서 괜찮은 셔터로는 1배 사람에게 말하지 않는다 */
+    @Test fun shakeWarningLooksAtZoom() {
+        fun on(zoom: Float, ms: Float, shake: Float = 0.3f) = Signals.active(
+            base.copy(zoom = zoom, info = CaptureInfo(100, (ms * 1_000_000).toLong(), null), motion = MotionState(shake = shake)),
+        ).filter { it.endsWith("_shaky") }
+        assertEquals(listOf("slow_shaky"), on(1f, 40f))
+        assertEquals(emptyList<String>(), on(1f, 16f))
+        assertEquals(listOf("zoom_shaky"), on(5f, 16f))
+        assertEquals(listOf("zoom_shaky"), on(10f, 4f))
+        assertEquals(emptyList<String>(), on(10f, 2f))
+        // 어두운 것이 먼저다. 둘을 같이 말하지 않는다
+        assertEquals(listOf("slow_shaky"), on(5f, 40f))
+        assertEquals(emptyList<String>(), on(10f, 16f, shake = 0.05f))
+    }
+
+    /** 밝은 곳이라 사진 모드로 가라고 한 뒤에는 같은 자리에서 다시 야간 모드를 권하지 않는다 */
+    @Test fun brightNightDoesNotComeBack() {
+        val r = kotlin.random.Random(103)
+        var said = 0
+        repeat(20_000) {
+            val mean = r.nextFloat()
+            val here = base.copy(
+                stats = FrameStats(mean, 0f, 0f, mean, 0f, mean, mean),
+                info = CaptureInfo(50 shl r.nextInt(8), (100_000L shl r.nextInt(12)), null),
+                mode = "night",
+            )
+            if ("bright_night" !in Signals.active(here)) return@repeat
+            said++
+            val after = Signals.active(here.copy(mode = "photo"))
+            assertTrue("$here", after.none { it in setOf("very_dark", "dark_hint") })
+        }
+        assertTrue(said > 500)
+        // 밤거리와, 이 모드에서 값을 알려 주지 않는 폰에서는 말하지 않는다
+        val lit = FrameStats(0.45f, 0f, 0f, 0.45f, 0f, 0.45f, 0.45f)
+        assertFalse("bright_night" in Signals.active(base.copy(stats = lit, info = CaptureInfo(800, 33_000_000L, null), mode = "night")))
+        assertFalse("bright_night" in Signals.active(base.copy(stats = lit, mode = "night")))
+    }
+
     @Test fun correctedSkyDoesNotAskForSameExposure() {
         val sky = base.copy(stats = FrameStats(0.6f, 0.1f, 0f, 0.95f, 0.2f, 0.6f, 0.6f))
         assertTrue("sky_clipped" in Signals.active(sky))

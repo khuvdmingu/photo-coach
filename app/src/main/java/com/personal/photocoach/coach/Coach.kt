@@ -37,6 +37,9 @@ object Signals {
     /** 이보다 더 올려다보면 방사형 구도로 본다(도) */
     const val RADIAL_DEG = 60f
 
+    /** 1배에서 손에 들고 찍기에 느린 셔터(1/30초) */
+    const val SLOW_NS = 33_000_000L
+
     fun active(i: Inputs): Set<String> {
         val out = mutableSetOf<String>()
         val s = i.stats
@@ -57,8 +60,15 @@ object Signals {
             iso != null && (iso >= 1600 || (s != null && s.mean < 0.25f && iso >= 800))
         ) out += "dark_noisy"
 
-        // 셔터가 느린데 손이 흔들림
-        if (expNs != null && expNs >= 33_000_000L && m.shake > 0.15f) out += "slow_shaky"
+        // 셔터가 느린데 손이 흔들림. 당길수록 같은 떨림이 사진에 배율만큼 크게 남으므로, 밝은 곳이어도 배율에 맞춰 더 짧은 셔터부터 알린다
+        if (expNs != null && m.shake > 0.15f) {
+            if (expNs >= SLOW_NS) out += "slow_shaky"
+            else if (i.zoom >= 2f && expNs >= SLOW_NS / i.zoom) out += "zoom_shaky"
+        }
+
+        // 야간 모드인데 밖에서도 낮만큼 밝다. 카메라가 이 모드에서 ISO 와 셔터를 알려 줄 때만 안다
+        val light = lightEv(iso, expNs, i.info.aperture)
+        if (i.mode == "night" && light != null && light >= OUTDOOR_EV && s != null && s.mean > 0.3f) out += "bright_night"
 
         // 어두운 주인공을 살리려고 밝기를 올려 둔 상태. 그때 창밖이나 전등이 하얀 것은 고른 결과다
         val liftedDark = s != null && i.ev >= 0.45f && (s.edgeMean - s.centerMean > 0.15f || s.mean < 0.4f)
@@ -102,7 +112,7 @@ object Signals {
         if ((i.scene == Scene.LANDSCAPE || i.scene == Scene.TRAVEL) && e > RADIAL_DEG) out += "look_up_radial"
 
         // 하늘과 기압으로 어림한 날씨 (인터넷 없이)
-        if (i.weather) when (skyOf(s, e, lightEv(iso, expNs, i.info.aperture))) {
+        if (i.weather) when (skyOf(s, e, light)) {
             Sky.CLEAR -> out += "sky_clear"
             Sky.OVERCAST -> out += "sky_overcast"
             Sky.HAZE -> out += "sky_haze"

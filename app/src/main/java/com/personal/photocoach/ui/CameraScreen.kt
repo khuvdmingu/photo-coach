@@ -96,11 +96,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.personal.photocoach.camera.BindConfig
 import com.personal.photocoach.camera.BoundState
 import com.personal.photocoach.camera.CameraController
+import com.personal.photocoach.camera.CameraSetup
 import com.personal.photocoach.camera.CaptureInfo
 import com.personal.photocoach.camera.CaptureMode
 import com.personal.photocoach.camera.Comparison
@@ -190,6 +192,32 @@ class CameraMemory {
     var series by mutableStateOf<List<Uri>?>(null)
     /** 마지막으로 찍은 사진의 돌아보기 */
     var last: ShotInfo? = null
+    /** 안내를 따라 잠깐 바꾼 촬영 모드. 직접 고른 것(prefs)이 아니라서 앱을 껐다 켜면 남지 않는다 */
+    var mode: String? = null
+    /** 다른 화면에 다녀오는 동안 들고 있는 배율, 밝기, 프로 값 */
+    var setup: CameraSetup? = null
+    private var leftAt = 0L
+
+    /** 카메라 화면을 떠났다. 이미 떠나 있었으면 처음 떠난 때를 그대로 둔다 */
+    fun leave(now: Long = SystemClock.elapsedRealtime()) {
+        if (leftAt == 0L) leftAt = now
+    }
+
+    /** 돌아왔다. 떠난 지 오래됐으면 잠깐 바꿔 둔 것을 잊고 true 를 준다. 아까 일을 잊고 찍으면 사진이 엉뚱한 배율과 밝기로 나온다 */
+    fun backLate(now: Long = SystemClock.elapsedRealtime()): Boolean {
+        val late = leftAt != 0L && now - leftAt >= LATE_MS
+        leftAt = 0L
+        if (late) {
+            mode = null
+            setup = null
+        }
+        return late
+    }
+
+    companion object {
+        /** 갤러리를 보거나 답장을 하고 돌아오는 시간보다 넉넉히 */
+        const val LATE_MS = 10 * 60_000L
+    }
 }
 
 /*
@@ -410,6 +438,23 @@ private fun appSettings(context: Context) {
     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
 }
 
+/** 카메라 화면을 떠날 때(다른 화면으로 가거나 앱을 내릴 때)와 앱으로 돌아왔을 때를 알린다 */
+@Composable
+private fun AwayWatch(owner: LifecycleOwner, onLeave: () -> Unit, onBack: () -> Unit) {
+    val leave by rememberUpdatedState(onLeave)
+    val back by rememberUpdatedState(onBack)
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_START) back() else if (e == Lifecycle.Event.ON_STOP) leave()
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose {
+            owner.lifecycle.removeObserver(obs)
+            leave()
+        }
+    }
+}
+
 /** 카메라를 허락한 다음의 화면 */
 @Composable
 private fun CameraStage(
@@ -428,7 +473,15 @@ private fun CameraStage(
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val controller = remember { CameraController(context) }
+    val controller = remember {
+        CameraController(context).also {
+            val late = memory.backLate()
+            // 해 보기는 처음 값에서 시작한다
+            val setup = memory.setup?.takeIf { !late && mission == null }
+            if (setup != null && (setup.pro == null || prefs.mode == CaptureMode.PRO.id)) it.resume(setup)
+            memory.setup = null
+        }
+    }
     val cam = cameraNow(controller)
     val opt = remember { CameraOptions(prefs) }
     val up = remember { CameraSheets() }
@@ -515,7 +568,7 @@ private fun CameraStage(
 
     // 해 보는 중이면 처음부터 그 장면과 모드로 연다. 열고 나서 바꾸면 카메라를 두 번 켠다
     var scene by remember { mutableStateOf(mission?.goScene ?: prefs.scene) }
-    var mode by remember { mutableStateOf(CaptureMode.of(mission?.goMode ?: prefs.mode)) }
+    var mode by remember { mutableStateOf(CaptureMode.of(mission?.goMode ?: memory.mode ?: prefs.mode)) }
     var ratio by remember { mutableStateOf(prefs.ratio) }
     var flash by remember { mutableStateOf(prefs.flash) }
     var timer by remember { mutableIntStateOf(prefs.timer) }
@@ -767,11 +820,25 @@ private fun CameraStage(
         prefs.scene = s
     }
 
-    fun setMode(next: CaptureMode) {
+    /** [keep] 이 false 면 이번에만 쓰고, 앱을 껐다 켜면 직접 고른 모드로 돌아간다 */
+    fun setMode(next: CaptureMode, keep: Boolean = true) {
         if (mode == CaptureMode.PRO && next != CaptureMode.PRO) controller.resetPro()
         notice = null
         mode = next
-        prefs.mode = next.id
+        memory.mode = next.id.takeIf { !keep }
+        if (keep) prefs.mode = next.id
+    }
+
+    AwayWatch(owner, onLeave = {
+        memory.setup = controller.setup(pro = mode == CaptureMode.PRO)
+        memory.leave()
+    }) {
+        // 오래 뒤에 다시 열면 처음 켠 것과 같게
+        if (memory.backLate()) {
+            controller.setZoom(1f)
+            controller.setExposureIndex(0)
+            if (mission == null && mode.id != prefs.mode) setMode(CaptureMode.of(prefs.mode))
+        }
     }
 
     /** 띠를 누르거나 밀어서 고를 때. 처음 고른 모드면 무엇을 하는지 한 줄로 알려 준다 */
@@ -802,7 +869,7 @@ private fun CameraStage(
     LaunchedEffect(mission) {
         if (mission != null) return@LaunchedEffect
         scene = prefs.scene
-        val back = CaptureMode.of(prefs.mode)
+        val back = CaptureMode.of(memory.mode ?: prefs.mode)
         if (mode == CaptureMode.PRO && back != CaptureMode.PRO) controller.resetPro()
         // setMode 를 부르면 방금 뜬 '견주어 보기' 알림이 지워진다
         mode = back
@@ -945,9 +1012,11 @@ private fun CameraStage(
             }
             is TipAction.Mode -> {
                 val before = mode
+                val kept = memory.mode == null
                 val next = CaptureMode.of(a.id)
-                setMode(next)
-                notice = Notice(next.label + " 모드로 바꿨어요", "되돌리기") { if (mode == next) setMode(before) }
+                // 안내를 따라 바꾼 모드는 이번에만 쓴다. 어젯밤 야간 모드가 낮에도 켜져 있지 않게. 사진 모드로 돌아온 것은 기억한다
+                setMode(next, keep = next == CaptureMode.PHOTO)
+                notice = Notice(next.label + " 모드로 바꿨어요", "되돌리기") { if (mode == next) setMode(before, keep = kept) }
             }
         }
     }
@@ -1212,6 +1281,8 @@ private fun CameraStage(
         }
         // 만든 색까지 지웠으면 되살릴 길을 준다
         var undo: (() -> Unit)? = null
+        // ISO 나 셔터를 직접 정해 두었으면 밝기를 바꿔도 사진은 그대로다. 바꿨다고 말하지 않는다
+        var fixedLight: String? = null
         for (c in cmds) {
             when (c) {
                 is VoiceCmd.SetLook -> pickLook(c.look)
@@ -1223,7 +1294,12 @@ private fun CameraStage(
                 is VoiceCmd.Zoom -> controller.setZoom(c.ratio)
                 is VoiceCmd.ZoomBy -> controller.setZoom(controller.zoom.value * c.factor)
                 is VoiceCmd.Warm -> warm(warmth + 0.35f * c.dir)
-                is VoiceCmd.Bright -> controller.setExposureEv((controller.exposure.value?.evOf(controller.exposureIndex.value) ?: 0f) + 0.7f * c.dir)
+                is VoiceCmd.Bright -> {
+                    val range = controller.exposure.value
+                    if (controller.manualOn.value) fixedLight = "ISO나 셔터를 직접 정한 동안에는 밝기가 바뀌지 않아요"
+                    else if (range == null) fixedLight = "이 카메라에서는 밝기를 바꿀 수 없어요"
+                    else controller.setExposureEv(range.evOf(controller.exposureIndex.value) + 0.7f * c.dir)
+                }
                 is VoiceCmd.Timer -> setTimer(c.seconds)
                 is VoiceCmd.SetFlash -> flash = c.flash
                 is VoiceCmd.SetRatio -> setRatio(c.ratio)
@@ -1231,7 +1307,7 @@ private fun CameraStage(
                 VoiceCmd.Shoot, VoiceCmd.Keep -> Unit
             }
         }
-        val said = parser.describe(cmds)
+        val said = listOfNotNull(parser.describe(if (fixedLight == null) cmds else cmds.filter { it !is VoiceCmd.Bright }).ifEmpty { null }, fixedLight).joinToString(". ")
         notice = undo?.let { Notice(said, "되돌리기") { it() } } ?: Notice(said)
         if (cmds.any { it is VoiceCmd.Shoot }) {
             voiceJob?.cancel()

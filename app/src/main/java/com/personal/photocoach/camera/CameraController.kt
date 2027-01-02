@@ -99,6 +99,9 @@ data class ManualRange(val iso: Range<Int>, val exposureNs: Range<Long>)
 /** 프로 모드에서 직접 정해 둔 값. null 이면 자동. 모드를 바꿨다가 되돌릴 때 쓴다 */
 class ProSettings(val iso: Int?, val exposureNs: Long?, val wb: WbPreset, val kelvin: Int?, val focus: Float?)
 
+/** 카메라 화면을 떠날 때 걸어 두었던 배율, 밝기, 프로 값([pro] 는 프로 모드일 때만) */
+class CameraSetup(val zoom: Float, val ev: Int, val pro: ProSettings?)
+
 /** 프로 모드에서 더 바꿀 수 있는 것 */
 data class ProCaps(
     /** 켈빈 직접 지정 범위 (안드로이드 16 의 CCT 모드). null 이면 프리셋만 */
@@ -667,6 +670,15 @@ class CameraController(private val context: Context) {
         _kelvin.value = s.kelvin
         _focus.value = s.focus
         applyCamera2()
+    }
+
+    fun setup(pro: Boolean) = CameraSetup(wantZoom, _exposureIndex.value, if (pro) proSettings() else null)
+
+    /** 용어나 설정을 보고 돌아왔을 때 쓰던 값으로 이어 간다. 카메라를 묶기 전에 부르면 묶으면서 건다 */
+    fun resume(s: CameraSetup) {
+        wantZoom = s.zoom
+        _exposureIndex.value = s.ev
+        s.pro?.let(::restorePro)
     }
 
     private fun applyCamera2() {

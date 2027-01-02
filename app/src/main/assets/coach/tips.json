@@ -26,6 +26,33 @@
    "term": "shutter"
   },
   {
+   "id": "zoom_shaky",
+   "signal": "zoom_shaky",
+   "scenes": [
+    "all"
+   ],
+   "priority": 80,
+   "text": "멀리 당기면 작은 떨림도 크게 보여요. 팔꿈치를 몸에 붙이거나 벽에 기대 보세요.",
+   "why": "배율을 올리면 사진뿐 아니라 손 떨림도 그만큼 커져요.",
+   "term": "shutter"
+  },
+  {
+   "id": "bright_night",
+   "signal": "bright_night",
+   "scenes": [
+    "all"
+   ],
+   "priority": 48,
+   "text": "밝은 곳이에요. 사진 모드로 바꾸면 기다리지 않고 바로 찍을 수 있어요.",
+   "why": "야간 모드는 어두운 곳에서 여러 장을 합치느라 1~3초가 걸려요.",
+   "action": {
+    "type": "mode",
+    "value": "photo",
+    "label": "사진 모드로"
+   },
+   "term": "night"
+  },
+  {
    "id": "sky_clipped",
    "signal": "sky_clipped",
    "scenes": [
