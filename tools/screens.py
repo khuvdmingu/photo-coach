@@ -386,6 +386,49 @@ def sturdy():
     shot("full_after")
 
 
+def away():
+    """1-3 고친 것: 다른 화면에 다녀와도 밝기와 프로 값이 그대로이고, 10분 넘게 떠나 있으면 처음부터"""
+    chip = "누르면 0으로 돌아가요"
+    alive = lambda: adb("shell", "pidof", APP).strip()
+    log("== 다녀오기 ==")
+    brighten()
+    level("중간")
+    seen(chip, "바꾼 밝기")
+    shot("away_before")
+    if tap("용어 모음", wait=5):
+        back()
+        time.sleep(6)
+        seen(chip, "용어 모음에 다녀온 뒤")
+        shot("away_glossary")
+    if tap("2초 영상", wait=8) and tap("사진으로", wait=8):
+        seen(chip, "2초 영상에 다녀온 뒤")
+        shot("away_vlog")
+    level("심화")
+    if tap("프로 모드", exact=True, wait=6) and tap("색온도 ", wait=2) and tap("그늘", exact=True, wait=2):
+        seen("색온도 ", "정한 색온도")
+        if tap("설정", exact=True, wait=4):
+            back()
+            time.sleep(8)
+            seen("색온도 ", "설정에 다녀온 뒤")
+            shot("away_pro")
+        tap("사진 모드", exact=True, wait=6)
+    level("중간")
+    log("== 앱을 내렸다 오기 ==")
+    for minutes in (1, 11):
+        before = alive()
+        adb("shell", "input", "keyevent", "HOME")
+        time.sleep(minutes * 60)
+        adb("shell", "input", "keyevent", "WAKEUP")
+        adb("shell", "wm", "dismiss-keyguard")
+        launch()
+        time.sleep(4)
+        log("%d분 뒤, 앱이 그대로 살아 있었나: %s" % (minutes, before == alive()))
+        seen(chip, "%d분 뒤%s" % (minutes, " (없어야 함)" if minutes > 10 else ""))
+        shot("away_%dmin" % minutes)
+    tap("사진 찍기", exact=True, wait=12)
+    shot("away_photo")
+
+
 def seen(label, name=None):
     """화면에 그 글자가 있는지 적는다. 있으면 그 글을 돌려준다"""
     got = next((s for t, d, _, _ in nodes() for s in (t, d) if label in s), None)
@@ -1761,7 +1804,7 @@ def main():
     until("좋아요", "1분간 숨기기")
     shot("camera_ready")
     # 이것들은 같이 적으면 차례로 다 본다
-    some = [f for n, f in (("micro", micro), ("cut", cutting), ("extras", extras), ("plain", plain),
+    some = [f for n, f in (("micro", micro), ("away", away), ("cut", cutting), ("extras", extras), ("plain", plain),
                           ("sturdy", sturdy), ("polish", polish), ("spot", spot), ("looks", looks), ("practice", practice), ("pro", advanced)) if n in sys.argv[3:]]
     if some:
         for i, f in enumerate(some):
